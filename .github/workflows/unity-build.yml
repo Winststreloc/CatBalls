@@ -1,4 +1,4 @@
-name: CatBalls Mobile CI (iOS IPA & Android APK)
+name: CatBalls iOS CI (Unsigned IPA for xtool)
 
 on:
   push:
@@ -21,6 +21,14 @@ jobs:
           restore-keys: |
             Library-iOS-
 
+      - name: Install Unity 6000.7.1f1 + iOS module via Unity CLI
+        run: |
+          curl -fsSL https://unity.com/install.sh | bash
+          export PATH="$HOME/.local/bin:$HOME/.unity/bin:/usr/local/bin:$PATH"
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.unity/bin" >> $GITHUB_PATH
+          unity install 6000.7.1f1 -m ios --architecture arm64
+
       - name: Export iOS Xcode Project (GameCI)
         uses: game-ci/unity-builder@v4
         env:
@@ -34,58 +42,32 @@ jobs:
 
       - name: Compile Unsigned .ipa with Xcode
         run: |
+          set -e
           XCODE_DIR="build/iOS/iOS"
-          if [ ! -d "$XCODE_DIR" ]; then XCODE_DIR="build/iOS"; fi
-          cd "$XCODE_DIR"
+          if [ ! -d "$XCODE_DIR" ]; then
+            XCODE_DIR=$(find build -name "Unity-iPhone.xcodeproj" -exec dirname {} \; | head -n 1)
+          fi
+          echo "Using Xcode project in: $XCODE_DIR"
+
           xcodebuild \
-            -project Unity-iPhone.xcodeproj \
+            -project "$XCODE_DIR/Unity-iPhone.xcodeproj" \
             -scheme Unity-iPhone \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath DerivedData \
+            -archivePath build/CatBalls.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
-          mkdir -p Payload
-          APP_PATH=$(find DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
-          cp -R "$APP_PATH" Payload/
-          zip -qry ../../CatBalls-unsigned.ipa Payload
+            archive
+
+          mkdir -p build/Payload
+          cp -R build/CatBalls.xcarchive/Products/Applications/*.app build/Payload/
+          cd build
+          zip -r CatBalls-unsigned.ipa Payload
+          ls -lh CatBalls-unsigned.ipa
 
       - name: Upload CatBalls-unsigned.ipa
         uses: actions/upload-artifact@v4
         with:
           name: CatBalls-iOS-IPA
           path: build/CatBalls-unsigned.ipa
-
-  build-android:
-    name: Build Android APK
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Cache Unity Library
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: |
-            Library-Android-
-
-      - name: Build Android APK (GameCI)
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          unityVersion: 6000.7.1f1
-          targetPlatform: Android
-          androidAppBundle: false
-
-      - name: Upload Android APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: CatBalls-Android-APK
-          path: build/Android/
