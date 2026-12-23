@@ -23,7 +23,7 @@ extern "C" {
             } else if (type >= 2) {
                 notifType = UINotificationFeedbackTypeError;
             }
-            UINotificationFeedbackGenerator *generator = [[UINotificationFeedbackGenerator alloc] initWithStyle:notifType];
+            UINotificationFeedbackGenerator *generator = [[UINotificationFeedbackGenerator alloc] init];
             [generator prepare];
             [generator notificationOccurred:notifType];
         });
