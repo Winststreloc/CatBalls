@@ -1,0 +1,139 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using SatisfyRings.Core;
+using UnityEditor;
+using UnityEngine;
+
+namespace SatisfyRings.Editor
+{
+    /// <summary>
+    /// Checks cat art, companions, jar fit, tutorial levels and localization.
+    /// </summary>
+    public static class AutoVisualSelfTest
+    {
+        [MenuItem("CatBalls/Run Self-Test")]
+        public static void RunAllChecks()
+        {
+            int passed = 0;
+            int failed = 0;
+
+            void Assert(bool condition, string name)
+            {
+                if (condition)
+                {
+                    passed++;
+                    Debug.Log($"[SelfTest PASS] {name}");
+                }
+                else
+                {
+                    failed++;
+                    Debug.LogError($"[SelfTest FAIL] {name}");
+                }
+            }
+
+            Assert(CatCatalog.Skins.Length == 6, $"Companion skins == 6 (got {CatCatalog.Skins.Length})");
+            Assert(CatCatalog.MergeTierCats.Length == 10, $"Merge tier kittens == 10 (got {CatCatalog.MergeTierCats.Length})");
+            Assert(CatCatalog.MergeTierRadii.Length == 10, $"Merge tier radii == 10 (got {CatCatalog.MergeTierRadii.Length})");
+            var breeds = new HashSet<CatBreed>();
+            foreach (var kitten in CatCatalog.MergeTierCats) breeds.Add(kitten.Breed);
+            Assert(breeds.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own kitten design");
+
+            var profile = JsonUtility.FromJson<SaveData>("{\"SchemaVersion\":4,\"PawCoins\":5,\"BestEndlessScore\":1200}");
+            CompanionProgress.Normalize(profile);
+            Assert(CompanionProgress.ActiveIndex(profile) == 0 && CompanionProgress.Level(profile, 0) == 1
+                && profile.PawCoins == 5 && profile.BestEndlessScore == 1200, "Old profile keeps coins and score and starts with Ginger");
+            Assert(!CompanionProgress.TryUpgrade(profile, 1), "Locked kittens cannot be upgraded");
+            Assert(CompanionProgress.TrySelect(profile, 1) && CompanionProgress.ActiveIndex(profile) == 1
+                && profile.PawCoins == 3, "Unlocking Spotty spends two paws and selects her");
+            Assert(CompanionProgress.TryUpgrade(profile, 1) && CompanionProgress.Level(profile, 1) == 2
+                && profile.PawCoins == 1 && CompanionProgress.ScoreBonusPercent(2) == 5, "Spotty upgrade spends two paws and gives a 5% bonus");
+            Assert(!CompanionProgress.TryUpgrade(profile, 1) && !CompanionProgress.TrySelect(profile, 2)
+                && profile.PawCoins == 1 && CompanionProgress.ActiveIndex(profile) == 1, "Insufficient funds leave the profile unchanged");
+            var reloaded = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(profile));
+            CompanionProgress.Normalize(reloaded);
+            Assert(CompanionProgress.ActiveIndex(reloaded) == 1 && CompanionProgress.Level(reloaded, 1) == 2
+                && CompanionProgress.Level(reloaded, 0) == 1, "Selection and separate companion levels survive a save round-trip");
+            var animalSave = JsonUtility.FromJson<SaveData>("{\"SchemaVersion\":5,\"ActiveCompanionId\":\"tier_3\",\"CompanionLevels\":[1,0,0,3],\"PawCoins\":5}");
+            CompanionProgress.MigrateAnimalSelection(animalSave);
+            CompanionProgress.Normalize(animalSave);
+            Assert(animalSave.ActiveCompanionId == "calico" && CompanionProgress.Level(animalSave, 1) == 3
+                && animalSave.PawCoins == 5, "Animal Balls profile keeps selection, levels and coins in CatBalls");
+
+            bool monotonic = true;
+            for (int i = 1; i < CatCatalog.MergeTierRadii.Length; i++)
+                if (CatCatalog.MergeTierRadii[i] <= CatCatalog.MergeTierRadii[i - 1]) monotonic = false;
+            Assert(monotonic, "Merge tier radii strictly increase");
+
+            foreach (var skin in CatCatalog.MergeTierCats)
+            {
+                var tex = ProceduralSprites.GetCatSprite(skin).texture;
+                Assert(tex.GetPixel(tex.width / 2, tex.height / 2).a > 0.95f, $"'{skin.LocalizedName}' center opaque");
+                Assert(tex.GetPixel(0, 0).a < 0.01f, $"'{skin.LocalizedName}' corner transparent");
+            }
+
+            // Verify the 4.2-wide jar fits two top-tier animals side by side.
+            float topDiam = CatCatalog.MergeTierRadii[CatCatalog.MaxTier] * 2f;
+            Assert(topDiam * 2f < 4.2f - 0.3f, "Jar fits two Emperors with breathing room");
+
+            // Tutorial level catalog invariants
+            Assert(LevelCatalog.Count == 12, $"Tutorial levels == 12 (got {LevelCatalog.Count})");
+            var levelIds = new HashSet<string>();
+            bool levelsValid = true;
+            foreach (var lvl in LevelCatalog.Levels)
+            {
+                if (lvl == null || string.IsNullOrWhiteSpace(lvl.Id) || !levelIds.Add(lvl.Id)) levelsValid = false;
+                if (lvl.MaxDrops <= 0) levelsValid = false;
+                if (lvl.GoalKind == LevelGoalKind.MergeTier && (lvl.TargetTier < 0 || lvl.TargetTier > CatCatalog.MaxTier)) levelsValid = false;
+                if (lvl.MaxDropTier < 0 || lvl.MaxDropTier > CatCatalog.MaxTier) levelsValid = false;
+                if (lvl.MaxDropTier >= lvl.TargetTier && lvl.GoalKind == LevelGoalKind.MergeTier) levelsValid = false;
+                if (lvl.HeavyChance < 0f || lvl.HeavyChance >= 1f) levelsValid = false;
+                if (lvl.Star3DropsLeft <= lvl.Star2DropsLeft) levelsValid = false;
+                if (lvl.ShakeCharges < 0) levelsValid = false;
+            }
+            Assert(levelsValid, "Level catalog ids, goals, pools, drops and stars valid");
+
+            // Verify every supported language produces non-empty UI, level and catalog text
+            AppLanguage original = Localization.Current;
+            foreach (AppLanguage lang in System.Enum.GetValues(typeof(AppLanguage)))
+            {
+                Localization.Current = lang;
+                bool allDescriptions = true;
+                foreach (var skin in CatCatalog.MergeTierCats)
+                    if (string.IsNullOrWhiteSpace(skin.LocalizedDescription)) allDescriptions = false;
+
+                bool allLevels = true;
+                foreach (var lvl in LevelCatalog.Levels)
+                {
+                    if (string.IsNullOrWhiteSpace(lvl.Title) || string.IsNullOrWhiteSpace(lvl.Hint) || string.IsNullOrWhiteSpace(lvl.GoalText))
+                        allLevels = false;
+                }
+
+                bool ok = !string.IsNullOrWhiteSpace(Localization.Play)
+                    && !string.IsNullOrWhiteSpace(Localization.Tutorial)
+                    && !string.IsNullOrWhiteSpace(Localization.Subtitle)
+                    && !string.IsNullOrWhiteSpace(Localization.GameOverTitle)
+                    && !string.IsNullOrWhiteSpace(Localization.LevelCompleteTitle)
+                    && !string.IsNullOrWhiteSpace(Localization.LevelFailTitle)
+                    && !string.IsNullOrWhiteSpace(Localization.Close)
+                    && !string.IsNullOrWhiteSpace(Localization.CatStage(1, 10))
+                    && !string.IsNullOrWhiteSpace(Localization.BestLine(0))
+                    && !string.IsNullOrWhiteSpace(Localization.CatName("tier_0"))
+                    && !string.IsNullOrWhiteSpace(Localization.CatName("tier_8"))
+                    && !string.IsNullOrWhiteSpace(Localization.CatName("tier_9"))
+                    && !string.IsNullOrWhiteSpace(Localization.BuyRemove(SaveService.RemoveCostPawCoins))
+                    && allDescriptions
+                    && allLevels;
+                Assert(ok, $"Localization complete for {lang}");
+            }
+            Localization.Current = original;
+
+            string summary = $"Passed: {passed}, Failed: {failed}";
+            Debug.Log($"[SelfTest] {summary}");
+            if (!Application.isBatchMode)
+                EditorUtility.DisplayDialog("CatBalls Self-Test", summary, "OK");
+            else if (failed > 0)
+                throw new System.InvalidOperationException(summary);
+        }
+    }
+}
+#endif

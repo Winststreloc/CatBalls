@@ -1,0 +1,1385 @@
+using SatisfyRings.CatMerge;
+using SatisfyRings.Core;
+using SatisfyRings.Presentation;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace SatisfyRings.UI
+{
+    /// <summary>
+    /// Cozy storybook-style mobile UI:
+    /// - Main menu with personal best, companion and Play button
+    /// - HUD with score, next animal preview, evolution strip and pause
+    /// - Settings (sound, music, haptics, language, privacy, reset best score)
+    /// - Game Over summary with score, personal best and biggest animal reached
+    /// </summary>
+    public partial class GameUI : MonoBehaviour
+    {
+        // Warm storybook color palette (no dark AI-dashboard look!)
+        private static readonly Color CreamCard = new Color(1.00f, 0.97f, 0.92f, 0.96f);
+        private static readonly Color CreamSoft = new Color(0.98f, 0.92f, 0.84f, 0.96f);
+        private static readonly Color CocoaText = new Color(0.32f, 0.21f, 0.16f, 1f);
+        private static readonly Color CocoaMuted = new Color(0.54f, 0.40f, 0.32f, 1f);
+        private static readonly Color CoralPrimary = new Color(1.00f, 0.55f, 0.45f, 1f);
+        private static readonly Color MintAccent = new Color(0.52f, 0.85f, 0.68f, 1f);
+        private static readonly Color HoneyGold = new Color(1.00f, 0.84f, 0.36f, 1f);
+        private static readonly Color CaramelBorder = new Color(0.84f, 0.66f, 0.52f, 1f);
+        private const float ButtonGap = 32f;
+        private const float ControlWidth = 1000f;
+
+        private GameManager _gm;
+        private CatMergeGame _mergeGame;
+
+        private Canvas _canvas;
+        private CanvasScaler _canvasScaler;
+        private int _lastScreenW;
+        private int _lastScreenH;
+        private RectTransform _safeRoot;
+        private GameObject _mainMenuPanel;
+        private GameObject _settingsPopup;
+        private GameObject _pausePopup;
+        private GameObject _resetConfirmPopup;
+        private GameObject _hudPanel;
+        private GameObject _gameOverPanel;
+        private GameObject _catInfoPopup;
+        private GameObject _onboardingBanner;
+        private GameObject _levelSelectPanel;
+        private GameObject _levelCompletePanel;
+        private Transform _levelGrid;
+        private Text _levelCoinsText;
+        private Text _shopRemoveText;
+        private Text _objectiveText;
+        private Text _dropsText;
+        private Text _hintText;
+        private GameObject _hintCard;
+        private Text _removeBtnText;
+        private Text _shakeBtnText;
+        private Image _removeBtnImage;
+        private Text _gameOverTitleText;
+        private Text _gameOverSecondaryText;
+        private Text _lcLevelName;
+        private Text _lcSummary;
+        private Text _lcCoins;
+        private Text _lcNextText;
+        private Button _lcNextButton;
+        private Image[] _lcStars;
+        private bool _showLevelsOnMenu;
+        private int _lastObjectiveRefreshFrame = -1;
+
+        // Cat detail popup
+        private Image _catInfoPortrait;
+        private Text _catInfoName;
+        private Text _catInfoRarity;
+        private Text _catInfoStage;
+        private Text _catInfoDesc;
+
+        // Settings dynamic labels
+        private Text _settingsSoundText;
+        private Text _settingsMusicText;
+        private Text _settingsHapticsText;
+        private Text _settingsLangText;
+
+        // Main menu
+        private Text _menuBestText;
+        private MenuKittenPreview _menuKitten;
+        private Text _menuMuteText;
+
+        // HUD
+        private Text _scoreText;
+        private Text _hudBestText;
+        private Text _comboText;
+        private Text _toastText;
+        private float _toastTimer;
+        private Image _nextCatPreviewImg;
+        private Image[] _evolutionHighlightRings;
+
+        // Game over
+        private Text _gameOverSummaryText;
+
+        public void Bind(GameManager gm, CatMergeGame mergeGame)
+        {
+            _gm = gm;
+            _mergeGame = mergeGame;
+
+            EnsureEventSystem();
+            BuildCanvas();
+            BuildMainMenuPanel();
+            BuildHudPanel();
+            BuildPausePopup();
+            BuildSettingsPopup();
+            BuildResetConfirmPopup();
+            BuildGameOverPanel();
+            BuildCatInfoPopup();
+            BuildLevelSelectPanel();
+            BuildLevelCompletePanel();
+            BuildCompanionPopup();
+            RebuildLevelGrid();
+
+            _gm.OnStateChanged += HandleStateChanged;
+            _gm.OnPauseChanged += HandlePauseChanged;
+            _gm.OnScoreChanged += HandleScoreChanged;
+            _gm.OnNextCatChanged += HandleNextCatChanged;
+            _gm.OnToast += HandleToast;
+            _gm.OnSkillsChanged += RefreshSkillLabels;
+            _gm.OnLevelCompleted += HandleLevelCompleted;
+            Localization.OnLanguageChanged += HandleLanguageChanged;
+
+            HandleStateChanged(_gm.State);
+            HandleScoreChanged(_gm.Score, _gm.Combo);
+            RefreshSettingsLabels();
+            RefreshSkillLabels();
+        }
+
+        private void OnDestroy()
+        {
+            if (_gm == null) return;
+            _gm.OnStateChanged -= HandleStateChanged;
+            _gm.OnPauseChanged -= HandlePauseChanged;
+            _gm.OnScoreChanged -= HandleScoreChanged;
+            _gm.OnNextCatChanged -= HandleNextCatChanged;
+            _gm.OnToast -= HandleToast;
+            _gm.OnSkillsChanged -= RefreshSkillLabels;
+            _gm.OnLevelCompleted -= HandleLevelCompleted;
+            Localization.OnLanguageChanged -= HandleLanguageChanged;
+        }
+
+        private void Update()
+        {
+            if (Screen.width != _lastScreenW || Screen.height != _lastScreenH)
+                ApplyResponsiveCanvasScale();
+
+            if (_toastTimer > 0f)
+            {
+                _toastTimer -= Time.unscaledDeltaTime;
+                if (_toastTimer <= 0f && _toastText != null)
+                    _toastText.text = "";
+            }
+
+            if (_onboardingBanner != null && _onboardingBanner.activeSelf && _gm != null && _gm.OnboardingCompleted)
+                _onboardingBanner.SetActive(false);
+
+            if (_gm != null && _gm.State == GameState.Playing && _mergeGame != null)
+                RefreshHudDynamic();
+        }
+
+        private void RefreshHudDynamic()
+        {
+            if (_objectiveText != null)
+            {
+                if (_mergeGame.IsLevelMode && _mergeGame.CurrentLevelDef != null)
+                {
+                    var lvl = _mergeGame.CurrentLevelDef;
+                    _objectiveText.text = $"{lvl.Title} • {lvl.GoalText}";
+                    if (_dropsText != null) _dropsText.text = Localization.DropsLeft(_mergeGame.DropsLeft);
+                    if (_hintCard != null)
+                    {
+                        if (!_hintCard.activeSelf) _hintCard.SetActive(true);
+                        if (_hintText != null) _hintText.text = lvl.Hint;
+                    }
+                }
+                else
+                {
+                    _objectiveText.text = Localization.EndlessMode;
+                    if (_dropsText != null) _dropsText.text = "";
+                    if (_hintCard != null && _hintCard.activeSelf) _hintCard.SetActive(false);
+                }
+            }
+
+            if (_removeBtnImage != null)
+                _removeBtnImage.color = _mergeGame.RemoveModeActive ? CoralPrimary : HoneyGold;
+            if (_removeBtnText != null)
+            {
+                _removeBtnText.text = Localization.ChargeLabel(Localization.RemoveSkill, _gm.RemoveCharges);
+                _removeBtnText.color = _mergeGame.RemoveModeActive ? Color.white : CocoaText;
+            }
+            if (_shakeBtnText != null)
+                _shakeBtnText.text = Localization.ChargeLabel(Localization.ShakeSkill, _gm.ShakeCharges);
+        }
+
+        private static void EnsureEventSystem()
+        {
+            if (FindAnyObjectByType<EventSystem>() != null)
+                return;
+
+            var es = new GameObject("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<StandaloneInputModule>();
+        }
+
+        private void BuildCanvas()
+        {
+            var canvasObj = new GameObject("MainCanvas");
+            canvasObj.transform.SetParent(transform, false);
+
+            _canvas = canvasObj.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = 100;
+
+            _canvasScaler = canvasObj.AddComponent<CanvasScaler>();
+            _canvasScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            _canvasScaler.referenceResolution = new Vector2(1080f, 1920f);
+            _canvasScaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            ApplyResponsiveCanvasScale();
+
+            canvasObj.AddComponent<GraphicRaycaster>();
+
+            var safeObj = new GameObject("SafeAreaRoot");
+            safeObj.transform.SetParent(canvasObj.transform, false);
+            _safeRoot = safeObj.AddComponent<RectTransform>();
+            Stretch(_safeRoot, 0f, 0f, 1f, 1f);
+            safeObj.AddComponent<SafeAreaFitter>();
+        }
+
+        /// <summary>
+        /// Portrait: lock logical width to 1080 so UI never squashes horizontally on tall phones.
+        /// Landscape: lock logical height instead so popups and menus still fit vertically.
+        /// </summary>
+        private void ApplyResponsiveCanvasScale()
+        {
+            _lastScreenW = Screen.width;
+            _lastScreenH = Screen.height;
+            if (_canvasScaler == null) return;
+            bool landscape = _lastScreenW > _lastScreenH;
+            _canvasScaler.matchWidthOrHeight = landscape ? 1f : 0f;
+        }
+
+        // ================= COZY MAIN MENU =================
+
+        private void BuildMainMenuPanel()
+        {
+            _mainMenuPanel = CreateFullScreenPanel("MainMenuPanel", Color.clear);
+            AddCozyBackdrop(_mainMenuPanel);
+
+            var menuBox = CreateVBox(_mainMenuPanel.transform, "MenuBox", ButtonGap, new RectOffset(0, 0, 0, 0));
+            CenterWidth(menuBox, 960f, 0.035f, 0.97f);
+            var vlg = menuBox.GetComponent<VerticalLayoutGroup>();
+            vlg.childAlignment = TextAnchor.MiddleCenter;
+            vlg.childForceExpandWidth = true;
+
+            // Top utility bar: personal best + settings + music
+            var topBar = CreateHBox(menuBox, "TopUtil", 24f, 140f);
+            var bestPill = CreatePillCard(topBar, CreamCard, 140f);
+            AddFlexibleWidth(bestPill, 1f);
+            _menuBestText = CreateText(bestPill.transform, Localization.BestLine(_gm.BestScore), 48, FontStyle.Bold, CocoaText);
+            Stretch(_menuBestText.rectTransform, 0f, 0f, 1f, 1f);
+
+            var settingsBtn = CreateMenuIconButton(topBar, 140f, 140f, OpenSettings);
+            AddLayoutWidth(settingsBtn.gameObject, 140f);
+
+            var muteBtn = CreateChunkyButton(topBar, _gm.MusicEnabled ? "♪" : "✕", CreamCard, CaramelBorder, CocoaText, 140f, ToggleMusic);
+            AddLayoutWidth(muteBtn.gameObject, 140f);
+            _menuMuteText = muteBtn.GetComponentInChildren<Text>();
+
+            CreateSpacer(menuBox, 1f, 22f);
+
+            // Title logo + subtitle
+            var title = CreateText(menuBox, Application.productName, 112, FontStyle.Bold, CocoaText);
+            AddLayoutHeight(title.gameObject, 134f);
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 76;
+            title.resizeTextMaxSize = 112;
+
+            var subtitle = CreateText(menuBox, Localization.Subtitle, 48, FontStyle.Bold, CocoaMuted);
+            AddLayoutHeight(subtitle.gameObject, 68f);
+
+            var heroObj = new GameObject("MenuKitten");
+            heroObj.transform.SetParent(menuBox, false);
+            heroObj.AddComponent<RectTransform>();
+            var heroLe = heroObj.AddComponent<LayoutElement>();
+            heroLe.preferredHeight = 625f;
+            heroLe.minHeight = 270f;
+            heroLe.flexibleHeight = 0f;
+            _menuKitten = heroObj.AddComponent<MenuKittenPreview>();
+            var hitArea = heroObj.GetComponent<RawImage>();
+            var heroBtn = heroObj.AddComponent<Button>();
+            heroBtn.targetGraphic = hitArea;
+            heroBtn.transition = Selectable.Transition.None;
+            heroBtn.onClick.AddListener(() =>
+            {
+                _menuKitten.Celebrate();
+                ProceduralAudio.Instance?.PlayAnimalChime();
+                HapticService.Trigger(HapticStrength.Light);
+            });
+
+            // Primary Play button (endless mode)
+            CreateChunkyButton(menuBox, Localization.Play, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 176f, () =>
+            {
+                _showLevelsOnMenu = false;
+                _gm.StartGame();
+            });
+            // Tutorial levels button (optional, both modes available from the start)
+            CreateChunkyButton(menuBox, Localization.Tutorial, MintAccent, new Color(0.36f, 0.68f, 0.52f, 1f), CocoaText, 156f, OpenLevelSelect);
+
+            CreateChunkyButton(menuBox, Localization.MyCompanions, CreamCard, CaramelBorder, CocoaText, 148f, OpenCompanionPopup);
+
+            RefreshPortraits();
+        }
+
+        private void AddCozyBackdrop(GameObject panel)
+        {
+            if (ProceduralSprites.CozyBackground != null)
+            {
+                var bgImg = panel.AddComponent<Image>();
+                bgImg.sprite = ProceduralSprites.CozyBackground;
+                bgImg.preserveAspect = false;
+            }
+            else
+            {
+                var bgImg = panel.AddComponent<Image>();
+                bgImg.color = new Color(0.98f, 0.93f, 0.87f, 1f);
+            }
+        }
+
+        // ================= CLEAN MINIMALIST HUD =================
+
+        private void BuildHudPanel()
+        {
+            _hudPanel = CreateFullScreenPanel("HudPanel", Color.clear);
+
+            // Fixed-height HIG top bar pinned to top of safe area, centered max ~1000px wide
+            var topBar = CreateHBox(_hudPanel.transform, "HudTopBar", 20f, 136f);
+            CenterWidthTop(topBar, ControlWidth, 14f, 136f);
+
+            var backBtn = CreateChunkyButton(topBar, "←", CreamCard, CaramelBorder, CocoaText, 136f, () => _gm.OpenMainMenu());
+            AddLayoutWidth(backBtn.gameObject, 124f);
+
+            var statsPill = CreatePillCard(topBar, CreamCard, 136f);
+            AddFlexibleWidth(statsPill, 1f);
+            var statsH = CreateHBox(statsPill.transform, "StatsH", 12f, 136f);
+            Stretch(statsH, 0f, 0f, 1f, 1f);
+            statsH.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(24, 24, 0, 0);
+
+            _scoreText = CreateText(statsH, Localization.ScoreLine(0), 46, FontStyle.Bold, CocoaText);
+            _scoreText.alignment = TextAnchor.MiddleLeft;
+            _scoreText.resizeTextForBestFit = true;
+            _scoreText.resizeTextMinSize = 34;
+            _scoreText.resizeTextMaxSize = 46;
+            AddFlexibleWidth(_scoreText.gameObject, 1f);
+            AddLayoutHeight(_scoreText.gameObject, 96f);
+
+            _hudBestText = CreateText(statsH, Localization.BestLine(_gm.BestScore), 38, FontStyle.Bold, CocoaMuted);
+            _hudBestText.alignment = TextAnchor.MiddleRight;
+            _hudBestText.resizeTextForBestFit = true;
+            _hudBestText.resizeTextMinSize = 28;
+            _hudBestText.resizeTextMaxSize = 38;
+            AddFlexibleWidth(_hudBestText.gameObject, 1f);
+            AddLayoutHeight(_hudBestText.gameObject, 96f);
+
+            var nextPill = CreatePillCard(topBar, CreamCard, 136f);
+            AddLayoutWidth(nextPill, 124f);
+            var nextImgObj = new GameObject("NextCatImg");
+            nextImgObj.transform.SetParent(nextPill.transform, false);
+            _nextCatPreviewImg = nextImgObj.AddComponent<Image>();
+            _nextCatPreviewImg.preserveAspect = true;
+            _nextCatPreviewImg.raycastTarget = false;
+            Stretch(_nextCatPreviewImg.rectTransform, 0.03f, 0.03f, 0.97f, 0.97f);
+
+            var pauseBtn = CreateChunkyButton(topBar, "||", CreamCard, CaramelBorder, CocoaText, 136f, () => _gm.SetPaused(true));
+            AddLayoutWidth(pauseBtn.gameObject, 124f);
+
+            // Floating combo banner anchored just below the objective card
+            _comboText = CreateText(_hudPanel.transform, "", 56, FontStyle.Bold, CoralPrimary);
+            AnchorTopCentered(_comboText.rectTransform, 940f, 293f, 70f);
+
+            // Non-blocking toast banner
+            _toastText = CreateText(_hudPanel.transform, "", 44, FontStyle.Bold, new Color(0.18f, 0.62f, 0.42f, 1f));
+            AnchorTopCentered(_toastText.rectTransform, 940f, 365f, 62f);
+
+            // Objective card (level goal + drops left)
+            var objCard = CreatePillCard(_hudPanel.transform, CreamCard, 108f);
+            CenterWidthTop(objCard.transform, ControlWidth, 176f, 108f);
+            var objRow = CreateHBox(objCard.transform, "ObjRow", 10f, 108f);
+            Stretch(objRow, 0f, 0f, 1f, 1f);
+            objRow.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(24, 24, 0, 0);
+            _objectiveText = CreateText(objRow, Localization.EndlessMode, 38, FontStyle.Bold, CocoaText);
+            _objectiveText.alignment = TextAnchor.MiddleLeft;
+            _objectiveText.resizeTextForBestFit = true;
+            _objectiveText.resizeTextMinSize = 28;
+            _objectiveText.resizeTextMaxSize = 38;
+            AddFlexibleWidth(_objectiveText.gameObject, 1f);
+            AddLayoutHeight(_objectiveText.gameObject, 88f);
+            _dropsText = CreateText(objRow, "", 34, FontStyle.Bold, CocoaMuted);
+            _dropsText.alignment = TextAnchor.MiddleRight;
+            _dropsText.resizeTextForBestFit = true;
+            _dropsText.resizeTextMinSize = 24;
+            _dropsText.resizeTextMaxSize = 34;
+            AddLayoutWidth(_dropsText.gameObject, 360f);
+            AddLayoutHeight(_dropsText.gameObject, 76f);
+
+            // Level hint card under the toast
+            var hintObj = CreatePillCard(_hudPanel.transform, HoneyGold, 104f);
+            CenterWidthTop(hintObj.transform, ControlWidth, 433f, 104f);
+            _hintText = CreateText(hintObj.transform, "", 34, FontStyle.Bold, CocoaText);
+            _hintText.resizeTextForBestFit = true;
+            _hintText.resizeTextMinSize = 24;
+            _hintText.resizeTextMaxSize = 34;
+            Stretch(_hintText.rectTransform, 0.03f, 0f, 0.97f, 1f);
+            _hintCard = hintObj;
+            _hintCard.SetActive(false);
+
+            // Skill bar (remove + shake) pinned above the evolution strip
+            var skillBar = CreateHBox(_hudPanel.transform, "SkillBar", ButtonGap, 132f);
+            CenterWidthBottom(skillBar.gameObject, ControlWidth, 256f, 132f);
+            var removeBtn = CreateChunkyButton(skillBar, "", HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 132f, () => _mergeGame?.ToggleRemoveMode());
+            AddFlexibleWidth(removeBtn.gameObject, 1f);
+            _removeBtnImage = removeBtn.GetComponent<Image>();
+            _removeBtnText = removeBtn.GetComponentInChildren<Text>();
+
+            var shakeBtn = CreateChunkyButton(skillBar, "", MintAccent, new Color(0.36f, 0.68f, 0.52f, 1f), CocoaText, 132f, () => _mergeGame?.UseShake());
+            AddFlexibleWidth(shakeBtn.gameObject, 1f);
+            _shakeBtnText = shakeBtn.GetComponentInChildren<Text>();
+
+            BuildEvolutionCards();
+
+            // First-run Onboarding Banner (sits above the skill bar, auto-hides after first drop)
+            var onbCard = CreatePillCard(_hudPanel.transform, HoneyGold, 96f);
+            CenterWidthBottom(onbCard, 940f, 414f, 96f);
+            var onbTxt = CreateText(onbCard.transform, Localization.OnboardingHint, 36, FontStyle.Bold, CocoaText);
+            Stretch(onbTxt.rectTransform, 0.04f, 0f, 0.96f, 1f);
+            _onboardingBanner = onbCard;
+            _onboardingBanner.SetActive(false);
+        }
+
+        private void BuildEvolutionCards()
+        {
+            var evoPill = CreatePillCard(_hudPanel.transform, CreamCard, 214f);
+            CenterWidthBottom(evoPill, ControlWidth, 16f, 214f);
+            var columns = CreateVBox(evoPill.transform, "EvolutionCards", 12f, new RectOffset(16, 16, 9, 9));
+            Stretch(columns, 0f, 0f, 1f, 1f);
+            Transform row = null;
+            _evolutionHighlightRings = new Image[CatCatalog.MergeTierCats.Length];
+            for (int i = 0; i < CatCatalog.MergeTierCats.Length; i++)
+            {
+                if (i % 5 == 0)
+                    row = CreateHBox(columns, "EvolutionRow", 20f, 92f);
+                var catSkin = CatCatalog.MergeTierCats[i];
+                Color rarityCol = CatCatalog.GetRarityColor(catSkin.Rarity);
+
+                var slot = new GameObject($"Evo_{i}");
+                slot.transform.SetParent(row, false);
+                AddFlexibleWidth(slot, 1f);
+                AddLayoutHeight(slot, 92f);
+                var ring = slot.AddComponent<Image>();
+                ring.sprite = ProceduralSprites.RoundedRect;
+                ring.type = Image.Type.Sliced;
+                ring.color = new Color(rarityCol.r, rarityCol.g, rarityCol.b, 0.22f);
+                ring.raycastTarget = true;
+                _evolutionHighlightRings[i] = ring;
+
+                var catImgObj = new GameObject("Cat");
+                catImgObj.transform.SetParent(slot.transform, false);
+                var img = catImgObj.AddComponent<Image>();
+                img.sprite = ProceduralSprites.GetCatSprite(catSkin);
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+                Stretch(img.rectTransform, 0.03f, 0f, 0.97f, 1f);
+
+                int capturedTier = i;
+                var slotBtn = slot.AddComponent<Button>();
+                slotBtn.targetGraphic = ring;
+                slotBtn.onClick.AddListener(() =>
+                {
+                    ProceduralAudio.Instance?.PlayAnimalChime();
+                    HapticService.Trigger(HapticStrength.Light);
+                    ShowCatInfo(capturedTier);
+                });
+            }
+
+        }
+
+        // ================= PAUSE, SETTINGS & RESET POPUPS =================
+
+        private void BuildPausePopup()
+        {
+            _pausePopup = CreateFullScreenPanel("PausePopup", new Color(0.24f, 0.16f, 0.12f, 0.62f));
+            var card = CreateCenteredCard(_pausePopup.transform, 800f, 960f);
+
+            var box = CreateVBox(card.transform, "PauseBox", 28f, new RectOffset(38, 38, 36, 34));
+            Stretch(box, 0f, 0f, 1f, 1f);
+            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            var title = CreateText(box, Localization.Pause, 60, FontStyle.Bold, CocoaText);
+            AddLayoutHeight(title.gameObject, 84f);
+
+            CreateChunkyButton(box, Localization.Resume, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 128f, () => _gm.SetPaused(false));
+            CreateChunkyButton(box, Localization.Restart, HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 120f, () => _gm.RestartCurrent());
+            CreateChunkyButton(box, Localization.Settings, MintAccent, new Color(0.36f, 0.68f, 0.52f, 1f), CocoaText, 120f, OpenSettings);
+            CreateChunkyButton(box, Localization.MainMenu, CreamSoft, CaramelBorder, CocoaText, 120f, () =>
+            {
+                _showLevelsOnMenu = false;
+                _gm.OpenMainMenu();
+            });
+
+            _pausePopup.SetActive(false);
+        }
+
+        private void BuildSettingsPopup()
+        {
+            _settingsPopup = CreateFullScreenPanel("SettingsPopup", new Color(0.24f, 0.16f, 0.12f, 0.62f));
+            var card = CreateCenteredCard(_settingsPopup.transform, 1040f, 940f);
+
+            var box = CreateVBox(card.transform, "SettingsBox", 26f, new RectOffset(34, 34, 28, 26));
+            Stretch(box, 0f, 0f, 1f, 1f);
+            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            var header = CreateHBox(box, "SetHeader", 24f, 112f);
+            var title = CreateText(header, Localization.Settings, 54, FontStyle.Bold, CocoaText);
+            title.alignment = TextAnchor.MiddleLeft;
+            AddFlexibleWidth(title.gameObject, 1f);
+            AddLayoutHeight(title.gameObject, 88f);
+
+            var closeBtn = CreateChunkyButton(header, "✕", CreamSoft, CaramelBorder, CocoaText, 112f, () => _settingsPopup.SetActive(false));
+            AddLayoutWidth(closeBtn.gameObject, 116f);
+
+            var soundBtn = CreateChunkyButton(box, "", CreamSoft, CaramelBorder, CocoaText, 112f, () =>
+            {
+                _gm.IsMuted = !_gm.IsMuted;
+                RefreshSettingsLabels();
+            });
+            _settingsSoundText = soundBtn.GetComponentInChildren<Text>();
+
+            var musicBtn = CreateChunkyButton(box, "", CreamSoft, CaramelBorder, CocoaText, 112f, () =>
+            {
+                _gm.MusicEnabled = !_gm.MusicEnabled;
+                RefreshSettingsLabels();
+            });
+            _settingsMusicText = musicBtn.GetComponentInChildren<Text>();
+
+            var hapBtn = CreateChunkyButton(box, "", CreamSoft, CaramelBorder, CocoaText, 112f, () =>
+            {
+                _gm.HapticsEnabled = !_gm.HapticsEnabled;
+                RefreshSettingsLabels();
+            });
+            _settingsHapticsText = hapBtn.GetComponentInChildren<Text>();
+
+            var langBtn = CreateChunkyButton(box, "", HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 116f, () =>
+            {
+                Localization.ToggleLanguage();
+            });
+            _settingsLangText = langBtn.GetComponentInChildren<Text>();
+
+            CreateChunkyButton(box, Localization.PrivacyPolicy, CreamSoft, CaramelBorder, CocoaText, 110f, TelemetryService.OpenPrivacyPolicy);
+            CreateChunkyButton(box, Localization.ResetProgress, new Color(0.96f, 0.62f, 0.62f, 1f), new Color(0.78f, 0.36f, 0.36f, 1f), CocoaText, 110f, () =>
+            {
+                _resetConfirmPopup.SetActive(true);
+            });
+
+            RefreshSettingsLabels();
+            _settingsPopup.SetActive(false);
+        }
+
+        private void BuildResetConfirmPopup()
+        {
+            _resetConfirmPopup = CreateFullScreenPanel("ResetConfirmPopup", new Color(0.24f, 0.14f, 0.14f, 0.72f));
+            var card = CreateCenteredCard(_resetConfirmPopup.transform, 420f, 880f);
+
+            var box = CreateVBox(card.transform, "ConfirmBox", 20f, new RectOffset(36, 36, 36, 32));
+            Stretch(box, 0f, 0f, 1f, 1f);
+            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            var title = CreateText(box, Localization.ResetAllTitle, 52, FontStyle.Bold, CocoaText);
+            AddLayoutHeight(title.gameObject, 78f);
+
+            var desc = CreateText(box, Localization.ResetAllDesc, 36, FontStyle.Normal, CocoaMuted);
+            AddLayoutHeight(desc.gameObject, 104f);
+
+            var row = CreateHBox(box, "ConfirmRow", ButtonGap, 104f);
+            var cancelBtn = CreateChunkyButton(row, Localization.Cancel, CreamSoft, CaramelBorder, CocoaText, 104f, () => _resetConfirmPopup.SetActive(false));
+            AddFlexibleWidth(cancelBtn.gameObject, 1f);
+            var okBtn = CreateChunkyButton(row, Localization.ResetConfirm, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 104f, () =>
+            {
+                _gm.ResetAllProgress();
+                _resetConfirmPopup.SetActive(false);
+                _settingsPopup.SetActive(false);
+                _gm.OpenMainMenu();
+            });
+            AddFlexibleWidth(okBtn.gameObject, 1f);
+
+            _resetConfirmPopup.SetActive(false);
+        }
+
+        // ================= LEVEL SELECT & COMPLETE =================
+
+        private void BuildLevelSelectPanel()
+        {
+            _levelSelectPanel = CreateFullScreenPanel("LevelSelectPanel", Color.clear);
+            AddCozyBackdrop(_levelSelectPanel);
+
+            var col = CreateVBox(_levelSelectPanel.transform, "LevelCol", 24f, new RectOffset(0, 0, 12, 12));
+            CenterWidth(col, 1000f, 0.02f, 0.98f);
+            col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+
+            var header = CreateHBox(col, "Header", 24f, 116f);
+            var backBtn = CreateChunkyButton(header, "←", CreamCard, CaramelBorder, CocoaText, 104f, CloseLevelSelect);
+            AddLayoutWidth(backBtn.gameObject, 112f);
+            var title = CreateText(header, Localization.LevelSelectTitle, 54, FontStyle.Bold, CocoaText);
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 34;
+            title.resizeTextMaxSize = 54;
+            AddFlexibleWidth(title.gameObject, 1f);
+            AddLayoutHeight(title.gameObject, 92f);
+
+            var info = CreateHBox(col, "Info", 24f, 116f);
+            var coinsPill = CreatePillCard(info, CreamCard, 104f);
+            AddFlexibleWidth(coinsPill, 1f);
+            _levelCoinsText = CreateText(coinsPill.transform, Localization.PawCoinsLabel(_gm.PawCoins), 38, FontStyle.Bold, CocoaText);
+            _levelCoinsText.alignment = TextAnchor.MiddleLeft;
+            Stretch(_levelCoinsText.rectTransform, 0.06f, 0f, 0.94f, 1f);
+
+            var shopBtn = CreateChunkyButton(info, "", HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 104f, TryBuyRemove);
+            AddLayoutWidth(shopBtn.gameObject, 600f);
+            _shopRemoveText = shopBtn.GetComponentInChildren<Text>();
+
+            var gridObj = new GameObject("LevelGrid");
+            gridObj.transform.SetParent(col, false);
+            gridObj.AddComponent<RectTransform>();
+            var gridLe = gridObj.AddComponent<LayoutElement>();
+            gridLe.preferredHeight = 1370f;
+            gridLe.minHeight = 1370f;
+            gridLe.flexibleWidth = 1f;
+            var grid = gridObj.AddComponent<GridLayoutGroup>();
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 3;
+            grid.cellSize = new Vector2(306f, 318f);
+            grid.spacing = new Vector2(26f, 26f);
+            grid.padding = new RectOffset(12, 12, 8, 8);
+            grid.childAlignment = TextAnchor.UpperCenter;
+            _levelGrid = gridObj.transform;
+
+            RefreshLevelSelectStats();
+            _levelSelectPanel.SetActive(false);
+        }
+
+        private void RebuildLevelGrid()
+        {
+            if (_levelGrid == null) return;
+            for (int i = _levelGrid.childCount - 1; i >= 0; i--)
+                DestroyImmediate(_levelGrid.GetChild(i).gameObject);
+
+            int count = LevelCatalog.Count;
+            for (int i = 0; i < count; i++)
+            {
+                var def = LevelCatalog.Get(i);
+                bool unlocked = _gm.IsLevelUnlocked(i);
+                int stars = _gm.GetLevelStars(i);
+
+                var cardObj = new GameObject($"LevelCard_{i + 1}");
+                cardObj.transform.SetParent(_levelGrid, false);
+                var cardImg = cardObj.AddComponent<Image>();
+                cardImg.sprite = ProceduralSprites.RoundedRect;
+                cardImg.type = Image.Type.Sliced;
+                cardImg.color = unlocked ? CreamCard : new Color(0.86f, 0.82f, 0.77f, 0.92f);
+                var shadow = cardObj.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0.55f, 0.38f, 0.28f, 0.25f);
+                shadow.effectDistance = new Vector2(0f, -6f);
+
+                var btn = cardObj.AddComponent<Button>();
+                btn.targetGraphic = cardImg;
+                btn.interactable = unlocked;
+                int captured = i;
+                btn.onClick.AddListener(() =>
+                {
+                    _showLevelsOnMenu = false;
+                    _gm.StartLevel(captured);
+                });
+
+                var num = CreateText(cardObj.transform, Localization.LevelNumber(i + 1), 36, FontStyle.Bold, unlocked ? CoralPrimary : CocoaMuted);
+                num.alignment = TextAnchor.UpperLeft;
+                num.rectTransform.anchorMin = new Vector2(0.07f, 0.77f);
+                num.rectTransform.anchorMax = new Vector2(0.93f, 0.95f);
+                num.rectTransform.offsetMin = Vector2.zero;
+                num.rectTransform.offsetMax = Vector2.zero;
+
+                var nameTxt = CreateText(cardObj.transform, def != null ? def.Title : "", 44, FontStyle.Bold, unlocked ? CocoaText : CocoaMuted);
+                nameTxt.resizeTextForBestFit = true;
+                nameTxt.resizeTextMinSize = 24;
+                nameTxt.resizeTextMaxSize = 44;
+                nameTxt.rectTransform.anchorMin = new Vector2(0.07f, 0.50f);
+                nameTxt.rectTransform.anchorMax = new Vector2(0.93f, 0.79f);
+                nameTxt.rectTransform.offsetMin = Vector2.zero;
+                nameTxt.rectTransform.offsetMax = Vector2.zero;
+
+                var goalTxt = CreateText(cardObj.transform, def != null ? def.GoalText : "", 34, FontStyle.Normal, unlocked ? CocoaMuted : new Color(0.60f, 0.54f, 0.48f, 1f));
+                goalTxt.resizeTextForBestFit = true;
+                goalTxt.resizeTextMinSize = 20;
+                goalTxt.resizeTextMaxSize = 34;
+                goalTxt.rectTransform.anchorMin = new Vector2(0.07f, 0.25f);
+                goalTxt.rectTransform.anchorMax = new Vector2(0.93f, 0.50f);
+                goalTxt.rectTransform.offsetMin = Vector2.zero;
+                goalTxt.rectTransform.offsetMax = Vector2.zero;
+
+                if (unlocked)
+                {
+                    for (int s = 0; s < 3; s++)
+                    {
+                        var starObj = new GameObject($"Star_{s}");
+                        starObj.transform.SetParent(cardObj.transform, false);
+                        var si = starObj.AddComponent<Image>();
+                        si.sprite = ProceduralSprites.Star;
+                        si.color = s < stars ? new Color(1.0f, 0.78f, 0.20f, 1f) : new Color(0.76f, 0.68f, 0.58f, 0.40f);
+                        si.raycastTarget = false;
+                        var rt = si.rectTransform;
+                        rt.anchorMin = new Vector2(0.5f, 0f);
+                        rt.anchorMax = new Vector2(0.5f, 0f);
+                        rt.pivot = new Vector2(0.5f, 0.5f);
+                        rt.anchoredPosition = new Vector2((s - 1) * 60f, 42f);
+                        rt.sizeDelta = new Vector2(52f, 52f);
+                    }
+                }
+                else
+                {
+                    var lockTxt = CreateText(cardObj.transform, Localization.Locked, 36, FontStyle.Bold, CocoaMuted);
+                    lockTxt.rectTransform.anchorMin = new Vector2(0.07f, 0.02f);
+                    lockTxt.rectTransform.anchorMax = new Vector2(0.93f, 0.25f);
+                    lockTxt.rectTransform.offsetMin = Vector2.zero;
+                    lockTxt.rectTransform.offsetMax = Vector2.zero;
+                }
+            }
+        }
+
+        private void OpenLevelSelect()
+        {
+            if (_levelSelectPanel == null) return;
+            _showLevelsOnMenu = true;
+            RebuildLevelGrid();
+            RefreshLevelSelectStats();
+            if (_mainMenuPanel != null) _mainMenuPanel.SetActive(false);
+            _levelSelectPanel.SetActive(true);
+        }
+
+        private void CloseLevelSelect()
+        {
+            _showLevelsOnMenu = false;
+            if (_levelSelectPanel != null) _levelSelectPanel.SetActive(false);
+            if (_mainMenuPanel != null) _mainMenuPanel.SetActive(true);
+        }
+
+        private void RefreshLevelSelectStats()
+        {
+            if (_levelCoinsText != null)
+                _levelCoinsText.text = Localization.PawCoinsLabel(_gm.PawCoins);
+            if (_shopRemoveText != null)
+                _shopRemoveText.text = Localization.BuyRemove(SaveService.RemoveCostPawCoins);
+        }
+
+        private void TryBuyRemove()
+        {
+            if (!_gm.BuyRemoveCharge())
+                ProceduralAudio.Instance?.PlayFail();
+        }
+
+        private void BuildLevelCompletePanel()
+        {
+            _levelCompletePanel = CreateFullScreenPanel("LevelCompletePanel", new Color(0.24f, 0.16f, 0.12f, 0.62f));
+            var card = CreateCenteredCard(_levelCompletePanel.transform, 980f, 950f);
+
+            var box = CreateVBox(card.transform, "LevelCompleteBox", 14f, new RectOffset(38, 38, 34, 34));
+            Stretch(box, 0f, 0f, 1f, 1f);
+            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            var title = CreateText(box, Localization.LevelCompleteTitle, 60, FontStyle.Bold, CoralPrimary);
+            AddLayoutHeight(title.gameObject, 86f);
+
+            var starsRow = CreateHBox(box, "StarsRow", 22f, 118f);
+            _lcStars = new Image[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var starObj = new GameObject($"CompleteStar_{i}");
+                starObj.transform.SetParent(starsRow, false);
+                var si = starObj.AddComponent<Image>();
+                si.sprite = ProceduralSprites.Star;
+                si.color = new Color(0.76f, 0.68f, 0.58f, 0.40f);
+                si.raycastTarget = false;
+                var le = starObj.AddComponent<LayoutElement>();
+                le.preferredWidth = 108f;
+                le.minWidth = 108f;
+                le.preferredHeight = 108f;
+                le.minHeight = 108f;
+                le.flexibleWidth = 0f;
+                _lcStars[i] = si;
+            }
+
+            _lcLevelName = CreateText(box, "", 48, FontStyle.Bold, CocoaText);
+            AddLayoutHeight(_lcLevelName.gameObject, 70f);
+
+            _lcSummary = CreateText(box, "", 42, FontStyle.Bold, CocoaMuted);
+            AddLayoutHeight(_lcSummary.gameObject, 96f);
+
+            _lcCoins = CreateText(box, "", 44, FontStyle.Bold, new Color(0.16f, 0.58f, 0.38f, 1f));
+            AddLayoutHeight(_lcCoins.gameObject, 66f);
+
+            _lcNextButton = CreateChunkyButton(box, Localization.NextLevel, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 114f, () =>
+            {
+                int next = _gm.CurrentLevelIndex + 1;
+                if (next < LevelCatalog.Count) _gm.StartLevel(next);
+            });
+            _lcNextText = _lcNextButton.GetComponentInChildren<Text>();
+            AddLayoutHeight(_lcNextButton.gameObject, 120f);
+
+            var retryLc = CreateChunkyButton(box, Localization.Retry, HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 110f, () => _gm.RestartCurrent());
+            AddLayoutHeight(retryLc.gameObject, 110f);
+            var backLc = CreateChunkyButton(box, Localization.BackToLevels, CreamSoft, CaramelBorder, CocoaText, 110f, () =>
+            {
+                _showLevelsOnMenu = true;
+                _gm.OpenMainMenu();
+            });
+            AddLayoutHeight(backLc.gameObject, 110f);
+
+            _levelCompletePanel.SetActive(false);
+        }
+
+        private void HandleLevelCompleted(int levelIndex, int stars, int coins)
+        {
+            if (_lcStars != null)
+            {
+                for (int i = 0; i < _lcStars.Length; i++)
+                {
+                    if (_lcStars[i] == null) continue;
+                    _lcStars[i].color = i < stars ? new Color(1.0f, 0.78f, 0.20f, 1f) : new Color(0.76f, 0.68f, 0.58f, 0.40f);
+                }
+            }
+            var def = LevelCatalog.Get(levelIndex);
+            if (_lcLevelName != null)
+                _lcLevelName.text = $"{Localization.LevelNumber(levelIndex + 1)} • {(def != null ? def.Title : "")}";
+            if (_lcSummary != null)
+                _lcSummary.text = Localization.ScoreLine(_gm.Score);
+            if (_lcCoins != null)
+                _lcCoins.text = coins > 0 ? Localization.CoinsEarned(coins) : "";
+            bool hasNext = levelIndex + 1 < LevelCatalog.Count;
+            if (_lcNextButton != null) _lcNextButton.gameObject.SetActive(hasNext);
+            if (_lcNextText != null) _lcNextText.text = Localization.NextLevel;
+            if (_levelCompletePanel != null) _levelCompletePanel.SetActive(true);
+        }
+
+        private void RefreshSkillLabels()
+        {
+            RefreshLevelSelectStats();
+            if (_gm == null) return;
+            if (_removeBtnText != null)
+                _removeBtnText.text = Localization.ChargeLabel(Localization.RemoveSkill, _gm.RemoveCharges);
+            if (_shakeBtnText != null)
+                _shakeBtnText.text = Localization.ChargeLabel(Localization.ShakeSkill, _gm.ShakeCharges);
+        }
+
+        private void OpenSettings()
+        {
+            RefreshSettingsLabels();
+            _settingsPopup.SetActive(true);
+        }
+
+        private void RefreshSettingsLabels()
+        {
+            if (_settingsSoundText != null)
+                _settingsSoundText.text = Localization.SoundSetting(!_gm.IsMuted);
+            if (_settingsMusicText != null)
+                _settingsMusicText.text = Localization.MusicSetting(_gm.MusicEnabled);
+            if (_settingsHapticsText != null)
+                _settingsHapticsText.text = Localization.HapticsSetting(_gm.HapticsEnabled);
+            if (_settingsLangText != null)
+                _settingsLangText.text = Localization.LanguageDisplayName;
+            if (_menuMuteText != null)
+                _menuMuteText.text = _gm.MusicEnabled ? "♪" : "✕";
+        }
+
+        private void HandlePauseChanged(bool paused)
+        {
+            if (_pausePopup != null)
+                _pausePopup.SetActive(paused);
+            if (!paused && _settingsPopup != null && _gm.State == GameState.Playing)
+                _settingsPopup.SetActive(false);
+        }
+
+        private void HandleLanguageChanged(AppLanguage _)
+        {
+            bool keepSettingsOpen = _settingsPopup != null && _settingsPopup.activeSelf;
+            bool keepLevelsOpen = _showLevelsOnMenu;
+
+            // Destroy old canvas IMMEDIATELY so the new canvas builds cleanly with the new language & font!
+            if (_canvas != null)
+            {
+                var oldCanvasObj = _canvas.gameObject;
+                _canvas = null;
+                _safeRoot = null;
+                _levelGrid = null;
+                _levelSelectPanel = null;
+                _levelCompletePanel = null;
+                DestroyImmediate(oldCanvasObj);
+            }
+
+            BuildCanvas();
+            BuildMainMenuPanel();
+            BuildHudPanel();
+            BuildPausePopup();
+            BuildSettingsPopup();
+            BuildResetConfirmPopup();
+            BuildGameOverPanel();
+            BuildCatInfoPopup();
+            BuildLevelSelectPanel();
+            BuildLevelCompletePanel();
+            BuildCompanionPopup();
+            RebuildLevelGrid();
+            _showLevelsOnMenu = keepLevelsOpen;
+
+            HandleStateChanged(_gm.State);
+            HandleScoreChanged(_gm.Score, _gm.Combo);
+            RefreshSettingsLabels();
+            RefreshSkillLabels();
+            if (_mergeGame != null && _gm.State == GameState.Playing)
+                HandleNextCatChanged(_mergeGame.QueuedTier);
+            if (_gm.IsPaused && _pausePopup != null) _pausePopup.SetActive(true);
+            if (keepSettingsOpen && _settingsPopup != null) _settingsPopup.SetActive(true);
+        }
+
+        // ================= GAME OVER =================
+
+        private void BuildGameOverPanel()
+        {
+            _gameOverPanel = CreateFullScreenPanel("GameOverPanel", new Color(0.24f, 0.14f, 0.14f, 0.62f));
+            var card = CreateCenteredCard(_gameOverPanel.transform, 720f, 990f);
+
+            var box = CreateVBox(card.transform, "Box", 22f, new RectOffset(38, 38, 38, 36));
+            Stretch(box, 0f, 0f, 1f, 1f);
+            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            _gameOverTitleText = CreateText(box, Localization.GameOverTitle, 60, FontStyle.Bold, CoralPrimary);
+            _gameOverTitleText.resizeTextForBestFit = true;
+            _gameOverTitleText.resizeTextMinSize = 38;
+            _gameOverTitleText.resizeTextMaxSize = 60;
+            AddLayoutHeight(_gameOverTitleText.gameObject, 88f);
+
+            _gameOverSummaryText = CreateText(box, Localization.ScoreLine(0), 42, FontStyle.Bold, CocoaText);
+            AddLayoutHeight(_gameOverSummaryText.gameObject, 176f);
+            _gameOverSummaryText.resizeTextForBestFit = true;
+            _gameOverSummaryText.resizeTextMinSize = 30;
+            _gameOverSummaryText.resizeTextMaxSize = 42;
+
+            CreateChunkyButton(box, Localization.PlayAgain, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 116f, () => _gm.RestartCurrent());
+            var secondary = CreateChunkyButton(box, Localization.MainMenu, CreamSoft, CaramelBorder, CocoaText, 104f, () =>
+            {
+                if (_gm.IsLevelMode) _showLevelsOnMenu = true;
+                else _showLevelsOnMenu = false;
+                _gm.OpenMainMenu();
+            });
+            _gameOverSecondaryText = secondary.GetComponentInChildren<Text>();
+
+            _gameOverPanel.SetActive(false);
+        }
+
+        // ================= CAT DETAIL POPUP =================
+
+        private void BuildCatInfoPopup()
+        {
+            _catInfoPopup = CreateFullScreenPanel("CatInfoPopup", new Color(0.24f, 0.16f, 0.12f, 0.58f));
+            var card = CreateCenteredCard(_catInfoPopup.transform, 860f, 1020f);
+
+            var box = CreateVBox(card.transform, "CatInfoBox", 14f, new RectOffset(38, 38, 32, 30));
+            Stretch(box, 0f, 0f, 1f, 1f);
+            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            var portraitCard = CreatePillCard(box, CreamSoft, 324f);
+            var portraitObj = new GameObject("CatInfoPortrait");
+            portraitObj.transform.SetParent(portraitCard.transform, false);
+            _catInfoPortrait = portraitObj.AddComponent<Image>();
+            _catInfoPortrait.preserveAspect = true;
+            _catInfoPortrait.raycastTarget = false;
+            Stretch(_catInfoPortrait.rectTransform, 0.22f, 0.04f, 0.78f, 0.96f);
+
+            _catInfoName = CreateText(box, "", 68, FontStyle.Bold, CocoaText);
+            _catInfoName.resizeTextForBestFit = true;
+            _catInfoName.resizeTextMinSize = 44;
+            _catInfoName.resizeTextMaxSize = 68;
+            AddLayoutHeight(_catInfoName.gameObject, 90f);
+
+            _catInfoRarity = CreateText(box, "", 44, FontStyle.Bold, CocoaText);
+            AddLayoutHeight(_catInfoRarity.gameObject, 60f);
+
+            _catInfoStage = CreateText(box, "", 38, FontStyle.Bold, CocoaMuted);
+            AddLayoutHeight(_catInfoStage.gameObject, 54f);
+
+            _catInfoDesc = CreateText(box, "", 38, FontStyle.Normal, CocoaText);
+            AddLayoutHeight(_catInfoDesc.gameObject, 142f);
+            _catInfoDesc.resizeTextForBestFit = true;
+            _catInfoDesc.resizeTextMinSize = 26;
+            _catInfoDesc.resizeTextMaxSize = 38;
+
+            CreateChunkyButton(box, Localization.Close, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 108f, () => _catInfoPopup.SetActive(false));
+
+            _catInfoPopup.SetActive(false);
+        }
+
+        private void ShowCatInfo(int tierIndex)
+        {
+            Debug.Log($"[UI] ShowCatInfo {tierIndex}");
+            if (_catInfoPopup == null) return;
+            int idx = Mathf.Clamp(tierIndex, 0, CatCatalog.MergeTierCats.Length - 1);
+            var skin = CatCatalog.MergeTierCats[idx];
+            if (_catInfoPortrait != null)
+                _catInfoPortrait.sprite = ProceduralSprites.GetCatSprite(skin);
+            if (_catInfoName != null)
+                _catInfoName.text = skin.LocalizedName;
+            if (_catInfoRarity != null)
+            {
+                _catInfoRarity.text = Localization.Rarity(skin.Rarity);
+                _catInfoRarity.color = CatCatalog.GetRarityColor(skin.Rarity);
+            }
+            if (_catInfoStage != null)
+                _catInfoStage.text = Localization.CatStage(idx + 1, CatCatalog.MergeTierCats.Length);
+            if (_catInfoDesc != null)
+                _catInfoDesc.text = skin.LocalizedDescription;
+            _catInfoPopup.SetActive(true);
+        }
+
+        // ================= EVENTS =================
+
+        private void ToggleMusic()
+        {
+            _gm.MusicEnabled = !_gm.MusicEnabled;
+            RefreshSettingsLabels();
+        }
+
+        private void RefreshPortraits()
+        {
+            if (_gm == null) return;
+            if (_menuBestText != null)
+                _menuBestText.text = Localization.BestLine(_gm.BestScore);
+            if (_hudBestText != null)
+                _hudBestText.text = Localization.BestLine(_gm.BestScore);
+        }
+
+        private void HandleStateChanged(GameState state)
+        {
+            if (state != GameState.MainMenu && _companionPopup != null)
+                _companionPopup.SetActive(false);
+            if (_mainMenuPanel != null) _mainMenuPanel.SetActive(state == GameState.MainMenu && !_showLevelsOnMenu);
+            if (_levelSelectPanel != null) _levelSelectPanel.SetActive(state == GameState.MainMenu && _showLevelsOnMenu);
+            if (_hudPanel != null) _hudPanel.SetActive(state == GameState.Playing);
+            if (_gameOverPanel != null) _gameOverPanel.SetActive(state == GameState.GameOver);
+            if (_levelCompletePanel != null) _levelCompletePanel.SetActive(state == GameState.LevelComplete);
+
+            if (state != GameState.Playing && _pausePopup != null)
+                _pausePopup.SetActive(false);
+            if (state != GameState.Playing && _settingsPopup != null)
+                _settingsPopup.SetActive(false);
+            if (state != GameState.Playing && _catInfoPopup != null)
+                _catInfoPopup.SetActive(false);
+            if (state != GameState.Playing && _resetConfirmPopup != null)
+                _resetConfirmPopup.SetActive(false);
+
+            if (state == GameState.MainMenu)
+            {
+                RefreshPortraits();
+                if (_showLevelsOnMenu)
+                {
+                    RebuildLevelGrid();
+                    RefreshLevelSelectStats();
+                }
+            }
+            else if (state == GameState.Playing)
+            {
+                RefreshPortraits();
+                RefreshSkillLabels();
+                if (_onboardingBanner != null)
+                    _onboardingBanner.SetActive(!_gm.OnboardingCompleted);
+                UpdateEvolutionRings(-1);
+                RefreshHudDynamic();
+            }
+            else if (state == GameState.GameOver)
+            {
+                int bestTier = _mergeGame != null ? _mergeGame.HighestTierReached : 0;
+                bestTier = Mathf.Clamp(bestTier, 0, CatCatalog.MergeTierCats.Length - 1);
+                string bestCat = CatCatalog.MergeTierCats[bestTier].LocalizedName;
+                if (_gameOverTitleText != null)
+                    _gameOverTitleText.text = _gm.IsLevelMode ? Localization.LevelFailTitle : Localization.GameOverTitle;
+                if (_gameOverSecondaryText != null)
+                    _gameOverSecondaryText.text = _gm.IsLevelMode ? Localization.BackToLevels : Localization.MainMenu;
+                if (_gameOverSummaryText != null)
+                {
+                    if (_gm.IsLevelMode && _gm.CurrentLevel != null)
+                        _gameOverSummaryText.text = $"{Localization.ScoreLine(_gm.Score)}\n{_gm.CurrentLevel.GoalText}";
+                    else
+                        _gameOverSummaryText.text = Localization.GameOverSummary(_gm.Score, _gm.BestScore, bestCat);
+                }
+            }
+        }
+
+        private void HandleScoreChanged(int score, int combo)
+        {
+            if (_onboardingBanner != null)
+                _onboardingBanner.SetActive(_gm.State == GameState.Playing && !_gm.OnboardingCompleted);
+            if (_scoreText != null)
+                _scoreText.text = Localization.ScoreLine(score);
+            if (_hudBestText != null)
+                _hudBestText.text = Localization.BestLine(_gm.BestScore);
+            if (_menuBestText != null)
+                _menuBestText.text = Localization.BestLine(_gm.BestScore);
+            if (_comboText != null)
+            {
+                int mult = Mathf.Min(3, Mathf.Max(1, combo));
+                _comboText.text = combo > 1 ? Localization.ComboLabel(mult, combo >= 3) : "";
+            }
+        }
+
+        private void UpdateEvolutionRings(int targetTier)
+        {
+            if (_evolutionHighlightRings == null) return;
+            for (int i = 0; i < _evolutionHighlightRings.Length; i++)
+            {
+                if (_evolutionHighlightRings[i] == null) continue;
+                Color rc = CatCatalog.GetRarityColor(CatCatalog.MergeTierCats[i].Rarity);
+                _evolutionHighlightRings[i].color = (i == targetTier)
+                    ? new Color(1.00f, 0.78f, 0.22f, 0.95f)
+                    : new Color(rc.r, rc.g, rc.b, 0.22f);
+            }
+        }
+
+        private void HandleToast(string message)
+        {
+            if (_toastText == null) return;
+            _toastText.text = message;
+            _toastTimer = 2.6f;
+        }
+
+        private void HandleNextCatChanged(int tier)
+        {
+            if (_nextCatPreviewImg == null) return;
+            int idx = Mathf.Clamp(tier, 0, CatCatalog.MergeTierCats.Length - 1);
+            _nextCatPreviewImg.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[idx]);
+        }
+
+        // ================= COZY UI FACTORY HELPERS =================
+
+        private GameObject CreateFullScreenPanel(string name, Color bgColor)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(_safeRoot != null ? _safeRoot : _canvas.transform, false);
+            var rect = obj.AddComponent<RectTransform>();
+            Stretch(rect, 0f, 0f, 1f, 1f);
+
+            if (bgColor.a > 0f)
+            {
+                var img = obj.AddComponent<Image>();
+                img.color = bgColor;
+            }
+            return obj;
+        }
+
+        private static GameObject CreateCenteredCard(Transform parent, float height, float width = 0f)
+        {
+            var card = CreatePillCard(parent, CreamCard, height);
+            var rect = card.GetComponent<RectTransform>();
+            float resolvedWidth = width > 0f ? width : 880f;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(resolvedWidth, height);
+            return card;
+        }
+
+        private static void CenterWidth(Transform target, float width, float anchorMinY, float anchorMaxY)
+        {
+            var rect = target.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, anchorMinY);
+            rect.anchorMax = new Vector2(0.5f, anchorMaxY);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = new Vector2(-width * 0.5f, 0f);
+            rect.offsetMax = new Vector2(width * 0.5f, 0f);
+        }
+
+        private static void CenterWidthTop(Transform target, float width, float offsetFromTop, float height)
+        {
+            var rect = target.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -offsetFromTop);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void CenterWidthBottom(GameObject target, float width, float offsetFromBottom, float height)
+        {
+            var rect = target.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, offsetFromBottom);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void AnchorTopCentered(RectTransform rect, float width, float offsetFromTop, float height)
+        {
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -offsetFromTop);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void CreateSpacer(Transform parent, float flexibleHeight, float preferredHeight = 0f)
+        {
+            var obj = new GameObject("Spacer");
+            obj.transform.SetParent(parent, false);
+            obj.AddComponent<RectTransform>();
+            var le = obj.AddComponent<LayoutElement>();
+            le.preferredHeight = preferredHeight;
+            le.minHeight = preferredHeight;
+            le.flexibleHeight = flexibleHeight;
+            le.flexibleWidth = 1f;
+        }
+
+        private static GameObject CreatePillCard(Transform parent, Color color, float height)
+        {
+            var obj = new GameObject("PillCard");
+            obj.transform.SetParent(parent, false);
+            var img = obj.AddComponent<Image>();
+            img.sprite = ProceduralSprites.RoundedRect;
+            img.type = Image.Type.Sliced;
+            img.color = color;
+
+            var shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.55f, 0.38f, 0.28f, 0.24f);
+            shadow.effectDistance = new Vector2(0f, -6f);
+
+            AddLayoutHeight(obj, height);
+            return obj;
+        }
+
+        /// <summary>
+        /// Icon-only menu button with three hand-drawn bars (avoids missing unicode glyphs in Rubik).
+        /// </summary>
+        private static Button CreateMenuIconButton(Transform parent, float width, float height, UnityEngine.Events.UnityAction onClick)
+        {
+            var btn = CreateChunkyButton(parent, "", CreamCard, CaramelBorder, CocoaText, height, onClick);
+            float barHeight = Mathf.Max(7f, height * 0.075f);
+            float spacing = height * 0.165f;
+            for (int i = -1; i <= 1; i++)
+            {
+                var barObj = new GameObject("MenuBar");
+                barObj.transform.SetParent(btn.transform, false);
+                var bar = barObj.AddComponent<Image>();
+                bar.sprite = ProceduralSprites.RoundedRect;
+                bar.type = Image.Type.Sliced;
+                bar.color = CocoaText;
+                var rt = barObj.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(width * 0.44f, barHeight);
+                rt.anchoredPosition = new Vector2(0f, i * spacing);
+            }
+            return btn;
+        }
+
+        private static Button CreateChunkyButton(Transform parent, string label, Color bgColor, Color lipColor, Color textColor, float height, UnityEngine.Events.UnityAction onClick)
+        {
+            var obj = new GameObject($"Btn_{label}");
+            obj.transform.SetParent(parent, false);
+            var img = obj.AddComponent<Image>();
+            img.sprite = ProceduralSprites.RoundedRect;
+            img.type = Image.Type.Sliced;
+            img.color = bgColor;
+
+            // Tactile 3D casual-game bottom lip shadow!
+            var lip = obj.AddComponent<Shadow>();
+            lip.effectColor = lipColor;
+            lip.effectDistance = new Vector2(0f, -10f);
+
+            var btn = obj.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.onClick.AddListener(onClick);
+            AddLayoutHeight(obj, height);
+
+            var txt = CreateText(obj.transform, label, 54, FontStyle.Bold, textColor);
+            Stretch(txt.rectTransform, 0.04f, 0f, 0.96f, 1f);
+            txt.resizeTextForBestFit = true;
+            txt.resizeTextMinSize = 32;
+            txt.resizeTextMaxSize = 66;
+            txt.verticalOverflow = VerticalWrapMode.Truncate;
+            return btn;
+        }
+
+        private static Transform CreateVBox(Transform parent, string name, float spacing, RectOffset padding)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(parent, false);
+            obj.AddComponent<RectTransform>();
+            var v = obj.AddComponent<VerticalLayoutGroup>();
+            v.spacing = spacing;
+            v.padding = padding;
+            v.childControlWidth = true;
+            v.childControlHeight = true;
+            v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
+            v.childAlignment = TextAnchor.UpperCenter;
+            return obj.transform;
+        }
+
+        private static Transform CreateHBox(Transform parent, string name, float spacing, float height)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(parent, false);
+            obj.AddComponent<RectTransform>();
+            AddLayoutHeight(obj, height);
+            var h = obj.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = spacing;
+            h.childControlWidth = true;
+            h.childForceExpandWidth = false;
+            h.childControlHeight = true;
+            h.childForceExpandHeight = false;
+            h.childAlignment = TextAnchor.MiddleCenter;
+            return obj.transform;
+        }
+
+        private static Text CreateText(Transform parent, string content, int fontSize, FontStyle style, Color color)
+        {
+            var obj = new GameObject("Text");
+            obj.transform.SetParent(parent, false);
+            var txt = obj.AddComponent<Text>();
+            txt.text = content;
+            txt.font = ProceduralSprites.DefaultFont;
+            // Comfortable mobile reading floor on the 1080-wide reference canvas
+            txt.fontSize = Mathf.Max(32, fontSize);
+            txt.fontStyle = style;
+            txt.color = color;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            return txt;
+        }
+
+        private static void Stretch(RectTransform rect, float minX, float minY, float maxX, float maxY)
+        {
+            rect.anchorMin = new Vector2(minX, minY);
+            rect.anchorMax = new Vector2(maxX, maxY);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        private static void Stretch(Transform tr, float minX, float minY, float maxX, float maxY)
+        {
+            Stretch(tr.GetComponent<RectTransform>(), minX, minY, maxX, maxY);
+        }
+
+        private static void AddLayoutHeight(GameObject go, float height)
+        {
+            var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
+            le.preferredHeight = height;
+            le.minHeight = height;
+            le.flexibleHeight = 0f;
+        }
+
+        private static void AddLayoutWidth(GameObject go, float width)
+        {
+            var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
+            le.preferredWidth = width;
+            le.minWidth = width;
+        }
+
+        private static void AddFlexibleWidth(GameObject go, float flex)
+        {
+            var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
+            le.flexibleWidth = flex;
+        }
+    }
+}

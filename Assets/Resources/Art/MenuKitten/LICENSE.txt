@@ -1,0 +1,5 @@
+Cute Kitten by Mint Modeler — CC0 1.0 Universal.
+Source: https://mint.gg/free-3d-models/cute-kitten
+License: https://creativecommons.org/publicdomain/zero/1.0/
+MintKitten.fbx is the published FBX. KittenAlbedo.jpg is the base-color
+texture from the same asset's published GLB.

@@ -1,0 +1,104 @@
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace SatisfyRings.Editor
+{
+    public static class SatisfyRingsSetup
+    {
+        private const string ProductName = "CatBalls";
+        private const string BundleId = "com.animalballs";
+        private const string Version = "1.2.0";
+
+        [MenuItem("CatBalls/Setup Mobile Settings (iOS & Android)")]
+        public static void ConfigureMobileSettings()
+        {
+            ConfigureMobileSettingsSilent();
+            EditorUtility.DisplayDialog(
+                ProductName,
+                $"Настройки iOS и Android сохранены:\n{ProductName}\n{BundleId}\nИконки приложения подключены.",
+                "OK"
+            );
+        }
+
+        [MenuItem("CatBalls/Build Android APK")]
+        public static void BuildAndroidApk()
+        {
+            ConfigureMobileSettingsSilent();
+            System.IO.Directory.CreateDirectory("Builds");
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Scenes/Main.unity" },
+                locationPathName = $"Builds/CatBalls-{Version}.apk",
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            Debug.Log($"[CatBalls Build] Result: {report.summary.result}, Errors: {report.summary.totalErrors}, Size: {report.summary.totalSize} bytes");
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                throw new BuildFailedException("CatBalls Android build did not succeed.");
+        }
+
+        public static void ConfigureMobileSettingsSilent()
+        {
+            PlayerSettings.companyName = "SatisfyStudio";
+            PlayerSettings.productName = ProductName;
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
+            PlayerSettings.iOS.targetOSVersionString = "15.0";
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.bundleVersionCode = 3;
+            PlayerSettings.iOS.buildNumber = "3";
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
+            var icon = LoadIcon("Assets/Resources/Art/app_icon.png");
+            var background = LoadIcon("Assets/AppIcons/adaptive_background.png");
+            var foreground = LoadIcon("Assets/AppIcons/adaptive_foreground.png");
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            SetPlatformIcons(NamedBuildTarget.iOS, icon, background, foreground);
+            SetPlatformIcons(NamedBuildTarget.Android, icon, background, foreground);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Texture2D LoadIcon(string path) =>
+            AssetDatabase.LoadAssetAtPath<Texture2D>(path) ?? throw new BuildFailedException($"Missing icon: {path}");
+
+        private static void SetPlatformIcons(NamedBuildTarget target, Texture2D icon, Texture2D background, Texture2D foreground)
+        {
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(target))
+            {
+                var slots = PlayerSettings.GetPlatformIcons(target, kind);
+                foreach (var slot in slots)
+                {
+                    if (slot.width != slot.height) continue; // Android TV banners are separate from launcher icons.
+                    if (slot.maxLayerCount == 1)
+                        slot.SetTexture(icon);
+                    else
+                    {
+                        slot.SetTexture(background, 0);
+                        slot.SetTexture(foreground, 1);
+                    }
+                }
+                PlayerSettings.SetPlatformIcons(target, kind, slots);
+            }
+        }
+
+        [MenuItem("CatBalls/Open Main Scene")]
+        public static void OpenMainScene()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+        }
+
+        [MenuItem("CatBalls/Reset Progress & Coins")]
+        public static void ResetProgress()
+        {
+            PlayerPrefs.DeleteAll();
+            PlayerPrefs.Save();
+            EditorUtility.DisplayDialog(ProductName, "Прогресс, рекорд и лапки сброшены!", "OK");
+        }
+    }
+}
+#endif

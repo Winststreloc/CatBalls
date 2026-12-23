@@ -1,0 +1,23 @@
+# ninja log v5
+5	992	1798050731464183591	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	8c795f9d2a612d96
+13	153	1798050730637443602	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	bd2fc77d04f67017
+8	734	1798050731208998389	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	25581f411169b982
+8	977	1798050731455796147	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	f3a0d09bb41a9bff
+6	788	1798050731256928045	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	7e6890a8b00a7a6f
+7	671	1798050731149492319	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	612219639d752990
+6	810	1798050731286372430	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	60940b8568206399
+9	626	1798050731102030715	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	e3290bac34bcb8ef
+11	859	1798050731341697723	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	8f0c6199ba96ac45
+992	1009	1798050731495447962	/home/arseny/RiderProjects/SatisfyRings/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/o1a6gt5e/obj/arm64-v8a/libgame.so	a4fc8c4f6cd77e6
+153	248	1798050730724917489	/home/arseny/RiderProjects/SatisfyRings/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/o1a6gt5e/obj/arm64-v8a/libswappywrapper.so	8a01a6533ac44dcd
+3	146	1798051406476738097	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	bd2fc77d04f67017
+146	255	1798051406577077214	/home/arseny/RiderProjects/SatisfyRings/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/o1a6gt5e/obj/arm64-v8a/libswappywrapper.so	8a01a6533ac44dcd
+3	703	1798051407035019786	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	612219639d752990
+3	714	1798051407039077269	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	e3290bac34bcb8ef
+3	763	1798051407092914984	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	7e6890a8b00a7a6f
+3	766	1798051407098859929	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	25581f411169b982
+3	791	1798051407121109169	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	60940b8568206399
+3	824	1798051407152077285	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	8f0c6199ba96ac45
+3	963	1798051407294589508	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	f3a0d09bb41a9bff
+2	1081	1798051407415883501	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	8c795f9d2a612d96
+1081	1111	1798051407449152819	/home/arseny/RiderProjects/SatisfyRings/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/o1a6gt5e/obj/arm64-v8a/libgame.so	a4fc8c4f6cd77e6

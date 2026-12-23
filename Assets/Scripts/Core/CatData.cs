@@ -1,0 +1,78 @@
+using UnityEngine;
+
+namespace SatisfyRings.Core
+{
+    public enum CatRarity { Common, Rare, Epic, Legendary }
+    public enum CatBreed { StreetTabby, GingerStray, Calico, Siamese, Sphynx, ScottishFold, MaineCoon, Persian, Lion, RoyalKing }
+
+    public class CatSkin
+    {
+        public string Id;
+        public int Tier;
+        public CatRarity Rarity;
+        public CatBreed Breed;
+        public Color FurColor;
+        public Color AccentColor;
+        public Color EarInnerColor;
+        public Color EyeColor;
+
+        public string LocalizedName => Localization.CatName(Id);
+        public string LocalizedDescription => Localization.CatDescription(Id);
+    }
+
+#if UNITY_6000_4_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public static class CatCatalog
+    {
+        public static Color GetRarityColor(CatRarity rarity) => rarity switch
+        {
+            CatRarity.Common => new Color(0.56f, 0.50f, 0.44f),
+            CatRarity.Rare => new Color(0.28f, 0.62f, 0.90f),
+            CatRarity.Epic => new Color(0.68f, 0.40f, 0.90f),
+            CatRarity.Legendary => new Color(0.95f, 0.68f, 0.14f),
+            _ => Color.gray
+        };
+
+        public static readonly CatSkin[] MergeTierCats =
+        {
+            Cat("tier_0", 0, CatBreed.StreetTabby, CatRarity.Common, 0xB8AB9E, 0x61574D, 0xF5ADB8, 0x33241F),
+            Cat("tier_1", 1, CatBreed.GingerStray, CatRarity.Common, 0xFFB35C, 0xCC661F, 0xFF9EA8, 0x38241A),
+            Cat("tier_2", 2, CatBreed.Calico, CatRarity.Common, 0xFCF5EB, 0xF08F3D, 0xFFA8B8, 0x33261F),
+            Cat("tier_3", 3, CatBreed.Siamese, CatRarity.Rare, 0xF5E6C7, 0x52362B, 0x6B4738, 0x339EF5),
+            Cat("tier_4", 4, CatBreed.Sphynx, CatRarity.Rare, 0xF2C2BD, 0xBD807A, 0xFA94A3, 0x52BD70),
+            Cat("tier_5", 5, CatBreed.ScottishFold, CatRarity.Epic, 0xA8BAD6, 0x6B7D9E, 0xEBADB8, 0xEB9929),
+            Cat("tier_6", 6, CatBreed.MaineCoon, CatRarity.Epic, 0xC28A61, 0x6B4029, 0xF5ADAD, 0xF5B82E),
+            Cat("tier_7", 7, CatBreed.Persian, CatRarity.Legendary, 0xFFF2DB, 0xF5CCA3, 0xFFADBD, 0x47A3EB),
+            Cat("tier_8", 8, CatBreed.Lion, CatRarity.Legendary, 0xF5C25C, 0x9E6129, 0xFAA38F, 0x5CAD57),
+            Cat("tier_9", 9, CatBreed.RoyalKing, CatRarity.Legendary, 0xFCF7EB, 0xE0AD38, 0xFFB8C7, 0xDB8F29)
+        };
+
+        public static readonly CatSkin[] Skins =
+        {
+            Cat("ginger", 0, CatBreed.GingerStray, CatRarity.Common, 0xFFB861, 0xD16B24, 0xFFA3AD, 0x33211A),
+            Cat("calico", 3, CatBreed.Calico, CatRarity.Common, 0xFCF7F0, 0xF08F3D, 0xFFADBD, 0x38291F),
+            Cat("siamese", 4, CatBreed.Siamese, CatRarity.Rare, 0xF5E6CC, 0x52382E, 0x755242, 0x3D9EF0),
+            Cat("sphynx", 5, CatBreed.Sphynx, CatRarity.Rare, 0xF2C7C2, 0xC28A85, 0xFA9EA8, 0x5CC27A),
+            Cat("fold", 6, CatBreed.ScottishFold, CatRarity.Epic, 0xADBDD1, 0x708099, 0xF0ADBD, 0xEB9E2E),
+            Cat("persian", 9, CatBreed.Persian, CatRarity.Legendary, 0xFFF0D6, 0xFAD1A3, 0xFFADBD, 0x47A3EB)
+        };
+
+        public static readonly float[] MergeTierRadii = { 0.22f, 0.28f, 0.34f, 0.41f, 0.49f, 0.57f, 0.66f, 0.75f, 0.84f, 0.93f };
+        public const int MaxTier = 9;
+
+        private static CatSkin Cat(string id, int tier, CatBreed breed, CatRarity rarity, int fur, int accent, int ears, int eyes) => new CatSkin
+        {
+            Id = id,
+            Tier = tier,
+            Breed = breed,
+            Rarity = rarity,
+            FurColor = ColorFromHex(fur),
+            AccentColor = ColorFromHex(accent),
+            EarInnerColor = ColorFromHex(ears),
+            EyeColor = ColorFromHex(eyes)
+        };
+
+        private static Color ColorFromHex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+    }
+}
