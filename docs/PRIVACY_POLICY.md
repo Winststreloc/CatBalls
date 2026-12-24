@@ -1,7 +1,7 @@
 # Privacy Policy / Политика конфиденциальности
 
 **Last updated / Последнее обновление:** 2026-12-24  
-**App / Приложение:** CatBalls (`com.animalballs`)  
+**App / Приложение:** CatBalls (`com.cats.balls`)  
 **Developer / Разработчик:** SatisfyStudio
 
 <!-- BEFORE PUBLISHING: replace both "SUPPORT EMAIL NOT SET" markers, and re-check this text

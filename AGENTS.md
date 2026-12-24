@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project type and state
-- CatBalls 0.1.0: Unity 6 project (`ProjectSettings/ProjectVersion.txt`: `6000.7.1f1`) for iOS and Android. Bundle ID `com.animalballs`, company `SatisfyStudio`.
+- CatBalls 0.1.0: Unity 6 project (`ProjectSettings/ProjectVersion.txt`: `6000.7.1f1`) for iOS and Android. Bundle ID `com.cats.balls`, company `SatisfyStudio`.
 - The game is a cat drop-merge in `Assets/Scripts/CatMerge/`: 11 merge tiers, 12 tutorial levels, Endless mode and 7 companions. The old name `SatisfyRings` survives in namespaces, `SatisfyRingsSetup.cs` and `SatisfyRings.slnx`; there is no ring game.
 - No `.asmdef` files: all runtime scripts compile into `Assembly-CSharp`, editor scripts into `Assembly-CSharp-Editor` (`Assets/Scripts/Editor/`, wrapped in `#if UNITY_EDITOR`). Root `.csproj`/`.slnx` are Unity-generated; don't edit by hand.
 - `.github/workflows/unity-build.yml` runs the self-test on every pull request and push to `main`. On `main` and manual runs it then builds an unsigned iOS IPA; a failed check stops the build.

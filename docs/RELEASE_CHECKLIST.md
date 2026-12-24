@@ -5,7 +5,7 @@
 - [ ] **Support email.** Replace both `SUPPORT EMAIL NOT SET` markers in `PRIVACY_POLICY.md`. Google Play requires a contact email, and the App Store requires a support URL.
 - [ ] **Asset rights.** Clear or replace every item in [ASSET_RIGHTS.md](ASSET_RIGHTS.md).
 - [ ] **Cat names.** Several names do not match their pictures. For example, "Siamese" is a ginger cat and "Lion" appears to be a close-up of the same white cat as "Smudge".
-- [ ] **Bundle ID.** The project uses `com.animalballs`. It cannot be changed after the first store release.
+- [x] **Bundle ID.** `com.cats.balls`, as registered in App Store Connect. Android uses the same ID. It cannot be changed after the first upload.
 
 ## Crash reporting and analytics
 `TelemetryService.cs` has two TODOs and sends nothing today:
@@ -46,7 +46,7 @@ Test uploads (Google Play internal testing and TestFlight) can start before ever
 - [ ] Add the listing text, icon, feature graphic and phone screenshots.
 
 ## App Store
-- [ ] Register the bundle ID and create the app in App Store Connect.
+- [x] Register the bundle ID and create the app in App Store Connect.
 - [ ] Create a team API key: Users and Access → Integrations → App Store Connect API → Team Keys. It needs the **Admin** role, because Apple's automatic signing refuses lower roles. The `.p8` file can be downloaded only once.
 - [ ] Add these GitHub secrets.
 
