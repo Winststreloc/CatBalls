@@ -67,7 +67,10 @@ namespace SatisfyRings.Core
             var mergeGame = new GameObject("CatMergeGame").AddComponent<CatMergeGame>();
             var ui = new GameObject("GameUI").AddComponent<GameUI>();
 
-            ui.Bind(gm, mergeGame);
+            var store = new GameObject("BoostStore").AddComponent<BoostStore>();
+            store.Bind(gm);
+
+            ui.Bind(gm, mergeGame, store);
             gm.OpenMainMenu();
         }
 

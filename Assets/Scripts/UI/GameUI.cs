@@ -99,8 +99,6 @@ namespace SatisfyRings.UI
         private Text _scoreText;
         private Text _hudBestText;
         private Text _timerText;
-        private Text _comboText;
-        private GameObject _comboBadgeObj;
         private Text _gameOverScoreBigText;
         private Text _gameOverRecordBadgeText;
         private GameObject _gameOverRecordBadge;
@@ -112,10 +110,11 @@ namespace SatisfyRings.UI
         // Game over
         private Text _gameOverSummaryText;
 
-        public void Bind(GameManager gm, CatMergeGame mergeGame)
+        public void Bind(GameManager gm, CatMergeGame mergeGame, BoostStore store)
         {
             _gm = gm;
             _mergeGame = mergeGame;
+            _store = store;
 
             EnsureEventSystem();
             BuildCanvas();
@@ -129,6 +128,8 @@ namespace SatisfyRings.UI
             BuildLevelSelectPanel();
             BuildLevelCompletePanel();
             BuildCompanionPopup();
+            BuildShopPopup();
+            BuildSecondChancePopup();
             BuildLeaderboardPopup();
             RebuildLevelGrid();
 
@@ -139,10 +140,11 @@ namespace SatisfyRings.UI
             _gm.OnToast += HandleToast;
             _gm.OnSkillsChanged += RefreshSkillLabels;
             _gm.OnLevelCompleted += HandleLevelCompleted;
+            _store.OnChanged += RefreshShop;
             Localization.OnLanguageChanged += HandleLanguageChanged;
 
             HandleStateChanged(_gm.State);
-            HandleScoreChanged(_gm.Score, _gm.Combo);
+            HandleScoreChanged(_gm.Score);
             RefreshSettingsLabels();
             RefreshSkillLabels();
         }
@@ -150,6 +152,7 @@ namespace SatisfyRings.UI
         private void OnDestroy()
         {
             if (_gm == null) return;
+            _store.OnChanged -= RefreshShop;
             _gm.OnStateChanged -= HandleStateChanged;
             _gm.OnPauseChanged -= HandlePauseChanged;
             _gm.OnScoreChanged -= HandleScoreChanged;
@@ -404,7 +407,7 @@ namespace SatisfyRings.UI
                 _menuHeroTier = (_menuHeroTier + 1) % CatCatalog.MergeTierCats.Length;
                 _menuHeroImg.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[_menuHeroTier]);
                 heroSpring.Punch();
-                ProceduralAudio.Instance?.PlayCatMeme(_menuHeroTier);
+                ProceduralAudio.Instance?.PlayCatPreview(_menuHeroTier);
                 HapticService.Trigger(HapticStrength.Light);
             });
 
@@ -425,7 +428,11 @@ namespace SatisfyRings.UI
             AddFlexibleWidth(tutBtn.gameObject, 1f);
             var compBtn = CreateChunkyButton(secondaryRow, Localization.MyCompanions, MintAccent, CaramelBorder, Color.white, 140f, OpenCompanionPopup);
             AddFlexibleWidth(compBtn.gameObject, 1f);
-            BuildLeaderboardButton(menuBox);
+            // One shared row, so the menu is no taller than with the boost shop alone.
+            var extrasRow = CreateHBox(menuBox, "MenuExtrasRow", 20f, 120f);
+            var shopBtn = CreateChunkyButton(extrasRow, Localization.BoostShop, SunsetCoral, CaramelBorder, Color.white, 120f, OpenShop);
+            AddFlexibleWidth(shopBtn.gameObject, 1f);
+            BuildLeaderboardButton(extrasRow);
 
             CreateSpacer(menuBox, 0.3f, 12f);
 
@@ -553,7 +560,7 @@ namespace SatisfyRings.UI
             tmrRt.offsetMin = new Vector2(72f, 0f);
             tmrRt.offsetMax = new Vector2(-18f, 0f);
 
-            // ================= 2. DROP ZONE OVERLAYS: Top-Right "ДАЛЕЕ [🐱]", Wavy Danger Label, XP Level Bar, Gold Combo Badge =================
+            // ================= 2. DROP ZONE OVERLAYS: Top-Right "ДАЛЕЕ [🐱]", Wavy Danger Label, XP Level Bar =================
             var nextTopBadge = CreateDesignPillSurface(_hudPanel.transform, "pill_hud_dark", 108f);
             var ntbRt = nextTopBadge.GetComponent<RectTransform>();
             ntbRt.anchorMin = new Vector2(1f, 1f);
@@ -658,30 +665,6 @@ namespace SatisfyRings.UI
             lsRt.pivot = new Vector2(0f, 0.5f);
             lsRt.anchoredPosition = new Vector2(-2f, 36f);
             lsRt.sizeDelta = new Vector2(84f, 84f);
-
-            // Gold-Rimmed "★ КОМБО x3" Pill Badge (exact UI ACCENTS & BADGES component!)
-            _comboBadgeObj = CreateDesignPillSurface(_hudPanel.transform, "pill_badge_gold", 84f);
-            CenterWidthTop(_comboBadgeObj.transform, 380f, CatMergeGame.TopHudCanvasHeight + 132f, 84f);
-            var cmbStar = new GameObject("ComboStar");
-            cmbStar.transform.SetParent(_comboBadgeObj.transform, false);
-            var cmbStarImg = cmbStar.AddComponent<Image>();
-            cmbStarImg.sprite = ProceduralSprites.GetUiSprite("star_gold_3d");
-            cmbStarImg.preserveAspect = true;
-            cmbStarImg.raycastTarget = false;
-            var csRt = cmbStar.GetComponent<RectTransform>();
-            csRt.anchorMin = new Vector2(0f, 0.5f);
-            csRt.anchorMax = new Vector2(0f, 0.5f);
-            csRt.pivot = new Vector2(0f, 0.5f);
-            csRt.anchoredPosition = new Vector2(18f, 2f);
-            csRt.sizeDelta = new Vector2(52f, 52f);
-
-            _comboText = CreateText(_comboBadgeObj.transform, "", 40, FontStyle.Bold, new Color(1.00f, 0.84f, 0.36f, 1f));
-            var ctRt = _comboText.rectTransform;
-            ctRt.anchorMin = new Vector2(0f, 0f);
-            ctRt.anchorMax = new Vector2(1f, 1f);
-            ctRt.offsetMin = new Vector2(72f, 4f);
-            ctRt.offsetMax = new Vector2(-18f, 0f);
-            _comboBadgeObj.SetActive(false);
 
             _toastText = CreateText(_hudPanel.transform, "", 46, FontStyle.Bold, MintAccent);
             AnchorTopCentered(_toastText.rectTransform, 940f, CatMergeGame.TopHudCanvasHeight + 226f, 64f);
@@ -1213,6 +1196,7 @@ namespace SatisfyRings.UI
         {
             RefreshLevelSelectStats();
             if (_gm == null) return;
+            RefreshShop();
             if (_removeBtnText != null)
                 _removeBtnText.text = Localization.ChargeLabel(Localization.RemoveSkill, _gm.RemoveCharges);
             if (_shakeBtnText != null)
@@ -1242,7 +1226,8 @@ namespace SatisfyRings.UI
         private void HandlePauseChanged(bool paused)
         {
             if (_pausePopup != null)
-                _pausePopup.SetActive(paused);
+                _pausePopup.SetActive(paused && !_gm.SecondChanceOffered);
+            RefreshSecondChancePopup();
             if (!paused && _settingsPopup != null && _gm.State == GameState.Playing)
                 _settingsPopup.SetActive(false);
         }
@@ -1275,17 +1260,19 @@ namespace SatisfyRings.UI
             BuildLevelSelectPanel();
             BuildLevelCompletePanel();
             BuildCompanionPopup();
+            BuildShopPopup();
+            BuildSecondChancePopup();
             BuildLeaderboardPopup();
             RebuildLevelGrid();
             _showLevelsOnMenu = keepLevelsOpen;
 
             HandleStateChanged(_gm.State);
-            HandleScoreChanged(_gm.Score, _gm.Combo);
+            HandleScoreChanged(_gm.Score);
             RefreshSettingsLabels();
             RefreshSkillLabels();
             if (_mergeGame != null && _gm.State == GameState.Playing)
                 HandleNextCatChanged(_mergeGame.QueuedTier);
-            if (_gm.IsPaused && _pausePopup != null) _pausePopup.SetActive(true);
+            HandlePauseChanged(_gm.IsPaused);
             if (keepSettingsOpen && _settingsPopup != null) _settingsPopup.SetActive(true);
         }
 
@@ -1454,6 +1441,8 @@ namespace SatisfyRings.UI
         {
             if (state != GameState.MainMenu && _companionPopup != null)
                 _companionPopup.SetActive(false);
+            if (state != GameState.MainMenu && _shopPopup != null)
+                _shopPopup.SetActive(false);
             if (state != GameState.MainMenu && _leaderboardPopup != null)
                 _leaderboardPopup.SetActive(false);
             if (_mainMenuPanel != null) _mainMenuPanel.SetActive(state == GameState.MainMenu && !_showLevelsOnMenu);
@@ -1520,7 +1509,7 @@ namespace SatisfyRings.UI
             }
         }
 
-        private void HandleScoreChanged(int score, int combo)
+        private void HandleScoreChanged(int score)
         {
             if (_onboardingBanner != null)
                 _onboardingBanner.SetActive(_gm.State == GameState.Playing && !_gm.OnboardingCompleted);
@@ -1530,13 +1519,6 @@ namespace SatisfyRings.UI
                 _hudBestText.text = _gm.BestScore.ToString();
             if (_menuBestText != null)
                 _menuBestText.text = Localization.BestLine(_gm.BestScore);
-            if (_comboText != null)
-            {
-                int mult = Mathf.Min(3, Mathf.Max(1, combo));
-                bool showCombo = combo > 1;
-                if (_comboBadgeObj != null) _comboBadgeObj.SetActive(showCombo);
-                _comboText.text = showCombo ? (Localization.IsRussian ? $"КОМБО x{mult}" : $"COMBO x{mult}") : "";
-            }
         }
 
         private void UpdateEvolutionRings(int targetTier)

@@ -1,0 +1,118 @@
+name: CatBalls iOS upload to TestFlight
+
+# Manual only: each run signs a build and uploads it to App Store Connect. It does not submit it for review.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-release
+
+permissions:
+  contents: read
+
+jobs:
+  upload-ios:
+    name: Build, sign and upload
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - name: Check that the Apple secrets exist
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=0
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            [ -n "${!name}" ] || { echo "::error::GitHub secret $name is missing"; missing=1; }
+          done
+          exit $missing
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-iOS-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-iOS-
+
+      - name: Install Unity 6000.7.1f1 + iOS module via Unity CLI
+        run: |
+          curl -fsSL https://unity.com/install.sh | bash
+          export PATH="$HOME/.local/bin:$HOME/.unity/bin:/usr/local/bin:$PATH"
+          unity install 6000.7.1f1 -m ios --architecture arm64
+
+      - name: Export iOS Xcode project (GameCI)
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.7.1f1
+          targetPlatform: iOS
+          buildsPath: build
+          versioning: None
+
+      # Apple creates and keeps the certificate and profile, which needs an API key with the Admin role.
+      - name: Archive with automatic signing
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"
+          PROJECT=$(find build -name Unity-iPhone.xcodeproj | head -n 1)
+          xcodebuild archive \
+            -project "$PROJECT" \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/CatBalls.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc_key.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
+
+      - name: Check the version
+        run: |
+          set -euo pipefail
+          PLIST=$(find build/CatBalls.xcarchive/Products/Applications -maxdepth 2 -name Info.plist | head -n 1)
+          WANT=$(sed -n 's/^  bundleVersion: //p' ProjectSettings/ProjectSettings.asset)
+          GOT=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PLIST")
+          echo "Version $GOT, build $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST")"
+          [ "$GOT" = "$WANT" ] || { echo "::error::Expected version $WANT, got $GOT"; exit 1; }
+
+      - name: Sign for the App Store and upload
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/CatBalls.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc_key.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Delete the API key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc_key.p8"

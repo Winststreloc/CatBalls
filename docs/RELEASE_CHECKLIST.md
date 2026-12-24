@@ -15,9 +15,48 @@
 Until one is connected, crashes on players' phones can be seen only through the stores' own reports. Adding a service means updating the privacy policy and both stores' data declarations.
 
 ## Check in Unity
-- [ ] `CatBalls → Run Self-Test`. From reading the code, "Each merge tier has its own kitten design" should fail, because tiers 8 and 10 both use `CatBreed.Persian`.
-- [ ] Android vibration on a real phone. The repository has no `AndroidManifest.xml` and no visible request for the `VIBRATE` permission, and `HapticService` hides the resulting error.
-- [ ] Android target API level. The project uses "highest installed"; Google Play requires API 36 or higher for new apps since 31 August 2026.
-- [ ] Android App Bundle. The `CatBalls → Build Android APK` menu makes only an `.apk`; build an `.aab` for Google Play.
+- [ ] `CatBalls → Run Self-Test` passes.
+- [ ] Android vibration works on a real phone.
 - [ ] What the built app sends over the network. `submitAnalytics` is on in `ProjectSettings.asset`, while Unity Analytics and crash reporting are off. Confirm that nothing is sent, so the privacy policy stays true.
-- [ ] Signing and store screenshots.
+
+## Version
+The version is 0.1.0 with build number 5, set in both `ProjectSettings.asset` and `SatisfyRingsSetup.cs`. Raise the build number for every store upload. If a build with a higher number was ever uploaded, start above it.
+
+Test uploads (Google Play internal testing and TestFlight) can start before everything above is finished. The public release cannot.
+
+## Google Play
+- [ ] Create the app in Play Console.
+- [ ] Create an upload key on your computer and keep a backup of the file and its password:
+
+      keytool -genkeypair -v -keystore catballs-upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000
+      base64 -w0 catballs-upload.keystore > catballs-upload.txt
+
+- [ ] Add these GitHub secrets. Never commit the key.
+
+  | Secret | Value |
+  |---|---|
+  | `ANDROID_KEYSTORE_BASE64` | everything in `catballs-upload.txt` |
+  | `ANDROID_KEYSTORE_PASS` | the password you chose |
+  | `ANDROID_KEYALIAS_NAME` | `upload` |
+  | `ANDROID_KEYALIAS_PASS` | the same password |
+
+- [ ] Run **Actions → CatBalls Android App Bundle**, then upload the `.aab` in Play Console under Internal testing. Without the secrets the bundle has only a debug signature and Google Play will not accept it.
+- [ ] If the account is personal and was created after 13 November 2023, run a closed test with at least 12 testers for 14 days in a row. Google requires it before a public release.
+- [ ] Fill in the data safety form, content rating and target audience.
+- [ ] Add the listing text, icon, feature graphic and phone screenshots.
+
+## App Store
+- [ ] Register the bundle ID and create the app in App Store Connect.
+- [ ] Create a team API key: Users and Access → Integrations → App Store Connect API → Team Keys. It needs the **Admin** role, because Apple's automatic signing refuses lower roles. The `.p8` file can be downloaded only once.
+- [ ] Add these GitHub secrets.
+
+  | Secret | Value |
+  |---|---|
+  | `APPLE_TEAM_ID` | Team ID, from the Membership page of the developer account |
+  | `ASC_KEY_ID` | Key ID, shown next to the key |
+  | `ASC_ISSUER_ID` | Issuer ID, shown above the list of keys |
+  | `ASC_KEY_P8` | the whole text of the `.p8` file, including the BEGIN and END lines |
+
+- [ ] Run **Actions → CatBalls iOS upload to TestFlight**. It signs and uploads the build but does not submit it for review.
+- [ ] Fill in the privacy details, age rating, export compliance and support URL.
+- [ ] Add the listing text and iPhone screenshots. The project also targets iPad, so iPad screenshots are needed too, unless you limit it to iPhone.

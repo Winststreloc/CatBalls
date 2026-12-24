@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.IO;
 using SatisfyRings.Core;
 using UnityEditor;
 using UnityEngine;
@@ -34,9 +35,6 @@ namespace SatisfyRings.Editor
             Assert(CatCatalog.Skins.Length == 7, $"Companion skins == 7 (got {CatCatalog.Skins.Length})");
             Assert(CatCatalog.MergeTierCats.Length == 11, $"Merge tier kittens == 11 (got {CatCatalog.MergeTierCats.Length})");
             Assert(CatCatalog.MergeTierRadii.Length == 11, $"Merge tier radii == 11 (got {CatCatalog.MergeTierRadii.Length})");
-            var breeds = new HashSet<CatBreed>();
-            foreach (var kitten in CatCatalog.MergeTierCats) breeds.Add(kitten.Breed);
-            Assert(breeds.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own kitten design");
             var companionTiers = new HashSet<int>();
             foreach (var skin in CatCatalog.Skins) companionTiers.Add(skin.Tier);
             Assert(companionTiers.Count == CatCatalog.Skins.Length, "Each companion has its own save slot");
@@ -69,12 +67,22 @@ namespace SatisfyRings.Editor
                 if (CatCatalog.MergeTierRadii[i] <= CatCatalog.MergeTierRadii[i - 1]) monotonic = false;
             Assert(monotonic, "Merge tier radii strictly increase");
 
+            // Players tell tiers apart by portrait and name. Breed only styles the procedural
+            // fallback art, so two tiers may share one.
+            var portraits = new HashSet<Hash128>();
+            var names = new HashSet<string>();
             foreach (var skin in CatCatalog.MergeTierCats)
             {
-                var tex = ProceduralSprites.GetCatSprite(skin).texture;
+                var source = ProceduralSprites.GetCatSprite(skin).texture;
+                var tex = ReadableCopy(source);
                 Assert(tex.GetPixel(tex.width / 2, tex.height / 2).a > 0.95f, $"'{skin.LocalizedName}' center opaque");
                 Assert(tex.GetPixel(0, 0).a < 0.01f, $"'{skin.LocalizedName}' corner transparent");
+                portraits.Add(Hash128.Compute(tex.GetRawTextureData()));
+                names.Add(skin.LocalizedName);
+                if (tex != source) Object.DestroyImmediate(tex);
             }
+            Assert(portraits.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own portrait");
+            Assert(names.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own name");
 
             foreach (var skin in CatCatalog.Skins)
             {
@@ -106,6 +114,13 @@ namespace SatisfyRings.Editor
             float topDiam = CatCatalog.MergeTierRadii[CatCatalog.MaxTier] * 2f;
             Assert(topDiam < 6.84f - 1.0f, "Arena fits Super-Cat with breathing room");
 
+            int[] expectedPoints = { 10, 30, 60, 90, 120, 150, 180, 210, 240, 270 };
+            bool pointsMatch = expectedPoints.Length == CatCatalog.MaxTier;
+            for (int t = 1; t <= CatCatalog.MaxTier && pointsMatch; t++)
+                pointsMatch = CatCatalog.MergePoints(t) == expectedPoints[t - 1];
+            Assert(pointsMatch, "Merge points go 10, 30, 60, 90, 120, then +30 per tier");
+            Assert(CatCatalog.MergeTierVolumes.Length == CatCatalog.MergeTierCats.Length, "Each merge tier has a sound volume");
+
             // Tutorial level catalog invariants
             Assert(LevelCatalog.Count == 12, $"Tutorial levels == 12 (got {LevelCatalog.Count})");
             var levelIds = new HashSet<string>();
@@ -122,6 +137,36 @@ namespace SatisfyRings.Editor
                 if (lvl.ShakeCharges < 0) levelsValid = false;
             }
             Assert(levelsValid, "Level catalog ids, goals, pools, drops and stars valid");
+
+            // Paid boosts
+            var packIds = new HashSet<string>();
+            bool packsValid = true;
+            foreach (var pack in BoostCatalog.Packs)
+            {
+                if (!packIds.Add(pack.ProductId) || BoostCatalog.Find(pack.ProductId) != pack) packsValid = false;
+                if (pack.Removes + pack.Shakes + pack.SecondChances <= 0) packsValid = false;
+            }
+            Assert(packsValid && packIds.Count == 4, "Boost packs have unique ids and give something");
+
+            var wallet = JsonUtility.FromJson<SaveData>("{\"SchemaVersion\":6,\"RemoveCharges\":1}");
+            BoostWallet.Normalize(wallet);
+            Assert(wallet.BoughtRemoves == 0 && wallet.SecondChances == 0 && wallet.RemoveCharges == 1, "Save from before the shop loads with no bought boosts");
+            var bundle = BoostCatalog.Find(BoostCatalog.BundleId);
+            Assert(BoostWallet.TryGrant(wallet, "order-1", bundle, 1) && !BoostWallet.TryGrant(wallet, "order-1", bundle, 1)
+                && wallet.BoughtRemoves == 5 && wallet.BoughtShakes == 5 && wallet.SecondChances == 3, "An order delivered twice is added once");
+            Assert(!BoostWallet.TryGrant(wallet, "", bundle, 1) && !BoostWallet.TryGrant(wallet, "order-2", null, 1)
+                && wallet.BoughtRemoves == 5, "Orders without an id or with an unknown product add nothing");
+            Assert(BoostWallet.TrySpendRemove(wallet) && wallet.RemoveCharges == 0 && wallet.BoughtRemoves == 5
+                && BoostWallet.TrySpendRemove(wallet) && wallet.BoughtRemoves == 4, "Free Remove charges are spent before bought ones");
+            wallet = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(wallet));
+            Assert(BoostWallet.IsProcessed(wallet, "order-1") && wallet.BoughtRemoves == 4, "Bought boosts and orders survive a save round-trip");
+            for (int i = 0; i < BoostWallet.RememberedOrders; i++) BoostWallet.TryGrant(wallet, $"later-{i}", BoostCatalog.Packs[0], 1);
+            Assert(wallet.ProcessedOrders.Length == BoostWallet.RememberedOrders && !BoostWallet.IsProcessed(wallet, "order-1")
+                && BoostWallet.IsProcessed(wallet, "later-0"), "Only the latest orders are remembered");
+            var resetWallet = new SaveData();
+            BoostWallet.CopyPurchases(wallet, resetWallet);
+            Assert(resetWallet.SecondChances == 3 && resetWallet.BoughtRemoves == wallet.BoughtRemoves
+                && BoostWallet.IsProcessed(resetWallet, "later-0"), "Reset progress keeps bought boosts");
 
             // Verify every supported language produces non-empty UI, level and catalog text
             AppLanguage original = Localization.Current;
@@ -142,6 +187,10 @@ namespace SatisfyRings.Editor
                         allLevels = false;
                 }
 
+                bool allBoosts = !string.IsNullOrWhiteSpace(Localization.SecondChanceHint);
+                foreach (var pack in BoostCatalog.Packs)
+                    if (string.IsNullOrWhiteSpace(Localization.PackName(pack)) || string.IsNullOrWhiteSpace(Localization.PackDescription(pack))) allBoosts = false;
+
                 bool ok = !string.IsNullOrWhiteSpace(Localization.Play)
                     && !string.IsNullOrWhiteSpace(Localization.Tutorial)
                     && !string.IsNullOrWhiteSpace(Localization.Subtitle)
@@ -157,7 +206,8 @@ namespace SatisfyRings.Editor
                     && !string.IsNullOrWhiteSpace(Localization.BuyRemove(SaveService.RemoveCostPawCoins))
                     && allDescriptions
                     && allCompanions
-                    && allLevels;
+                    && allLevels
+                    && allBoosts;
                 Assert(ok, $"Localization complete for {lang}");
             }
             Localization.Current = original;
@@ -168,6 +218,18 @@ namespace SatisfyRings.Editor
                 EditorUtility.DisplayDialog("CatBalls Self-Test", summary, "OK");
             else if (failed > 0)
                 throw new System.InvalidOperationException(summary);
+        }
+
+        /// <summary>
+        /// Portraits are imported without Read/Write to save memory on devices, so their pixels
+        /// are decoded from the source file. Generated textures are readable and returned as is.
+        /// </summary>
+        private static Texture2D ReadableCopy(Texture2D texture)
+        {
+            if (texture.isReadable) return texture;
+            var copy = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            copy.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(texture)));
+            return copy;
         }
     }
 }

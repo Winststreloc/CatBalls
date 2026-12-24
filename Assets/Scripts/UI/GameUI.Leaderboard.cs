@@ -25,10 +25,11 @@ namespace SatisfyRings.UI
         private bool _leaderboardLeaveArmed;
         private int _leaderboardRequest;
 
-        private void BuildLeaderboardButton(Transform menuBox)
+        private void BuildLeaderboardButton(Transform row)
         {
             if (!_gm.Leaderboard.IsAvailable) return;
-            CreateChunkyButton(menuBox, Localization.Leaderboard, CoralPrimary, CaramelBorder, Color.white, 124f, OpenLeaderboard);
+            var button = CreateChunkyButton(row, Localization.Leaderboard, CoralPrimary, CaramelBorder, Color.white, 120f, OpenLeaderboard);
+            AddFlexibleWidth(button.gameObject, 1f);
         }
 
         private void BuildLeaderboardPopup()

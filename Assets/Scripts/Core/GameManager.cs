@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SatisfyRings.Core
@@ -27,7 +28,6 @@ namespace SatisfyRings.Core
         public GameState State { get; private set; } = GameState.MainMenu;
         public bool IsPaused { get; private set; }
         public int Score { get; private set; }
-        public int Combo { get; private set; }
         public int CurrentLevelIndex { get; private set; } = -1;
         public bool IsLevelMode => CurrentLevelIndex >= 0;
         public LevelDef CurrentLevel => LevelCatalog.Get(CurrentLevelIndex);
@@ -43,8 +43,13 @@ namespace SatisfyRings.Core
         public int GetCompanionLevel(int index) => CompanionProgress.Level(SaveService.Data, index);
         public CatSkin ActiveCatSkin => CatCatalog.Skins[ActiveCompanionIndex];
         public int PawCoins => SaveService.Data.PawCoins;
-        public int RemoveCharges => SaveService.Data.RemoveCharges;
-        public int ShakeCharges { get; private set; }
+        public int RemoveCharges => SaveService.Data.RemoveCharges + SaveService.Data.BoughtRemoves;
+        public int ShakeCharges => _freeShakes + SaveService.Data.BoughtShakes;
+        public int BoughtShakes => SaveService.Data.BoughtShakes;
+        public int SecondChances => SaveService.Data.SecondChances;
+        public bool SecondChanceOffered { get; private set; }
+        private int _freeShakes;
+        private bool _secondChanceSpent;
         public int TotalStars
         {
             get
@@ -110,7 +115,7 @@ namespace SatisfyRings.Core
 
         public event Action<GameState> OnStateChanged;
         public event Action<bool> OnPauseChanged;
-        public event Action<int, int> OnScoreChanged;   // score, combo
+        public event Action<int> OnScoreChanged;
         public event Action<int> OnNextCatChanged;      // next queued tier index (-1 = heavy mini cat)
         public event Action<string> OnToast;            // non-blocking celebratory toast
         public event Action OnSkillsChanged;            // paw coins / remove / shake charges changed
@@ -173,6 +178,7 @@ namespace SatisfyRings.Core
         public void SetPaused(bool paused)
         {
             if (State != GameState.Playing) paused = false;
+            if (!paused) SecondChanceOffered = false;
             IsPaused = paused;
             Time.timeScale = paused ? 0f : 1f;
             OnPauseChanged?.Invoke(IsPaused);
@@ -212,13 +218,13 @@ namespace SatisfyRings.Core
         {
             SetPaused(false);
             Score = 0;
-            Combo = 0;
             var level = CurrentLevel;
-            ShakeCharges = level != null ? Mathf.Max(0, level.ShakeCharges) : 2;
+            _secondChanceSpent = false;
+            _freeShakes = level != null ? Mathf.Max(0, level.ShakeCharges) : 2;
             State = GameState.Playing;
 
             OnSkillsChanged?.Invoke();
-            OnScoreChanged?.Invoke(Score, Combo);
+            OnScoreChanged?.Invoke(Score);
             OnStateChanged?.Invoke(State);
         }
 
@@ -287,9 +293,7 @@ namespace SatisfyRings.Core
 
         public bool TryUseRemoveCharge()
         {
-            var data = SaveService.Data;
-            if (data.RemoveCharges <= 0) return false;
-            data.RemoveCharges--;
+            if (!BoostWallet.TrySpendRemove(SaveService.Data)) return false;
             SaveService.MarkDirty();
             SaveService.FlushImmediate();
             OnSkillsChanged?.Invoke();
@@ -298,10 +302,68 @@ namespace SatisfyRings.Core
 
         public bool TryUseShakeCharge()
         {
-            if (ShakeCharges <= 0) return false;
-            ShakeCharges--;
+            if (_freeShakes > 0)
+            {
+                _freeShakes--;
+            }
+            else
+            {
+                if (!BoostWallet.TrySpendShake(SaveService.Data)) return false;
+                SaveService.MarkDirty();
+                SaveService.FlushImmediate();
+            }
             OnSkillsChanged?.Invoke();
             return true;
+        }
+
+        /// <summary>Freezes the game and offers a second chance. At most one can be used per game.</summary>
+        public bool TryOfferSecondChance()
+        {
+            if (State != GameState.Playing || _secondChanceSpent || SecondChances <= 0) return false;
+            SecondChanceOffered = true;
+            SetPaused(true);
+            return true;
+        }
+
+        /// <summary>Closes the offer and resumes. Returns true if a second chance was spent.</summary>
+        public bool AnswerSecondChance(bool use)
+        {
+            if (!SecondChanceOffered) return false;
+            bool spent = use && BoostWallet.TrySpendSecondChance(SaveService.Data);
+            if (spent)
+            {
+                _secondChanceSpent = true;
+                SaveService.MarkDirty();
+                SaveService.FlushImmediate();
+                OnSkillsChanged?.Invoke();
+                TelemetryService.TrackEvent("second_chance_used", $"score={Score}");
+            }
+            SetPaused(false);
+            return spent;
+        }
+
+        /// <summary>
+        /// Adds a paid order to the wallet. Returns true when the order is safely saved, including when it
+        /// had been added earlier, so the caller may confirm it to the store.
+        /// </summary>
+        public bool DeliverPurchase(string orderId, IReadOnlyList<(string productId, int quantity)> items)
+        {
+            if (string.IsNullOrEmpty(orderId) || items.Count == 0) return false;
+            var data = SaveService.Data;
+            if (!BoostWallet.IsProcessed(data, orderId))
+            {
+                // Every order has one product: the shop never fills a cart with several.
+                if (items.Count > 1 || !BoostWallet.TryGrant(data, orderId, BoostCatalog.Find(items[0].productId), items[0].quantity))
+                {
+                    TelemetryService.TrackEvent("purchase_unknown", items[0].productId);
+                    return false;
+                }
+                TelemetryService.TrackEvent("purchase", $"product={items[0].productId}");
+                HapticService.Trigger(HapticStrength.Success);
+                OnSkillsChanged?.Invoke();
+            }
+            SaveService.MarkDirty();
+            return SaveService.FlushImmediate();
         }
 
         public bool BuyRemoveCharge()
@@ -333,16 +395,15 @@ namespace SatisfyRings.Core
         {
             Score += bonusScore;
             UpdateBestScore();
-            OnScoreChanged?.Invoke(Score, Combo);
+            OnScoreChanged?.Invoke(Score);
         }
 
         public void GrantSupernovaBonus(int bonusScore)
         {
-            Combo++;
             Score += bonusScore;
             UpdateBestScore();
 
-            OnScoreChanged?.Invoke(Score, Combo);
+            OnScoreChanged?.Invoke(Score);
             ProceduralAudio.Instance?.PlayVictory();
             HapticService.Trigger(HapticStrength.Success);
             TelemetryService.TrackEvent("supernova_bonus", $"score={bonusScore}");
@@ -351,23 +412,13 @@ namespace SatisfyRings.Core
 
         public void NotifyCatMerged(int newTier)
         {
-            Combo++;
-            // Suika triangular scoring (10, 30, 60, 100, 150, 210, 280, 360, 450, 550)
-            int tierPoints = ((newTier * (newTier + 1)) / 2) * 10;
-            int mergeScore = tierPoints * Mathf.Min(3, Mathf.Max(1, Combo));
+            int mergeScore = CatCatalog.MergePoints(newTier);
             if (!IsLevelMode)
                 mergeScore += CompanionProgress.BonusPoints(mergeScore, GetCompanionLevel(ActiveCompanionIndex));
             Score += mergeScore;
             UpdateBestScore();
 
-            OnScoreChanged?.Invoke(Score, Combo);
-        }
-
-        public void ResetCombo()
-        {
-            if (Combo == 0) return;
-            Combo = 0;
-            OnScoreChanged?.Invoke(Score, Combo);
+            OnScoreChanged?.Invoke(Score);
         }
 
         public void NotifyNextCatChanged(int tier)
