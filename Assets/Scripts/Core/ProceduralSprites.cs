@@ -25,6 +25,8 @@ namespace SatisfyRings.Core
         private static Font _gameFont;
         private static Material _defaultSpriteMaterial;
         private static readonly Dictionary<(string, CatExpression), Sprite> _catSpriteCache = new();
+        private static readonly Dictionary<(string, CatExpression), Sprite> _catBodySpriteCache = new();
+        private static readonly Dictionary<string, Sprite> _catEarsSpriteCache = new();
         private static readonly Dictionary<string, Sprite> _jarSpriteCache = new();
 
         public static void ResetCache()
@@ -37,6 +39,8 @@ namespace SatisfyRings.Core
             _gameFont = null;
             _defaultSpriteMaterial = null;
             _catSpriteCache.Clear();
+            _catBodySpriteCache.Clear();
+            _catEarsSpriteCache.Clear();
             _jarSpriteCache.Clear();
         }
 
@@ -91,8 +95,31 @@ namespace SatisfyRings.Core
             var key = (skin.Id, expr);
             if (!_catSpriteCache.TryGetValue(key, out var sprite) || sprite == null)
             {
-                sprite = CatArt.Build(skin, expr);
+                sprite = CatArt.Build(skin, expr, CatSpriteLayer.Full);
                 _catSpriteCache[key] = sprite;
+            }
+            return sprite;
+        }
+
+        public static Sprite GetCatBodySprite(CatSkin skin, CatExpression expr = CatExpression.Normal)
+        {
+            if (skin == null) return Circle;
+            var key = (skin.Id, expr);
+            if (!_catBodySpriteCache.TryGetValue(key, out var sprite) || sprite == null)
+            {
+                sprite = CatArt.Build(skin, expr, CatSpriteLayer.BodyOnly);
+                _catBodySpriteCache[key] = sprite;
+            }
+            return sprite;
+        }
+
+        public static Sprite GetCatEarsSprite(CatSkin skin)
+        {
+            if (skin == null) return Circle;
+            if (!_catEarsSpriteCache.TryGetValue(skin.Id, out var sprite) || sprite == null)
+            {
+                sprite = CatArt.Build(skin, CatExpression.Normal, CatSpriteLayer.EarsOnly);
+                _catEarsSpriteCache[skin.Id] = sprite;
             }
             return sprite;
         }

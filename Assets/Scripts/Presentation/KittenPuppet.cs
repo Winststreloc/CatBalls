@@ -62,9 +62,8 @@ namespace SatisfyRings.Presentation
             _head.anchoredPosition = new Vector2(7f * _look, 30f + breath * 74f + 9f * happyBounce);
             Rotate(_head, -9f * _look + Mathf.Sin(_clock * 2.1f) * 3f + 7f * happyBounce);
             Rotate(_tail, 15f * Mathf.Sin(_clock * 2.6f) + 24f * tossBounce - 16f * happyBounce);
-            float ears = Mathf.Sin(_clock * 4.6f) * 3f;
-            Rotate(_leftEar, ears + 14f * happyBounce - 18f * tossBounce);
-            Rotate(_rightEar, -ears - 14f * happyBounce + 18f * tossBounce);
+            Rotate(_leftEar, 0f);
+            Rotate(_rightEar, 0f);
             Rotate(_leftPaw, 24f * tossBounce + 16f * happyBounce);
             Rotate(_rightPaw, -24f * tossBounce - 16f * happyBounce);
 
@@ -87,6 +86,11 @@ namespace SatisfyRings.Presentation
             Color shade = Color.Lerp(fur, ink, 0.21f);
             Color cream = Color.Lerp(fur, new Color32(255, 249, 236, 255), 0.8f);
             Color accent = _skin.AccentColor;
+            if (_skin.Breed == CatBreed.MeowDonalds)
+            {
+                BuildMeowDonalds(ink, fur, shade, accent);
+                return;
+            }
 
             _art = Joint("Kitten rig", _container, 0f, 0f);
             Oval("Ground shadow", _art, 0f, -123f, 91f, 12f, new Color(0.37f, 0.22f, 0.15f, 0.20f));
@@ -169,6 +173,180 @@ namespace SatisfyRings.Presentation
             Oval("Pupil", eye, 0f, 1f, 8f, 12f, ink);
             Oval("Eye glint", eye, -5f, 6f, 4.5f, 5f, Color.white);
             return eye;
+        }
+
+        private void BuildMeowDonalds(Color ink, Color fur, Color shade, Color accent)
+        {
+            Color cream = new Color32(243, 231, 211, 255);
+            Color pink = _skin.EarInnerColor;
+            Color nose = new Color32(217, 127, 130, 255);
+            Color bag = new Color32(245, 240, 230, 255);
+            Color bagShade = new Color32(227, 217, 201, 255);
+            Color red = new Color32(201, 33, 46, 255);
+            Color redDark = new Color32(142, 22, 32, 255);
+            Color yellow = new Color32(255, 199, 44, 255);
+            Color gold = new Color32(247, 197, 49, 255);
+            Color goldDark = new Color32(180, 125, 18, 255);
+            Color mouthDark = new Color32(90, 44, 44, 255);
+
+            _art = Joint("Kitten rig", _container, 0f, 0f);
+            Oval("Ground shadow", _art, 0f, -137f, 96f, 11f, new Color(0.37f, 0.22f, 0.15f, 0.20f));
+
+            _body = Joint("Body", _art, 0f, 0f);
+            _tail = Joint("Tail hinge", _body, 86f, -112f);
+            Stroke("Tail border", _tail, ink, 16f, (0f, 0f), (28f, 8f), (48f, 26f), (52f, 48f), (44f, 62f));
+            Stroke("Tail fur", _tail, shade, 11f, (0f, 0f), (28f, 8f), (48f, 26f), (52f, 48f), (44f, 62f));
+            Oval("Tail tip", _tail, 44f, 60f, 8f, 8f, ink);
+            Oval("Tail tip fur", _tail, 44f, 60f, 5.5f, 5.5f, accent);
+
+            Oval("Body outline", _body, 0f, -36f, 96f, 78f, ink);
+            Oval("Body fur", _body, 0f, -35f, 92f, 74f, fur, shade);
+
+            _head = Joint("Head", _body, 0f, 30f);
+            _leftEar = MeowEar("Left ear", _head, -1, ink, fur);
+            _rightEar = MeowEar("Right ear", _head, 1, ink, fur);
+            Oval("Head outline", _head, 0f, 19f, 90f, 67f, ink);
+            Oval("Head fur", _head, 0f, 20f, 86.5f, 63f, fur, shade);
+
+            Stroke("Center stripe", _head, accent, 8f, (0f, 54f), (0f, 82f));
+            Stroke("Left stripe", _head, accent, 7f, (-22f, 51f), (-29f, 79f));
+            Stroke("Right stripe", _head, accent, 7f, (22f, 51f), (29f, 79f));
+            Stroke("Left cheek stripe", _head, accent, 5f, (-82f, 13f), (-61f, 10f));
+            Stroke("Left lower cheek stripe", _head, accent, 5f, (-82f, 1f), (-64f, -2f));
+            Stroke("Right cheek stripe", _head, accent, 5f, (82f, 13f), (61f, 10f));
+            Stroke("Right lower cheek stripe", _head, accent, 5f, (82f, 1f), (64f, -2f));
+
+            Color blush = new Color(0.95f, 0.55f, 0.58f, 0.45f);
+            Oval("Left blush", _head, -62f, -1f, 14f, 8f, blush);
+            Oval("Right blush", _head, 62f, -1f, 14f, 8f, blush);
+
+            Oval("Left muzzle", _head, -18f, -3f, 32f, 22f, cream);
+            Oval("Right muzzle", _head, 18f, -3f, 32f, 22f, cream);
+            Oval("Chin", _head, 0f, -19f, 25f, 14.5f, cream);
+
+            _leftEye = MeowEye("Left eye", _head, -34f, 29f, ink);
+            _rightEye = MeowEye("Right eye", _head, 34f, 29f, ink);
+
+            Polygon("Nose outline", _head, ink, (-12.5f, 8f), (12.5f, 8f), (0f, -9.5f));
+            Polygon("Nose", _head, nose, (-8.5f, 4.8f), (8.5f, 4.8f), (0f, -4.2f));
+            Oval("Nose highlight", _head, -2.5f, 2.3f, 2.4f, 1.7f, new Color(1f, 0.92f, 0.92f, 0.8f));
+
+            var smile = Joint("Smile", _head, 0f, -12.9f);
+            Stroke("Mouth philtrum", smile, accent, 4.5f, (0f, 7.2f), (0f, 0f));
+            Stroke("Mouth left", smile, accent, 4.5f, (0f, 0f), (-5.8f, -5.1f), (-15.2f, -4.3f));
+            Stroke("Mouth right", smile, accent, 4.5f, (0f, 0f), (5.8f, -5.1f), (15.2f, -4.3f));
+            _smile = smile.gameObject;
+            var grin = Joint("Happy mouth", _head, 0f, -17f);
+            Oval("Open smile", grin, 0f, 0f, 11f, 8.5f, mouthDark);
+            Oval("Tongue", grin, 1.5f, -3.5f, 7f, 4f, pink);
+            _grin = grin.gameObject;
+            _grin.SetActive(false);
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Stroke("Upper whisker", _head, accent, 3.2f, (side * 52f, 2.6f), (side * 122f, 13.5f));
+                Stroke("Lower whisker", _head, accent, 3.2f, (side * 54f, -6.8f), (side * 123f, -11.9f));
+            }
+
+            RoundedRect("Collar outline", _body, 0f, 8f, 67f, 11f, 9f, ink, ink);
+            RoundedRect("Collar", _body, 0f, 8f, 64f, 8f, 6f, red, Color.Lerp(red, ink, 0.2f));
+
+            RoundedRect("Bag outline", _body, 0f, -71f, 114.5f, 69.5f, 21.5f, ink, ink);
+            RoundedRect("Bag", _body, 0f, -71f, 110f, 65f, 17f, bag, Color.Lerp(bag, ink, 0.08f));
+            Color crease = new Color(bagShade.r, bagShade.g, bagShade.b, 0.75f);
+            Stroke("Bag crease left", _body, crease, 2.5f, (-86f, -114f), (-84f, -14f));
+            Stroke("Bag crease right", _body, crease, 2.5f, (86f, -114f), (84f, -14f));
+
+            RoundedRect("Label outline", _body, 0f, -72.5f, 88.1f, 44.6f, 14.2f, redDark, redDark);
+            RoundedRect("Label", _body, 0f, -72.5f, 84.1f, 40.6f, 10.2f, red, Color.Lerp(red, ink, 0.12f));
+
+            float ox = -3.625f;
+            float X(float nx) => nx * 145f + ox;
+            float Y(float ny) => ny * 145f;
+            Stroke("MEOW M", _body, yellow, 6.5f, (X(-0.40f), Y(-0.49f)), (X(-0.40f), Y(-0.30f)), (X(-0.31f), Y(-0.405f)), (X(-0.22f), Y(-0.30f)), (X(-0.22f), Y(-0.49f)));
+            Stroke("MEOW E left", _body, yellow, 6.5f, (X(-0.15f), Y(-0.49f)), (X(-0.15f), Y(-0.30f)), (X(0f), Y(-0.30f)));
+            Stroke("MEOW E middle", _body, yellow, 6.5f, (X(-0.15f), Y(-0.398f)), (X(-0.03f), Y(-0.398f)));
+            Stroke("MEOW E bottom", _body, yellow, 6.5f, (X(-0.15f), Y(-0.49f)), (X(0f), Y(-0.49f)));
+            var oPoints = new (float x, float y)[25];
+            for (int i = 0; i < oPoints.Length; i++)
+            {
+                float a = i / (float)(oPoints.Length - 1) * Mathf.PI * 2f;
+                oPoints[i] = (X(0.145f + 0.083f * Mathf.Cos(a)), Y(-0.397f + 0.095f * Mathf.Sin(a)));
+            }
+            Stroke("MEOW O", _body, yellow, 6.5f, oPoints);
+            Stroke("MEOW W", _body, yellow, 6.5f, (X(0.27f), Y(-0.30f)), (X(0.315f), Y(-0.49f)), (X(0.37f), Y(-0.36f)), (X(0.425f), Y(-0.49f)), (X(0.47f), Y(-0.30f)));
+            Stroke("Label small print", _body, yellow, 3.6f, (X(-0.29f), Y(-0.615f)), (X(0.29f), Y(-0.615f)));
+
+            RoundedRect("Bag rim outline", _body, 0f, -3.6f, 120.5f, 13.2f, 11.5f, ink, ink);
+            RoundedRect("Bag rim", _body, 0f, -3.6f, 116f, 8.7f, 7f, new Color32(251, 248, 241, 255), bagShade);
+            Stroke("Rim line", _body, crease, 2.2f, (-103f, -7.3f), (103f, -7.3f));
+
+            _leftPaw = MeowPaw("Left paw", _body, -64f, 2f, ink, cream, pink, nose);
+            _rightPaw = MeowPaw("Right paw", _body, 64f, 2f, ink, cream, pink, nose);
+
+            Oval("Bell outline", _body, 0f, -1f, 14.5f, 14.5f, goldDark);
+            Oval("Bell", _body, 0f, -1f, 11.8f, 11.8f, gold, Color.Lerp(gold, Color.white, 0.25f));
+            Oval("Bell highlight", _body, -4f, 3f, 3.8f, 2.8f, new Color(1f, 0.95f, 0.65f, 0.8f));
+            Stroke("Bell slot", _body, accent, 3.5f, (0f, -1.5f), (0f, -9.5f));
+        }
+
+        private RectTransform MeowEar(string name, RectTransform head, int side, Color ink, Color fur)
+        {
+            var joint = Joint(name, head, side * 58f, 50f);
+            Polygon("Ear outline", joint, ink, (side * 32f, -8f), (side * -32f, 10f), (side * 17.4f, 62.8f));
+            Polygon("Ear fur", joint, fur, (side * 28f, -3.6f), (side * -26.3f, 11.7f), (side * 15.7f, 56.6f));
+            Polygon("Inner ear", joint, _skin.EarInnerColor, (side * 20.3f, 4.1f), (side * -14.5f, 15.7f), (side * 13f, 49.8f));
+            return joint;
+        }
+
+        private RectTransform MeowEye(string name, RectTransform head, float x, float y, Color ink)
+        {
+            var eye = Joint(name, head, x, y);
+            Color white = new Color32(251, 250, 245, 255);
+            Color iris = _skin.EyeColor;
+            Oval("Eye outline", eye, 0f, 0f, 16.5f, 16f, ink);
+            Oval("Eye white", eye, 0f, 0f, 14.2f, 13.8f, white);
+            Oval("Iris", eye, 0f, -0.5f, 11.3f, 11.8f, iris, Color.Lerp(iris, Color.white, 0.35f));
+            Oval("Pupil", eye, 0f, -0.6f, 8.2f, 8.6f, new Color32(42, 31, 26, 255));
+            Oval("Eye glint", eye, -4f, 4.6f, 3.7f, 3.7f, Color.white);
+            Oval("Eye glint small", eye, 3.1f, -3.5f, 1.7f, 1.7f, Color.white);
+            return eye;
+        }
+
+        private static RectTransform MeowPaw(string name, RectTransform parent, float x, float y, Color ink, Color cream, Color pink, Color nose)
+        {
+            var paw = Joint(name, parent, x, y);
+            Oval("Paw outline", paw, 0f, -10f, 27f, 15.5f, ink);
+            Oval("Paw fur", paw, 0f, -10f, 23.5f, 13f, cream);
+            Oval("Paw highlight", paw, -6f, -5.5f, 10f, 4f, new Color(1f, 0.97f, 0.9f, 0.6f));
+            for (int k = -1; k <= 1; k++)
+                Oval("Toe bean", paw, k * 10.8f, -13.5f, 3.7f, 3.2f, pink, nose);
+            return paw;
+        }
+
+        private static RectTransform RoundedRect(string name, RectTransform parent, float x, float y, float halfW, float halfH, float radius, Color fill, Color shade)
+        {
+            var joint = Joint(name, parent, x, y);
+            joint.gameObject.AddComponent<KittenShape>().SetShape(RoundedRectPoints(halfW, halfH, radius), fill, shade);
+            return joint;
+        }
+
+        private static Vector2[] RoundedRectPoints(float halfW, float halfH, float radius, int cornerSegments = 5)
+        {
+            var points = new Vector2[4 * (cornerSegments + 1)];
+            int index = 0;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                float startAngle = corner * 90f;
+                float cx = (corner == 0 || corner == 3) ? halfW - radius : -halfW + radius;
+                float cy = (corner == 0 || corner == 1) ? halfH - radius : -halfH + radius;
+                for (int i = 0; i <= cornerSegments; i++)
+                {
+                    float angle = (startAngle + 90f * i / cornerSegments) * Mathf.Deg2Rad;
+                    points[index++] = new Vector2(cx + radius * Mathf.Cos(angle), cy + radius * Mathf.Sin(angle));
+                }
+            }
+            return points;
         }
 
         private static RectTransform Paw(string name, float x, RectTransform parent, Color ink, Color fur, Color cream)

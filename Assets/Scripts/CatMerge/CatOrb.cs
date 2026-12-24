@@ -42,6 +42,7 @@ namespace SatisfyRings.CatMerge
         private CatMergeGame _owner;
         private CatSkin _skin;
         private SpriteRenderer _sr;
+        private SpriteRenderer _earsSr;
         private GameObject _sleepBadge;
         private CatExpression _currentExpr = CatExpression.Normal;
 
@@ -53,6 +54,7 @@ namespace SatisfyRings.CatMerge
         private float _blinkDuration;
         private float _shakeGraceTimer;
         private bool _isPanicking;
+        private bool _exploding;
 
         public void Initialize(CatMergeGame owner, int tier, float radius, float gravityScale, bool fromMerge, bool sleepy = false)
         {
@@ -64,6 +66,8 @@ namespace SatisfyRings.CatMerge
             IsSleepy = sleepy;
             _skin = CatCatalog.MergeTierCats[Mathf.Clamp(tier, 0, CatCatalog.MergeTierCats.Length - 1)];
             _sr = GetComponent<SpriteRenderer>();
+            var earsTr = transform.Find("CatEars");
+            _earsSr = earsTr != null ? earsTr.GetComponent<SpriteRenderer>() : null;
 
             _baseDiameter = radius * 2f;
             _popAnim = fromMerge ? 1f : 0f;
@@ -91,7 +95,7 @@ namespace SatisfyRings.CatMerge
 
             if (IsSleepy)
             {
-                _sr.color = new Color(0.84f, 0.88f, 1.00f, 1f);
+                SetTint(new Color(0.84f, 0.88f, 1.00f, 1f));
                 CreateSleepBadge();
                 UpdateExpression(CatExpression.Blink);
             }
@@ -99,11 +103,17 @@ namespace SatisfyRings.CatMerge
             {
                 if (IsHeavy)
                 {
-                    _sr.color = new Color(0.58f, 0.66f, 0.82f, 1f);
+                    SetTint(new Color(0.58f, 0.66f, 0.82f, 1f));
                     CreateHeavyBadge();
                 }
                 UpdateExpression(fromMerge ? CatExpression.Happy : CatExpression.Normal);
             }
+        }
+
+        private void SetTint(Color c)
+        {
+            if (_sr != null) _sr.color = c;
+            if (_earsSr != null) _earsSr.color = c;
         }
 
         private void CreateHeavyBadge()
@@ -146,9 +156,28 @@ namespace SatisfyRings.CatMerge
             IsSleepy = false;
             _happyTimer = 1.25f;
             _popAnim = 1f;
-            if (_sr != null) _sr.color = Color.white;
+            SetTint(Color.white);
             if (_sleepBadge != null) Destroy(_sleepBadge);
             UpdateExpression(CatExpression.Happy);
+        }
+
+        public void BeginExplosionScatter()
+        {
+            _exploding = true;
+            IsMerged = true;
+            _isPanicking = true;
+            UpdateExpression(CatExpression.Panic);
+            if (Body != null)
+            {
+                Body.gravityScale = 0.55f;
+#if UNITY_6000_0_OR_NEWER
+                Body.linearDamping = 0.08f;
+                Body.angularDamping = 0.05f;
+#else
+                Body.drag = 0.08f;
+                Body.angularDrag = 0.05f;
+#endif
+            }
         }
 
         public void AllowShakeLift(float duration = 0.55f) => _shakeGraceTimer = duration;
@@ -229,12 +258,12 @@ namespace SatisfyRings.CatMerge
         {
             if (_currentExpr == expr || _sr == null) return;
             _currentExpr = expr;
-            _sr.sprite = ProceduralSprites.GetCatSprite(_skin, expr);
+            _sr.sprite = ProceduralSprites.GetCatBodySprite(_skin, expr);
         }
 
         private void FixedUpdate()
         {
-            if (IsMerged || Body == null) return;
+            if (_exploding || IsMerged || Body == null) return;
 
             if (_shakeGraceTimer > 0f)
             {

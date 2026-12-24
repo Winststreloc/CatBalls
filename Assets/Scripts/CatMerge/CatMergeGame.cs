@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using SatisfyRings.Core;
 using SatisfyRings.Presentation;
@@ -31,10 +32,13 @@ namespace SatisfyRings.CatMerge
         private KittenPuppet _mascot;
         private GameObject _previewOrb;
         private SpriteRenderer _previewSr;
+        private SpriteRenderer _previewEarsSr;
         private SpriteRenderer _previewGlowSr;
         private LineRenderer _aimLine;
         private SpriteRenderer _dangerLineRenderer;
         private Camera _mainCam;
+        private Coroutine _explosionRoutine;
+        private bool _slowMoActive;
 
         private readonly List<CatOrb> _orbs = new();
         private readonly Queue<(CatOrb a, CatOrb b)> _pendingMerges = new();
@@ -82,8 +86,25 @@ namespace SatisfyRings.CatMerge
 
         private void OnDestroy()
         {
+            RestoreTimeScale();
             if (GameManager.Instance != null)
                 GameManager.Instance.OnStateChanged -= HandleStateChanged;
+        }
+
+        private void RestoreTimeScale()
+        {
+            if (_explosionRoutine != null)
+            {
+                StopCoroutine(_explosionRoutine);
+                _explosionRoutine = null;
+            }
+            if (_slowMoActive)
+            {
+                _slowMoActive = false;
+                Time.fixedDeltaTime = 0.02f;
+                if (GameManager.Instance == null || !GameManager.Instance.IsPaused)
+                    Time.timeScale = 1f;
+            }
         }
 
         private void HandleStateChanged(GameState state)
@@ -139,11 +160,16 @@ namespace SatisfyRings.CatMerge
 
         public void Cleanup()
         {
+            RestoreTimeScale();
             _active = false;
             _aiming = false;
             _removeMode = false;
             _jarRoot = null;
             _mascot = null;
+            _previewOrb = null;
+            _previewSr = null;
+            _previewEarsSr = null;
+            _previewGlowSr = null;
             _pendingMerges.Clear();
             _orbs.Clear();
             if (_arenaRoot != null)
@@ -298,6 +324,8 @@ namespace SatisfyRings.CatMerge
         {
             _previewOrb = CreateCatOrbVisual("PreviewCat", _currentTier, new Vector3(_aimX, SpawnY, 0f));
             _previewSr = _previewOrb.GetComponent<SpriteRenderer>();
+            var earsTr = _previewOrb.transform.Find("CatEars");
+            _previewEarsSr = earsTr != null ? earsTr.GetComponent<SpriteRenderer>() : null;
             var glowTr = _previewOrb.transform.Find("SoftGlow");
             _previewGlowSr = glowTr != null ? glowTr.GetComponent<SpriteRenderer>() : null;
 
@@ -336,6 +364,8 @@ namespace SatisfyRings.CatMerge
             {
                 _previewOrb = CreateCatOrbVisual("PreviewCat", _currentTier, new Vector3(_aimX, SpawnY, 0f));
                 _previewSr = _previewOrb.GetComponent<SpriteRenderer>();
+                var earsTr = _previewOrb.transform.Find("CatEars");
+                _previewEarsSr = earsTr != null ? earsTr.GetComponent<SpriteRenderer>() : null;
                 var glowTr = _previewOrb.transform.Find("SoftGlow");
                 _previewGlowSr = glowTr != null ? glowTr.GetComponent<SpriteRenderer>() : null;
             }
@@ -345,16 +375,15 @@ namespace SatisfyRings.CatMerge
                 _previewOrb.transform.localScale = Vector3.one * (r * 2f);
                 if (GetDropRadius(_currentTier) > 0f && _previewSr != null)
                 {
-                    if (_currentTier < 0)
+                    int clamped = Mathf.Clamp(_currentTier, 0, CatCatalog.MaxTier);
+                    var skin = CatCatalog.MergeTierCats[clamped];
+                    Color tint = _currentTier < 0 ? new Color(0.58f, 0.66f, 0.82f, 1f) : Color.white;
+                    _previewSr.sprite = ProceduralSprites.GetCatBodySprite(skin, CatExpression.Normal);
+                    _previewSr.color = tint;
+                    if (_previewEarsSr != null)
                     {
-                        _previewSr.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[0], CatExpression.Normal);
-                        _previewSr.color = new Color(0.58f, 0.66f, 0.82f, 1f);
-                    }
-                    else
-                    {
-                        int clamped = Mathf.Clamp(_currentTier, 0, CatCatalog.MaxTier);
-                        _previewSr.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[clamped], CatExpression.Normal);
-                        _previewSr.color = Color.white;
+                        _previewEarsSr.sprite = ProceduralSprites.GetCatEarsSprite(skin);
+                        _previewEarsSr.color = tint;
                     }
                 }
                 if (_previewGlowSr != null) _previewGlowSr.color = new Color(0.28f, 0.20f, 0.16f, 0.14f);
@@ -451,9 +480,8 @@ namespace SatisfyRings.CatMerge
             _outOfDropsTimer += dt;
             if (_outOfDropsTimer >= OutOfDropsGrace)
             {
-                _levelEnded = true;
-                _active = false;
-                GameManager.Instance.TriggerGameOver();
+                Vector3 center = _jarRoot != null ? _jarRoot.position + new Vector3(0f, -0.45f, 0f) : Vector3.zero;
+                StartGameOverExplosion(center);
             }
         }
 
@@ -627,6 +655,7 @@ namespace SatisfyRings.CatMerge
             float radius = GetDropRadius(tier);
             int clamped = Mathf.Clamp(tier, 0, CatCatalog.MaxTier);
             var skin = CatCatalog.MergeTierCats[clamped];
+            Color tint = tier < 0 ? new Color(0.58f, 0.66f, 0.82f, 1f) : Color.white;
 
             var obj = new GameObject(name);
             obj.transform.SetParent(_arenaRoot, false);
@@ -634,9 +663,18 @@ namespace SatisfyRings.CatMerge
             obj.transform.localScale = Vector3.one * (radius * 2f);
 
             var sr = obj.AddComponent<SpriteRenderer>();
-            sr.sprite = ProceduralSprites.GetCatSprite(skin, CatExpression.Normal);
-            sr.color = tier < 0 ? new Color(0.58f, 0.66f, 0.82f, 1f) : Color.white;
-            sr.sortingOrder = 5;
+            sr.sprite = ProceduralSprites.GetCatBodySprite(skin, CatExpression.Normal);
+            sr.color = tint;
+            sr.sortingOrder = 6;
+
+            var ears = new GameObject("CatEars");
+            ears.transform.SetParent(obj.transform, false);
+            ears.transform.localPosition = Vector3.zero;
+            ears.transform.localScale = Vector3.one;
+            var esr = ears.AddComponent<SpriteRenderer>();
+            esr.sprite = ProceduralSprites.GetCatEarsSprite(skin);
+            esr.color = tint;
+            esr.sortingOrder = 4;
 
             var glow = new GameObject("SoftGlow");
             glow.transform.SetParent(obj.transform, false);
@@ -645,7 +683,7 @@ namespace SatisfyRings.CatMerge
             var gsr = glow.AddComponent<SpriteRenderer>();
             gsr.sprite = ProceduralSprites.SoftGlow;
             gsr.color = new Color(0.28f, 0.20f, 0.16f, 0.14f);
-            gsr.sortingOrder = 4;
+            gsr.sortingOrder = 3;
 
             return obj;
         }
@@ -792,10 +830,10 @@ namespace SatisfyRings.CatMerge
 
                     if (orb.TimeAboveDangerLine >= OverflowGraceSeconds)
                     {
-                        _active = false;
-                        _levelEnded = true;
-                        CameraJuice.Instance?.AddShake(0.55f);
-                        GameManager.Instance.TriggerGameOver();
+                        Vector3 blastCenter = _jarRoot != null
+                            ? Vector3.Lerp(_jarRoot.position + new Vector3(0f, -0.55f, 0f), orb.transform.position, 0.35f)
+                            : orb.transform.position;
+                        StartGameOverExplosion(blastCenter);
                         return;
                     }
                 }
@@ -817,6 +855,140 @@ namespace SatisfyRings.CatMerge
                     _dangerLineRenderer.color = new Color(0.92f, 0.42f, 0.46f, 0.28f);
                 }
             }
+        }
+
+        private void StartGameOverExplosion(Vector3 epicenter)
+        {
+            if (_levelEnded) return;
+            _active = false;
+            _levelEnded = true;
+            _aiming = false;
+            _removeMode = false;
+            _pendingMerges.Clear();
+
+            if (_explosionRoutine != null) StopCoroutine(_explosionRoutine);
+            _explosionRoutine = StartCoroutine(GameOverExplosionRoutine(epicenter));
+        }
+
+        private IEnumerator GameOverExplosionRoutine(Vector3 epicenter)
+        {
+            if (_previewOrb != null) _previewOrb.SetActive(false);
+            if (_aimLine != null) _aimLine.enabled = false;
+
+            // Disable jar wall colliders so cats blast freely outward across the screen.
+            if (_jarRoot != null)
+            {
+                var walls = _jarRoot.GetComponentsInChildren<Collider2D>();
+                for (int i = 0; i < walls.Length; i++)
+                    walls[i].enabled = false;
+            }
+
+            ProceduralAudio.Instance?.PlayExplosion();
+            HapticService.Trigger(HapticStrength.Heavy);
+            CameraJuice.Instance?.AddShake(0.85f);
+            CameraJuice.Instance?.AddZoomPunch(0.26f);
+
+            // Spawn explosion flash & shockwave ring.
+            SpriteRenderer flashSr = null;
+            Transform flashTr = null;
+            SpriteRenderer ringSr = null;
+            Transform ringTr = null;
+            if (_arenaRoot != null)
+            {
+                var flashObj = new GameObject("ExplosionFlash");
+                flashObj.transform.SetParent(_arenaRoot, false);
+                flashObj.transform.position = epicenter;
+                flashObj.transform.localScale = Vector3.one * 0.6f;
+                flashSr = flashObj.AddComponent<SpriteRenderer>();
+                flashSr.sprite = ProceduralSprites.SoftGlow;
+                flashSr.color = new Color(1.00f, 0.78f, 0.34f, 0.96f);
+                flashSr.sortingOrder = 11;
+                flashTr = flashObj.transform;
+
+                var ringObj = new GameObject("ExplosionRing");
+                ringObj.transform.SetParent(_arenaRoot, false);
+                ringObj.transform.position = epicenter;
+                ringObj.transform.localScale = Vector3.one * 0.4f;
+                ringSr = ringObj.AddComponent<SpriteRenderer>();
+                ringSr.sprite = ProceduralSprites.Circle;
+                ringSr.color = new Color(1.00f, 0.95f, 0.78f, 0.85f);
+                ringSr.sortingOrder = 10;
+                ringTr = ringObj.transform;
+            }
+
+            // Burst of celebratory/fiery sparks.
+            for (int i = 0; i < 34; i++)
+            {
+                MergeSpark spark = _sparkPool.Count > 0 ? _sparkPool.Pop() : CreatePooledSpark();
+                if (spark == null) continue;
+                spark.transform.position = epicenter;
+                spark.transform.localScale = Vector3.one * Random.Range(0.20f, 0.44f);
+                var sr = spark.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    sr.color = i % 3 == 0
+                        ? new Color(1.00f, 0.46f, 0.24f, 1f)
+                        : (i % 3 == 1 ? new Color(1.00f, 0.86f, 0.30f, 1f) : new Color(1.00f, 0.96f, 0.82f, 1f));
+                }
+                float angle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+                spark.Launch(new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * Random.Range(5.5f, 12.5f), Random.Range(-480f, 480f), Random.Range(0.55f, 1.05f), ReturnSparkToPool);
+            }
+
+            // Blast every cat radially outward & upward with dramatic spin.
+            for (int i = 0; i < _orbs.Count; i++)
+            {
+                var orb = _orbs[i];
+                if (orb == null || orb.Body == null) continue;
+                orb.BeginExplosionScatter();
+
+                Vector2 delta = (Vector2)(orb.transform.position - epicenter);
+                if (delta.sqrMagnitude < 0.04f)
+                    delta = Random.insideUnitCircle.normalized;
+                Vector2 dir = (delta.normalized + new Vector2(Random.Range(-0.28f, 0.28f), Random.Range(0.25f, 0.65f))).normalized;
+                float distFactor = Mathf.Clamp(1.35f - delta.magnitude * 0.12f, 0.70f, 1.35f);
+                float impulseMag = Random.Range(10.5f, 15.5f) * distFactor * Mathf.Max(0.75f, orb.Body.mass);
+                orb.Body.AddForce(dir * impulseMag, ForceMode2D.Impulse);
+                orb.Body.AddTorque(Random.Range(-18f, 18f) * Mathf.Max(0.6f, orb.Body.mass), ForceMode2D.Impulse);
+            }
+
+            // Short full-speed impact punch, then slow-motion scatter.
+            _slowMoActive = true;
+            float elapsed = 0f;
+            const float punchDuration = 0.07f;
+            const float totalDuration = 1.55f;
+            const float slowScale = 0.22f;
+
+            while (elapsed < totalDuration)
+            {
+                float udt = Time.unscaledDeltaTime;
+                elapsed += udt;
+
+                if (elapsed >= punchDuration)
+                {
+                    Time.timeScale = slowScale;
+                    Time.fixedDeltaTime = 0.02f * slowScale;
+                }
+
+                float tFlash = Mathf.Clamp01(elapsed / 0.42f);
+                if (flashTr != null && flashSr != null)
+                {
+                    flashTr.localScale = Vector3.one * Mathf.Lerp(0.8f, 7.2f, 1f - (1f - tFlash) * (1f - tFlash));
+                    flashSr.color = new Color(1.00f, 0.72f, 0.28f, Mathf.Lerp(0.95f, 0f, tFlash));
+                }
+
+                float tRing = Mathf.Clamp01(elapsed / 0.58f);
+                if (ringTr != null && ringSr != null)
+                {
+                    ringTr.localScale = Vector3.one * Mathf.Lerp(0.5f, 8.8f, 1f - (1f - tRing) * (1f - tRing));
+                    ringSr.color = new Color(1.00f, 0.94f, 0.74f, Mathf.Lerp(0.75f, 0f, tRing * tRing));
+                }
+
+                yield return null;
+            }
+
+            _explosionRoutine = null;
+            RestoreTimeScale();
+            GameManager.Instance?.TriggerGameOver();
         }
 
         private void SpawnMergeStars(Vector3 pos, Color color, int tier)

@@ -41,6 +41,7 @@ namespace SatisfyRings.Core
         private readonly Dictionary<int, AudioClip> _noteCache = new();
         private AudioClip _dropClip;
         private AudioClip _failClip;
+        private AudioClip _explosionClip;
 
         private static readonly int[] ScaleOffsets =
         {
@@ -88,6 +89,7 @@ namespace SatisfyRings.Core
 
             _dropClip = CreateDropClip();
             _failClip = CreateFailClip();
+            _explosionClip = CreateExplosionClip();
         }
 
         /// <summary>Soft wooden thump when an animal is dropped.</summary>
@@ -117,6 +119,12 @@ namespace SatisfyRings.Core
         {
             if (Muted || _source == null || _failClip == null) return;
             _source.PlayOneShot(_failClip, 0.46f);
+        }
+
+        public void PlayExplosion()
+        {
+            if (Muted || _source == null || _explosionClip == null) return;
+            _source.PlayOneShot(_explosionClip, 0.72f);
         }
 
         public void PlayVictory()
@@ -206,6 +214,44 @@ namespace SatisfyRings.Core
                 data[i] = sample * env * 0.55f;
             }
             var clip = AudioClip.Create("SoftFail", length, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip CreateExplosionClip()
+        {
+            const float duration = 0.85f;
+            int length = Mathf.CeilToInt(SampleRate * duration);
+            float[] data = new float[length];
+            float phase = 0f;
+            float twoPi = 2f * Mathf.PI;
+            uint rng = 0x9E3779B9u;
+            float lpNoise = 0f;
+
+            for (int i = 0; i < length; i++)
+            {
+                float t = (float)i / SampleRate;
+                float p = t / duration;
+
+                // Deep descending boom
+                float freq = Mathf.Lerp(145f, 32f, Mathf.Pow(p, 0.42f));
+                phase += twoPi * freq / SampleRate;
+                float boomEnv = Mathf.Clamp01(t / 0.006f) * Mathf.Exp(-t * 4.8f);
+                float boom = Mathf.Sin(phase) * 0.72f + Mathf.Sin(phase * 0.5f) * 0.35f;
+
+                // Deterministic low-pass filtered burst noise
+                rng ^= rng << 13;
+                rng ^= rng >> 17;
+                rng ^= rng << 5;
+                float white = ((rng & 0xFFFFu) / 32767.5f) - 1f;
+                lpNoise = Mathf.Lerp(lpNoise, white, 0.16f);
+                float noiseEnv = Mathf.Clamp01(t / 0.003f) * Mathf.Exp(-t * 7.2f);
+
+                float fadeOut = Mathf.Clamp01((duration - t) / 0.08f);
+                data[i] = Mathf.Clamp((boom * boomEnv + lpNoise * noiseEnv * 0.65f) * fadeOut, -1f, 1f);
+            }
+
+            var clip = AudioClip.Create("GameOverExplosion", length, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }
