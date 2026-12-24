@@ -121,6 +121,36 @@ namespace SatisfyRings.Editor
             }
             Assert(levelsValid, "Level catalog ids, goals, pools, drops and stars valid");
 
+            // Paid boosts
+            var packIds = new HashSet<string>();
+            bool packsValid = true;
+            foreach (var pack in BoostCatalog.Packs)
+            {
+                if (!packIds.Add(pack.ProductId) || BoostCatalog.Find(pack.ProductId) != pack) packsValid = false;
+                if (pack.Removes + pack.Shakes + pack.SecondChances <= 0) packsValid = false;
+            }
+            Assert(packsValid && packIds.Count == 4, "Boost packs have unique ids and give something");
+
+            var wallet = JsonUtility.FromJson<SaveData>("{\"SchemaVersion\":6,\"RemoveCharges\":1}");
+            BoostWallet.Normalize(wallet);
+            Assert(wallet.BoughtRemoves == 0 && wallet.SecondChances == 0 && wallet.RemoveCharges == 1, "Save from before the shop loads with no bought boosts");
+            var bundle = BoostCatalog.Find(BoostCatalog.BundleId);
+            Assert(BoostWallet.TryGrant(wallet, "order-1", bundle, 1) && !BoostWallet.TryGrant(wallet, "order-1", bundle, 1)
+                && wallet.BoughtRemoves == 5 && wallet.BoughtShakes == 5 && wallet.SecondChances == 3, "An order delivered twice is added once");
+            Assert(!BoostWallet.TryGrant(wallet, "", bundle, 1) && !BoostWallet.TryGrant(wallet, "order-2", null, 1)
+                && wallet.BoughtRemoves == 5, "Orders without an id or with an unknown product add nothing");
+            Assert(BoostWallet.TrySpendRemove(wallet) && wallet.RemoveCharges == 0 && wallet.BoughtRemoves == 5
+                && BoostWallet.TrySpendRemove(wallet) && wallet.BoughtRemoves == 4, "Free Remove charges are spent before bought ones");
+            wallet = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(wallet));
+            Assert(BoostWallet.IsProcessed(wallet, "order-1") && wallet.BoughtRemoves == 4, "Bought boosts and orders survive a save round-trip");
+            for (int i = 0; i < BoostWallet.RememberedOrders; i++) BoostWallet.TryGrant(wallet, $"later-{i}", BoostCatalog.Packs[0], 1);
+            Assert(wallet.ProcessedOrders.Length == BoostWallet.RememberedOrders && !BoostWallet.IsProcessed(wallet, "order-1")
+                && BoostWallet.IsProcessed(wallet, "later-0"), "Only the latest orders are remembered");
+            var resetWallet = new SaveData();
+            BoostWallet.CopyPurchases(wallet, resetWallet);
+            Assert(resetWallet.SecondChances == 3 && resetWallet.BoughtRemoves == wallet.BoughtRemoves
+                && BoostWallet.IsProcessed(resetWallet, "later-0"), "Reset progress keeps bought boosts");
+
             // Verify every supported language produces non-empty UI, level and catalog text
             AppLanguage original = Localization.Current;
             foreach (AppLanguage lang in System.Enum.GetValues(typeof(AppLanguage)))
@@ -140,6 +170,10 @@ namespace SatisfyRings.Editor
                         allLevels = false;
                 }
 
+                bool allBoosts = !string.IsNullOrWhiteSpace(Localization.SecondChanceHint);
+                foreach (var pack in BoostCatalog.Packs)
+                    if (string.IsNullOrWhiteSpace(Localization.PackName(pack)) || string.IsNullOrWhiteSpace(Localization.PackDescription(pack))) allBoosts = false;
+
                 bool ok = !string.IsNullOrWhiteSpace(Localization.Play)
                     && !string.IsNullOrWhiteSpace(Localization.Tutorial)
                     && !string.IsNullOrWhiteSpace(Localization.Subtitle)
@@ -155,7 +189,8 @@ namespace SatisfyRings.Editor
                     && !string.IsNullOrWhiteSpace(Localization.BuyRemove(SaveService.RemoveCostPawCoins))
                     && allDescriptions
                     && allCompanions
-                    && allLevels;
+                    && allLevels
+                    && allBoosts;
                 Assert(ok, $"Localization complete for {lang}");
             }
             Localization.Current = original;
