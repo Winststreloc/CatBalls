@@ -394,7 +394,7 @@ namespace SatisfyRings.Core
         {
             "l01" => L("First Kittens", "Erste Kätzchen", "Premiers chatons", "Primeros gatitos", "Primi gattini", "Primeiros gatinhos", "Первые котята"),
             "l02" => L("Five Tails", "Fünf Schwänze", "Cinq queues", "Cinco colas", "Cinque code", "Cinco rabos", "Пять хвостов"),
-            "l03" => L("Ten Kittens", "Zehn Kätzchen", "Dix chatons", "Diez gatitos", "Dieci gattini", "Dez gatinhos", "Десять котят"),
+            "l03" => L("Eleven Kittens", "Elf Kätzchen", "Onze chatons", "Once gatitos", "Undici gattini", "Onze gatinhos", "Одиннадцать котят"),
             "l04" => L("Heavy Mini", "Schwerer Mini", "Mini lourd", "Mini pesado", "Mini pesante", "Mini pesado", "Тяжёлый малыш"),
             "l05" => L("One Too Many", "Einer zu viel", "Un de trop", "Uno de más", "Uno di troppo", "Um a mais", "Лишний котёнок"),
             "l06" => L("Shake It Up", "Gut durchschütteln", "Secoue tout", "Agita bien", "Scuoti bene", "Agite bem", "Взбучка"),
@@ -426,13 +426,13 @@ namespace SatisfyRings.Core
                 "Novos gatinhos! Junte até o siamês.",
                 "Новые котята! Собери до сиамца."),
             "l03" => L(
-                "The whole 10-kitten chain is open now!",
-                "Die ganze 10er-Kette ist jetzt offen!",
-                "Toute la chaîne de 10 chatons est ouverte !",
-                "¡Toda la cadena de 10 gatitos está abierta!",
-                "Tutta la catena di 10 gattini è aperta!",
-                "Toda a corrente de 10 gatinhos está aberta!",
-                "Вся цепочка из 10 котят теперь открыта!"),
+                "The whole 11-kitten chain is open now!",
+                "Die ganze 11er-Kette ist jetzt offen!",
+                "Toute la chaîne de 11 chatons est ouverte !",
+                "¡Toda la cadena de 11 gatitos está abierta!",
+                "Tutta la catena di 11 gattini è aperta!",
+                "Toda a corrente de 11 gatinhos está aberta!",
+                "Вся цепочка из 11 котят теперь открыта!"),
             "l04" => L(
                 "Heavy minis fall like stones and shove kittens. Two of them vanish on merge!",
                 "Schwere Minis fallen wie Steine und drängen Kätzchen. Zwei verschwinden beim Verschmelzen!",
@@ -498,13 +498,13 @@ namespace SatisfyRings.Core
                 "O pote balança devagar: escolha o momento certo!",
                 "Колба плавно качается — ловите момент для броска!"),
             "l12" => L(
-                "Final exam: heavy minis, remove, shake and all 10 kittens!",
-                "Prüfung: schwere Minis, Entfernen, Schütteln und alle 10 Kätzchen!",
-                "Examen final : minis lourds, retrait, secousse et les 10 chatons !",
-                "Examen final: ¡minis pesados, quitar, agitar y los 10 gatitos!",
-                "Esame finale: mini pesanti, rimozione, scossa e tutti i 10 gattini!",
-                "Exame final: minis pesados, remover, agitar e todos os 10 gatinhos!",
-                "Экзамен: тяжёлые малыши, уборка, взбучка и все 10 котят!"),
+                "Final exam: heavy minis, remove, shake and all 11 kittens!",
+                "Prüfung: schwere Minis, Entfernen, Schütteln und alle 11 Kätzchen!",
+                "Examen final : minis lourds, retrait, secousse et les 11 chatons !",
+                "Examen final: ¡minis pesados, quitar, agitar y los 11 gatitos!",
+                "Esame finale: mini pesanti, rimozione, scossa e tutti gli 11 gattini!",
+                "Exame final: minis pesados, remover, agitar e todos os 11 gatinhos!",
+                "Экзамен: тяжёлые малыши, уборка, взбучка и все 11 котят!"),
             _ => ""
         };
     }
