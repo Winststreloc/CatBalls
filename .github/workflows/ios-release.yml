@@ -11,10 +11,11 @@ permissions:
   contents: read
 
 jobs:
-  upload-ios:
-    name: Build, sign and upload
-    runs-on: macos-latest
-    timeout-minutes: 60
+  # Runs on Linux, so a missing or unreadable key shows up in seconds, before the wait for a Mac.
+  check-secrets:
+    name: Check the Apple secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -30,37 +31,24 @@ jobs:
           done
           exit $missing
 
-      # Accepts the .p8 text, the same text on one line or without its BEGIN/END lines, or the file in base64.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Check the API key
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          set -euo pipefail
-          umask 077
-          python3 - "$RUNNER_TEMP/asc_key.p8" <<'PY'
-          import base64, os, re, sys
+        run: bash .github/scripts/write-asc-key.sh "$RUNNER_TEMP/asc_key.p8"
 
-          text = os.environ["ASC_KEY_P8"].replace("\\n", "\n")
-          for _ in range(2):
-              body = re.sub(r"-----[^-]*-----|[^A-Za-z0-9+/=]", "", text)
-              try:
-                  raw = base64.b64decode(body, validate=True)
-              except ValueError:
-                  raw = b""
-              if not raw.startswith(b"-----BEGIN"):
-                  break
-              text = raw.decode("ascii", "ignore")
-          if raw[:1] != b"\x30":
-              sys.exit("::error::ASC_KEY_P8 is not a key. Open the AuthKey .p8 file in a text editor and paste all of its text into the secret.")
-          lines = re.findall(".{1,64}", base64.b64encode(raw).decode())
-          with open(sys.argv[1], "w") as f:
-              f.write("\n".join(["-----BEGIN PRIVATE KEY-----", *lines, "-----END PRIVATE KEY-----", ""]))
-          PY
-          openssl pkey -in "$RUNNER_TEMP/asc_key.p8" -noout 2>/dev/null || {
-            echo "::error::ASC_KEY_P8 is incomplete or damaged. Paste all of the AuthKey .p8 file's text into the secret again."
-            exit 1
-          }
-
+  upload-ios:
+    name: Build, sign and upload
+    needs: check-secrets
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -89,6 +77,11 @@ jobs:
           targetPlatform: iOS
           buildsPath: build
           versioning: None
+
+      - name: Write the API key file
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash .github/scripts/write-asc-key.sh "$RUNNER_TEMP/asc_key.p8"
 
       # Apple creates and keeps the certificate and profile, which needs an API key with the Admin role.
       - name: Archive with automatic signing
