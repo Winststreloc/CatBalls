@@ -22,11 +22,13 @@ namespace SatisfyRings.Core
         private static Sprite _roundedRectSprite;
         private static Sprite _starSprite;
         private static Sprite _cozyBgSprite;
+        private static Sprite _emptySprite;
         private static Font _gameFont;
         private static Material _defaultSpriteMaterial;
         private static readonly Dictionary<(string, CatExpression), Sprite> _catSpriteCache = new();
         private static readonly Dictionary<(string, CatExpression), Sprite> _catBodySpriteCache = new();
         private static readonly Dictionary<string, Sprite> _catEarsSpriteCache = new();
+        private static readonly Dictionary<string, Sprite> _memeCatSpriteCache = new();
         private static readonly Dictionary<string, Sprite> _jarSpriteCache = new();
 
         public static void ResetCache()
@@ -36,11 +38,13 @@ namespace SatisfyRings.Core
             _roundedRectSprite = null;
             _starSprite = null;
             _cozyBgSprite = null;
+            _emptySprite = null;
             _gameFont = null;
             _defaultSpriteMaterial = null;
             _catSpriteCache.Clear();
             _catBodySpriteCache.Clear();
             _catEarsSpriteCache.Clear();
+            _memeCatSpriteCache.Clear();
             _jarSpriteCache.Clear();
         }
 
@@ -89,9 +93,43 @@ namespace SatisfyRings.Core
             }
         }
 
+        private static Sprite EmptySprite
+        {
+            get
+            {
+                if (_emptySprite == null)
+                {
+                    var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    tex.SetPixels(new[] { Color.clear, Color.clear, Color.clear, Color.clear });
+                    tex.Apply();
+                    _emptySprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 2f);
+                }
+                return _emptySprite;
+            }
+        }
+
+        private static Sprite TryGetMemeCatSprite(CatSkin skin)
+        {
+            if (skin == null || string.IsNullOrEmpty(skin.Id) || !skin.Id.StartsWith("tier_"))
+                return null;
+            if (_memeCatSpriteCache.TryGetValue(skin.Id, out var cached))
+                return cached;
+            var tex = Resources.Load<Texture2D>($"Art/MemeCats/{skin.Id}");
+            if (tex == null)
+            {
+                _memeCatSpriteCache[skin.Id] = null;
+                return null;
+            }
+            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+            _memeCatSpriteCache[skin.Id] = sprite;
+            return sprite;
+        }
+
         public static Sprite GetCatSprite(CatSkin skin, CatExpression expr = CatExpression.Normal)
         {
             if (skin == null) return Circle;
+            var meme = TryGetMemeCatSprite(skin);
+            if (meme != null) return meme;
             var key = (skin.Id, expr);
             if (!_catSpriteCache.TryGetValue(key, out var sprite) || sprite == null)
             {
@@ -104,6 +142,8 @@ namespace SatisfyRings.Core
         public static Sprite GetCatBodySprite(CatSkin skin, CatExpression expr = CatExpression.Normal)
         {
             if (skin == null) return Circle;
+            var meme = TryGetMemeCatSprite(skin);
+            if (meme != null) return meme;
             var key = (skin.Id, expr);
             if (!_catBodySpriteCache.TryGetValue(key, out var sprite) || sprite == null)
             {
@@ -116,6 +156,7 @@ namespace SatisfyRings.Core
         public static Sprite GetCatEarsSprite(CatSkin skin)
         {
             if (skin == null) return Circle;
+            if (TryGetMemeCatSprite(skin) != null) return EmptySprite;
             if (!_catEarsSpriteCache.TryGetValue(skin.Id, out var sprite) || sprite == null)
             {
                 sprite = CatArt.Build(skin, CatExpression.Normal, CatSpriteLayer.EarsOnly);
