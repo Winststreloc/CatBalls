@@ -30,6 +30,9 @@ namespace SatisfyRings.CatMerge
         private const float OutOfDropsGrace = 2.6f;
         private const float NeckHalfWidth = 1.15f;
         private const int AimDotCount = 22;
+        private const float TiltAngle = 17f;
+        private const float WallThickness = 0.26f;
+        private const float WallGlowWidth = 0.30f;
 
         private Transform _arenaRoot;
         private Transform _jarRoot;
@@ -173,15 +176,17 @@ namespace SatisfyRings.CatMerge
                 _spawnY = BaseSpawnY;
                 _jarHeight = BaseJarHeight * scale;
             }
+            float jarCenterY = _floorY + _jarHeight * 0.5f;
+            FitSpecialJar();
             _spawnClampHalf = _jarHalfWidth - 0.2f;
 
             _arenaRoot = new GameObject("CatMergeArena").transform;
             _jarRoot = new GameObject("JarRoot").transform;
             _jarRoot.SetParent(_arenaRoot, false);
-            _jarRoot.localPosition = new Vector3(0f, _floorY + _jarHeight * 0.5f, 0f);
+            _jarRoot.localPosition = new Vector3(0f, jarCenterY, 0f);
             _dangerLocalY = _jarHeight * 0.5f - 0.56f;
             if (_level != null && _level.Jar == JarKind.Tilted)
-                _jarRoot.localRotation = Quaternion.Euler(0f, 0f, 17f);
+                _jarRoot.localRotation = Quaternion.Euler(0f, 0f, TiltAngle);
 
             BuildJar();
 
@@ -190,6 +195,40 @@ namespace SatisfyRings.CatMerge
             BuildPreview();
 
             gm.NotifyNextCatChanged(_queuedTier);
+        }
+
+        /// <summary>Shrinks jars with visible walls so the walls stay inside the full-width play zone.</summary>
+        private void FitSpecialJar()
+        {
+            if (_level == null) return;
+
+            if (_level.Jar == JarKind.NarrowNeck)
+            {
+                _jarHalfWidth -= WallGlowWidth * 0.5f;
+            }
+            else if (_level.Jar == JarKind.Tilted || _level.Jar == JarKind.Sway)
+            {
+                float angle = _level.Jar == JarKind.Tilted ? TiltAngle : _level.SwayAngle;
+                float wallExtent = (WallThickness + WallGlowWidth) * 0.5f;
+                Vector2 half = FitRotatedBox(_jarHalfWidth, _jarHeight * 0.5f, angle);
+                _jarHalfWidth = half.x - wallExtent;
+                _jarHeight = (half.y - wallExtent) * 2f;
+            }
+        }
+
+        /// <summary>
+        /// Half-size of a box that, rotated by the angle, still fits inside maxHalfW x maxHalfH.
+        /// Never wider than tall, so short screens don't get a shallow jar.
+        /// </summary>
+        public static Vector2 FitRotatedBox(float maxHalfW, float maxHalfH, float angleDeg)
+        {
+            float rad = Mathf.Abs(angleDeg) * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            // Largest box touching both limits: w*cos + h*sin = maxHalfW, w*sin + h*cos = maxHalfH.
+            float w = (maxHalfW * cos - maxHalfH * sin) / (cos * cos - sin * sin);
+            w = Mathf.Min(w, maxHalfH / (cos + sin));
+            return new Vector2(w, (maxHalfH - w * sin) / cos);
         }
 
         public void Cleanup()
@@ -264,7 +303,7 @@ namespace SatisfyRings.CatMerge
                 floorSr.color = new Color(0.22f, 0.29f, 0.56f, 0.95f);
                 floorSr.sortingOrder = 3;
 
-                float wallThick = 0.26f;
+                float wallThick = WallThickness;
                 float halfThick = wallThick * 0.5f;
                 var segs = new List<(Vector2, Vector2)>
                 {
@@ -273,6 +312,16 @@ namespace SatisfyRings.CatMerge
                     (new Vector2(halfW + halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, halfH + 1.4f))
                 };
                 BuildSegments("JarWall", segs, wallThick, false);
+
+                if (kind == JarKind.Tilted || kind == JarKind.Sway)
+                {
+                    // These walls sit inside the screen, so draw them up to the rim (colliders reach higher).
+                    float x = halfW + halfThick;
+                    float y = -halfH - halfThick;
+                    DrawWall(_jarRoot, new Vector2(-x, y), new Vector2(x, y));
+                    DrawWall(_jarRoot, new Vector2(-x, y), new Vector2(-x, halfH));
+                    DrawWall(_jarRoot, new Vector2(x, y), new Vector2(x, halfH));
+                }
 
                 if (kind == JarKind.Divided)
                 {
@@ -316,34 +365,34 @@ namespace SatisfyRings.CatMerge
                 col.sharedMaterial = CatOrb.SharedMaterial;
 
                 if (draw)
-                {
-                    var lr = wall.AddComponent<LineRenderer>();
-                    lr.useWorldSpace = true;
-                    lr.positionCount = 2;
-                    lr.SetPosition(0, wall.transform.TransformPoint(new Vector3(-len * 0.5f, 0f, 0f)));
-                    lr.SetPosition(1, wall.transform.TransformPoint(new Vector3(len * 0.5f, 0f, 0f)));
-                    lr.startWidth = 0.17f;
-                    lr.endWidth = 0.17f;
-                    lr.numCapVertices = 4;
-                    lr.startColor = new Color(0.72f, 0.86f, 0.95f, 0.92f);
-                    lr.endColor = new Color(0.72f, 0.86f, 0.95f, 0.92f);
-                    lr.sortingOrder = 3;
-                    lr.sharedMaterial = ProceduralSprites.DefaultSpriteMaterial;
-
-                    var edge = wall.AddComponent<LineRenderer>();
-                    edge.useWorldSpace = true;
-                    edge.positionCount = 2;
-                    edge.SetPosition(0, wall.transform.TransformPoint(new Vector3(-len * 0.5f, 0f, 0f)));
-                    edge.SetPosition(1, wall.transform.TransformPoint(new Vector3(len * 0.5f, 0f, 0f)));
-                    edge.startWidth = 0.30f;
-                    edge.endWidth = 0.30f;
-                    edge.numCapVertices = 4;
-                    edge.startColor = new Color(0.42f, 0.52f, 0.62f, 0.62f);
-                    edge.endColor = new Color(0.42f, 0.52f, 0.62f, 0.62f);
-                    edge.sortingOrder = 2;
-                    edge.sharedMaterial = ProceduralSprites.DefaultSpriteMaterial;
-                }
+                    DrawWall(wall.transform, new Vector2(-len * 0.5f, 0f), new Vector2(len * 0.5f, 0f));
             }
+        }
+
+        private static void DrawWall(Transform parent, Vector2 a, Vector2 b)
+        {
+            AddWallLine(parent, "WallLine", a, b, 0.17f, new Color(0.72f, 0.86f, 0.95f, 0.92f), 3);
+            AddWallLine(parent, "WallGlow", a, b, WallGlowWidth, new Color(0.42f, 0.52f, 0.62f, 0.62f), 2);
+        }
+
+        // One object per line: Unity allows only one LineRenderer on a GameObject.
+        // Local space keeps the line attached to the jar while it sways.
+        private static void AddWallLine(Transform parent, string name, Vector2 a, Vector2 b, float width, Color color, int order)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(parent, false);
+            var lr = obj.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.positionCount = 2;
+            lr.SetPosition(0, a);
+            lr.SetPosition(1, b);
+            lr.startWidth = width;
+            lr.endWidth = width;
+            lr.numCapVertices = 4;
+            lr.startColor = color;
+            lr.endColor = color;
+            lr.sortingOrder = order;
+            lr.sharedMaterial = ProceduralSprites.DefaultSpriteMaterial;
         }
 
         private void BuildMascotCat(CatSkin companionSkin)
@@ -442,7 +491,7 @@ namespace SatisfyRings.CatMerge
             if (_jarRoot != null)
             {
                 if (_level != null && _level.Jar == JarKind.Tilted)
-                    _jarRoot.localRotation = Quaternion.Euler(0f, 0f, 17f);
+                    _jarRoot.localRotation = Quaternion.Euler(0f, 0f, TiltAngle);
                 else if (_level != null && _level.Jar == JarKind.Sway)
                 {
                     _swayTime += Time.deltaTime;
