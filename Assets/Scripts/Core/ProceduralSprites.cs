@@ -31,6 +31,7 @@ namespace SatisfyRings.Core
         private static readonly Dictionary<(string, CatExpression), Sprite> _catBodySpriteCache = new();
         private static readonly Dictionary<string, Sprite> _catEarsSpriteCache = new();
         private static readonly Dictionary<string, Sprite> _memeCatSpriteCache = new();
+        private static readonly Dictionary<string, Sprite> _uiSpriteCache = new();
         private static readonly Dictionary<string, Sprite> _jarSpriteCache = new();
 
         public static void ResetCache()
@@ -49,6 +50,7 @@ namespace SatisfyRings.Core
             _catBodySpriteCache.Clear();
             _catEarsSpriteCache.Clear();
             _memeCatSpriteCache.Clear();
+            _uiSpriteCache.Clear();
             _jarSpriteCache.Clear();
         }
 
@@ -63,19 +65,14 @@ namespace SatisfyRings.Core
         {
             get
             {
-                // Fredoka for crisp cartoonish European/Latin UI; Comfortaa fallback when Russian (Cyrillic) is selected
-                if (Localization.IsRussian)
-                {
-                    var ruFont = Resources.Load<Font>("Fonts/Comfortaa");
-                    if (ruFont != null) return ruFont;
-                }
+                // Rubik geometric sans-serif matches the Game Design System typography across Cyrillic & Latin
                 if (_gameFont == null)
                 {
-                    _gameFont = Resources.Load<Font>("Fonts/Fredoka");
+                    _gameFont = Resources.Load<Font>("Fonts/Rubik");
+                    if (_gameFont == null)
+                        _gameFont = Resources.Load<Font>("Fonts/Fredoka");
                     if (_gameFont == null)
                         _gameFont = Resources.Load<Font>("Fonts/Comfortaa");
-                    if (_gameFont == null)
-                        _gameFont = Resources.Load<Font>("Fonts/Rubik");
                     if (_gameFont == null)
                         _gameFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                     if (_gameFont == null)
@@ -83,6 +80,49 @@ namespace SatisfyRings.Core
                 }
                 return _gameFont;
             }
+        }
+
+        /// <summary>Loads a 3-sliced horizontal capsule sprite (384x160, 82px semicircle caps) from Resources/Art/UI/.</summary>
+        public static Sprite GetUiPill(string name)
+        {
+            string key = "pill:" + name;
+            if (_uiSpriteCache.TryGetValue(key, out var s) && s != null) return s;
+            var tex = Resources.Load<Texture2D>($"Art/UI/{name}");
+            if (tex == null) return CapsulePill;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            float cap = tex.height * 0.51f;
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(cap, 0f, cap, 0f));
+            _uiSpriteCache[key] = s;
+            return s;
+        }
+
+        /// <summary>Loads a 9-sliced rounded card sprite (256x256, 42px corners) from Resources/Art/UI/.</summary>
+        public static Sprite GetUiCard(string name = "card_navy")
+        {
+            string key = "card:" + name;
+            if (_uiSpriteCache.TryGetValue(key, out var s) && s != null) return s;
+            var tex = Resources.Load<Texture2D>($"Art/UI/{name}");
+            if (tex == null) return GlassSurface;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(42f, 42f, 42f, 42f));
+            _uiSpriteCache[key] = s;
+            return s;
+        }
+
+        /// <summary>Loads a simple un-sliced UI icon or circular button sprite from Resources/Art/UI/.</summary>
+        public static Sprite GetUiSprite(string name)
+        {
+            string key = "spr:" + name;
+            if (_uiSpriteCache.TryGetValue(key, out var s) && s != null) return s;
+            var tex = Resources.Load<Texture2D>($"Art/UI/{name}");
+            if (tex == null) return Circle;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            _uiSpriteCache[key] = s;
+            return s;
         }
 
         public static Sprite CozyBackground

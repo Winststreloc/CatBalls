@@ -14,10 +14,10 @@ namespace SatisfyRings.CatMerge
     /// </summary>
     public class CatMergeGame : MonoBehaviour
     {
-        private const float FloorY = -6.15f;
+        private const float FloorY = -5.75f;
         private const float BaseJarHalfWidth = 4.05f;
-        private const float BaseJarHeight = 11.40f;
-        private const float SpawnY = 5.65f;
+        private const float BaseJarHeight = 10.65f;
+        private const float SpawnY = 4.95f;
         private const float MascotY = 6.80f;
         private const float OverflowGraceSeconds = 1.7f;
         private const float GravityScale = 1.40f;
@@ -26,7 +26,7 @@ namespace SatisfyRings.CatMerge
         private const float BaseDropCooldown = 0.48f;
         private const float OutOfDropsGrace = 2.6f;
         private const float NeckHalfWidth = 1.15f;
-        private const int AimDotCount = 28;
+        private const int AimDotCount = 22;
 
         private Transform _arenaRoot;
         private Transform _jarRoot;
@@ -151,7 +151,7 @@ namespace SatisfyRings.CatMerge
             _jarRoot = new GameObject("JarRoot").transform;
             _jarRoot.SetParent(_arenaRoot, false);
             _jarRoot.localPosition = new Vector3(0f, FloorY + _jarHeight * 0.5f, 0f);
-            _dangerLocalY = _jarHeight * 0.5f - 0.10f;
+            _dangerLocalY = _jarHeight * 0.5f - 0.52f;
             if (_level != null && _level.Jar == JarKind.Tilted)
                 _jarRoot.localRotation = Quaternion.Euler(0f, 0f, 17f);
 
@@ -226,24 +226,15 @@ namespace SatisfyRings.CatMerge
             }
             else
             {
-                // Open full-width cosmic arena (no jar!) with glowing cyan floor tray bar
+                // Clean architectural steel-navy Play Zone bottom border (matches CORE SCREEN LAYOUT)
                 var floorBar = new GameObject("FloorTrayLine");
                 floorBar.transform.SetParent(_jarRoot, false);
-                floorBar.transform.localPosition = new Vector3(0f, -halfH - 0.04f, 0f);
-                floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.11f / 1.28f, 1f);
+                floorBar.transform.localPosition = new Vector3(0f, -halfH - 0.02f, 0f);
+                floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.045f / 1.28f, 1f);
                 var floorSr = floorBar.AddComponent<SpriteRenderer>();
                 floorSr.sprite = ProceduralSprites.RoundedRect;
-                floorSr.color = new Color(0.024f, 0.714f, 0.831f, 0.94f); // Indoor Plant Cyan (#06B6D4)
+                floorSr.color = new Color(0.25f, 0.36f, 0.53f, 0.92f);
                 floorSr.sortingOrder = 3;
-
-                var floorGlow = new GameObject("FloorTrayGlow");
-                floorGlow.transform.SetParent(_jarRoot, false);
-                floorGlow.transform.localPosition = new Vector3(0f, -halfH - 0.06f, 0f);
-                floorGlow.transform.localScale = new Vector3((halfW * 2.08f) / 1.28f, 0.34f / 1.28f, 1f);
-                var glowSr = floorGlow.AddComponent<SpriteRenderer>();
-                glowSr.sprite = ProceduralSprites.RoundedRect;
-                glowSr.color = new Color(0.024f, 0.714f, 0.831f, 0.28f);
-                glowSr.sortingOrder = 2;
 
                 float wallThick = 0.26f;
                 float halfThick = wallThick * 0.5f;
@@ -265,14 +256,16 @@ namespace SatisfyRings.CatMerge
                 }
             }
 
-            // Thin Sunset Coral (#F43F5E) danger line spanning full width
+            // Sunset Coral (#F43F5E) Danger Line with ECG heartbeat pulse wave (exact Design System!)
             var lineObj = new GameObject("DangerLine");
             lineObj.transform.SetParent(_jarRoot, false);
             lineObj.transform.localPosition = new Vector3(0f, _dangerLocalY, 0f);
-            lineObj.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.036f / 1.28f, 1f);
+            var dangerSpr = ProceduralSprites.GetUiSprite("danger_pulse_line");
+            float sprW = dangerSpr != null ? dangerSpr.bounds.size.x : 10.24f;
+            lineObj.transform.localScale = new Vector3((halfW * 2.02f) / Mathf.Max(0.1f, sprW), 0.72f, 1f);
             _dangerLineRenderer = lineObj.AddComponent<SpriteRenderer>();
-            _dangerLineRenderer.sprite = ProceduralSprites.RoundedRect;
-            _dangerLineRenderer.color = new Color(0.957f, 0.247f, 0.369f, 0.62f);
+            _dangerLineRenderer.sprite = dangerSpr;
+            _dangerLineRenderer.color = new Color(1f, 1f, 1f, 0.86f);
             _dangerLineRenderer.sortingOrder = 2;
         }
 
@@ -349,16 +342,16 @@ namespace SatisfyRings.CatMerge
             var glowTr = _previewOrb.transform.Find("SoftGlow");
             _previewGlowSr = glowTr != null ? glowTr.GetComponent<SpriteRenderer>() : null;
 
-            // Crisp vertical white dotted aim line (matching reference!)
+            // Subtle Sunset Coral vertical dashed Trajectory Guide (exact Design System phone mockup!)
             _aimDots = new SpriteRenderer[AimDotCount];
             for (int i = 0; i < AimDotCount; i++)
             {
-                var dotObj = new GameObject($"AimDot_{i}");
+                var dotObj = new GameObject($"AimDash_{i}");
                 dotObj.transform.SetParent(_arenaRoot, false);
-                dotObj.transform.localScale = Vector3.one * 0.11f;
+                dotObj.transform.localScale = new Vector3(0.028f / 1.28f, 0.135f / 1.28f, 1f);
                 var dsr = dotObj.AddComponent<SpriteRenderer>();
-                dsr.sprite = ProceduralSprites.Circle;
-                dsr.color = new Color(1f, 1f, 1f, 0.88f);
+                dsr.sprite = ProceduralSprites.RoundedRect;
+                dsr.color = new Color(0.957f, 0.28f, 0.39f, 0.50f);
                 dsr.sortingOrder = 2;
                 _aimDots[i] = dsr;
             }
@@ -884,11 +877,11 @@ namespace SatisfyRings.CatMerge
                 if (maxDangerRatio > 0.05f)
                 {
                     float flash = 0.55f + 0.45f * Mathf.Sin(Time.time * 14f);
-                    _dangerLineRenderer.color = new Color(0.95f, 0.22f, 0.30f, Mathf.Lerp(0.45f, 1f, maxDangerRatio) * flash);
+                    _dangerLineRenderer.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.65f, 1f, maxDangerRatio) * flash);
                 }
                 else
                 {
-                    _dangerLineRenderer.color = new Color(0.92f, 0.42f, 0.46f, 0.28f);
+                    _dangerLineRenderer.color = new Color(1f, 1f, 1f, 0.86f);
                 }
             }
         }

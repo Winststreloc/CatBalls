@@ -59,6 +59,10 @@ namespace SatisfyRings.UI
         private Text _removeBtnText;
         private Text _shakeBtnText;
         private Image _removeBtnImage;
+        private Image _removeBtnIcon;
+        private Image _shakeBtnImage;
+        private Image _shakeBtnIcon;
+        private RectTransform _levelProgressFill;
         private Text _gameOverTitleText;
         private Text _gameOverSecondaryText;
         private Text _lcLevelName;
@@ -183,8 +187,14 @@ namespace SatisfyRings.UI
                 if (_mergeGame.IsLevelMode && _mergeGame.CurrentLevelDef != null)
                 {
                     var lvl = _mergeGame.CurrentLevelDef;
-                    _objectiveText.text = $"{lvl.Title} • {lvl.GoalText}";
-                    if (_dropsText != null) _dropsText.text = Localization.DropsLeft(_mergeGame.DropsLeft);
+                    _objectiveText.text = $"{lvl.Title} • {lvl.GoalText}  ({Localization.DropsLeft(_mergeGame.DropsLeft)})";
+                    if (_levelProgressFill != null)
+                    {
+                        float prog = lvl.GoalKind == LevelGoalKind.MergeTier
+                            ? Mathf.Clamp01((float)_mergeGame.HighestTierReached / Mathf.Max(1, lvl.TargetTier))
+                            : Mathf.Clamp01((float)_gm.Score / Mathf.Max(1, lvl.TargetScore));
+                        _levelProgressFill.anchorMax = new Vector2(Mathf.Lerp(0.08f, 1f, prog), 1f);
+                    }
                     if (_hintCard != null)
                     {
                         if (!_hintCard.activeSelf) _hintCard.SetActive(true);
@@ -199,15 +209,39 @@ namespace SatisfyRings.UI
                 }
             }
 
+            // Exact Default / Pressed / Locked states from КНОПКИ И СТЕЙТЫ
+            bool remLocked = _gm.RemoveCharges <= 0;
+            bool remActive = !remLocked && _mergeGame.RemoveModeActive;
             if (_removeBtnImage != null)
-                _removeBtnImage.color = _mergeGame.RemoveModeActive ? LavenderAccent : SunsetCoral;
+            {
+                _removeBtnImage.sprite = remLocked
+                    ? ProceduralSprites.GetUiPill("pill_locked")
+                    : ProceduralSprites.GetUiPill(remActive ? "pill_coral_pressed" : "pill_coral");
+                _removeBtnImage.color = Color.white;
+            }
+            Color remTextCol = remLocked ? new Color(0.50f, 0.61f, 0.76f, 1f) : Color.white;
             if (_removeBtnText != null)
             {
-                _removeBtnText.text = Localization.ChargeLabel(Localization.RemoveSkill, _gm.RemoveCharges);
-                _removeBtnText.color = Color.white;
+                _removeBtnText.text = $"{Localization.RemoveSkill.ToUpperInvariant()} x{_gm.RemoveCharges}";
+                _removeBtnText.color = remTextCol;
             }
+            if (_removeBtnIcon != null) _removeBtnIcon.color = remTextCol;
+
+            bool shkLocked = _gm.ShakeCharges <= 0;
+            if (_shakeBtnImage != null)
+            {
+                _shakeBtnImage.sprite = shkLocked
+                    ? ProceduralSprites.GetUiPill("pill_locked")
+                    : ProceduralSprites.GetUiPill("pill_cyan");
+                _shakeBtnImage.color = Color.white;
+            }
+            Color shkTextCol = shkLocked ? new Color(0.50f, 0.61f, 0.76f, 1f) : Color.white;
             if (_shakeBtnText != null)
-                _shakeBtnText.text = Localization.ChargeLabel(Localization.ShakeSkill, _gm.ShakeCharges);
+            {
+                _shakeBtnText.text = $"{Localization.ShakeSkill.ToUpperInvariant()} x{_gm.ShakeCharges}";
+                _shakeBtnText.color = shkTextCol;
+            }
+            if (_shakeBtnIcon != null) _shakeBtnIcon.color = shkTextCol;
         }
 
         private static void EnsureEventSystem()
@@ -281,6 +315,14 @@ namespace SatisfyRings.UI
             AddLayoutWidth(settingsBtn.gameObject, 104f);
 
             var muteBtn = CreateChunkyButton(topBar, _gm.MusicEnabled ? "♪" : "✕", CreamCard, CaramelBorder, CocoaText, 104f, ToggleMusic);
+            var muteImg = muteBtn.GetComponent<Image>();
+            if (muteImg != null)
+            {
+                muteImg.sprite = ProceduralSprites.GetUiSprite("circle_btn_dark");
+                muteImg.type = Image.Type.Simple;
+                muteImg.preserveAspect = true;
+            }
+            muteBtn.transition = Selectable.Transition.None;
             AddLayoutWidth(muteBtn.gameObject, 104f);
             _menuMuteText = muteBtn.GetComponentInChildren<Text>();
 
@@ -380,155 +422,329 @@ namespace SatisfyRings.UI
         {
             _hudPanel = CreateFullScreenPanel("HudPanel", Color.clear);
 
-            // ================= TOP HUD (CORE SCREEN LAYOUT SPEC) =================
-            // Left: Circular frosted Navy Back button
-            var backBtn = CreateChunkyButton(_hudPanel.transform, "←", CreamCard, CaramelBorder, CocoaText, 88f, () => _gm.OpenMainMenu());
+            // ================= 1. TOP HUD BAR (CORE SCREEN LAYOUT SPEC) =================
+            var topBarBg = new GameObject("TopHudSurface");
+            topBarBg.transform.SetParent(_hudPanel.transform, false);
+            var topBgImg = topBarBg.AddComponent<Image>();
+            topBgImg.color = new Color(0.114f, 0.161f, 0.251f, 0.94f); // #1D2940
+            topBgImg.raycastTarget = false;
+            var topBgRt = topBarBg.GetComponent<RectTransform>();
+            topBgRt.anchorMin = new Vector2(0f, 1f);
+            topBgRt.anchorMax = new Vector2(1f, 1f);
+            topBgRt.pivot = new Vector2(0.5f, 1f);
+            topBgRt.anchoredPosition = Vector2.zero;
+            topBgRt.sizeDelta = new Vector2(0f, 148f);
+
+            var topDivider = new GameObject("TopHudDivider");
+            topDivider.transform.SetParent(topBarBg.transform, false);
+            var topDivImg = topDivider.AddComponent<Image>();
+            topDivImg.color = new Color(0.22f, 0.31f, 0.46f, 0.95f);
+            topDivImg.raycastTarget = false;
+            var tdRt = topDivider.GetComponent<RectTransform>();
+            tdRt.anchorMin = new Vector2(0f, 0f);
+            tdRt.anchorMax = new Vector2(1f, 0f);
+            tdRt.pivot = new Vector2(0.5f, 0f);
+            tdRt.anchoredPosition = Vector2.zero;
+            tdRt.sizeDelta = new Vector2(0f, 3f);
+
+            // Left: Crisp Circular Back button (circle_btn_dark + icon_back)
+            var backBtn = CreateCircleIconButton(_hudPanel.transform, "circle_btn_dark", "icon_back", 80f, 40f, () => _gm.OpenMainMenu());
             var backRt = backBtn.GetComponent<RectTransform>();
             backRt.anchorMin = new Vector2(0f, 1f);
             backRt.anchorMax = new Vector2(0f, 1f);
             backRt.pivot = new Vector2(0f, 1f);
-            backRt.anchoredPosition = new Vector2(22f, -14f);
-            backRt.sizeDelta = new Vector2(88f, 88f);
+            backRt.anchoredPosition = new Vector2(26f, -34f);
 
-            // Center: Bold white Score Number + compact Amber Gold best pill directly below
-            _scoreText = CreateText(_hudPanel.transform, "0", 60, FontStyle.Bold, Color.white);
+            // Center: Bold 48-56pt Score Number + glossy 3D Amber Best Score pill with Golden Star Medal
+            _scoreText = CreateText(_hudPanel.transform, "0", 56, FontStyle.Bold, Color.white);
             _scoreText.alignment = TextAnchor.MiddleCenter;
             _scoreText.resizeTextForBestFit = true;
-            _scoreText.resizeTextMinSize = 40;
-            _scoreText.resizeTextMaxSize = 60;
-            AnchorTopCentered(_scoreText.rectTransform, 420f, 8f, 70f);
+            _scoreText.resizeTextMinSize = 38;
+            _scoreText.resizeTextMaxSize = 56;
+            AnchorTopCentered(_scoreText.rectTransform, 420f, 10f, 66f);
 
-            var bestPill = CreateCapsuleCard(_hudPanel.transform, HoneyGold, 48f);
-            CenterWidthTop(bestPill.transform, 230f, 80f, 48f);
-            _hudBestText = CreateText(bestPill.transform, "★ " + _gm.BestScore, 30, FontStyle.Bold, DarkInk);
+            var bestPill = CreateDesignPillSurface(_hudPanel.transform, "pill_amber", 48f);
+            CenterWidthTop(bestPill.transform, 196f, 82f, 48f);
+            var bestStarObj = new GameObject("StarMedal");
+            bestStarObj.transform.SetParent(bestPill.transform, false);
+            var bestStarImg = bestStarObj.AddComponent<Image>();
+            bestStarImg.sprite = ProceduralSprites.GetUiSprite("icon_star_badge");
+            bestStarImg.preserveAspect = true;
+            bestStarImg.raycastTarget = false;
+            var bsRt = bestStarObj.GetComponent<RectTransform>();
+            bsRt.anchorMin = new Vector2(0f, 0.5f);
+            bsRt.anchorMax = new Vector2(0f, 0.5f);
+            bsRt.pivot = new Vector2(0f, 0.5f);
+            bsRt.anchoredPosition = new Vector2(10f, 2f);
+            bsRt.sizeDelta = new Vector2(32f, 32f);
+
+            _hudBestText = CreateText(bestPill.transform, _gm.BestScore.ToString(), 26, FontStyle.Bold, Color.white);
             _hudBestText.alignment = TextAnchor.MiddleCenter;
             _hudBestText.resizeTextForBestFit = true;
-            _hudBestText.resizeTextMinSize = 22;
-            _hudBestText.resizeTextMaxSize = 30;
-            Stretch(_hudBestText.rectTransform, 0.08f, 0f, 0.92f, 1f);
+            _hudBestText.resizeTextMinSize = 20;
+            _hudBestText.resizeTextMaxSize = 26;
+            var hbShadow = _hudBestText.gameObject.AddComponent<Shadow>();
+            hbShadow.effectColor = new Color(0.45f, 0.20f, 0.02f, 0.55f);
+            hbShadow.effectDistance = new Vector2(0f, -2f);
+            var hbRt = _hudBestText.rectTransform;
+            hbRt.anchorMin = new Vector2(0f, 0f);
+            hbRt.anchorMax = new Vector2(1f, 1f);
+            hbRt.offsetMin = new Vector2(42f, 4f);
+            hbRt.offsetMax = new Vector2(-12f, 0f);
 
-            // Right: Capsule Timer pill + Circular Pause button right beneath it
-            var timerPill = CreateCapsuleCard(_hudPanel.transform, CreamCard, 66f);
+            // Right: Dark Navy HUD Timer Capsule (pill_hud_dark + icon_clock + MM:SS)
+            var timerPill = CreateDesignPillSurface(_hudPanel.transform, "pill_hud_dark", 60f);
             var tpRt = timerPill.GetComponent<RectTransform>();
             tpRt.anchorMin = new Vector2(1f, 1f);
             tpRt.anchorMax = new Vector2(1f, 1f);
             tpRt.pivot = new Vector2(1f, 1f);
-            tpRt.anchoredPosition = new Vector2(-22f, -16f);
-            tpRt.sizeDelta = new Vector2(182f, 66f);
-            _timerText = CreateText(timerPill.transform, "00:00", 32, FontStyle.Bold, CocoaText);
-            _timerText.alignment = TextAnchor.MiddleCenter;
-            Stretch(_timerText.rectTransform, 0.06f, 0f, 0.94f, 1f);
+            tpRt.anchoredPosition = new Vector2(-26f, -44f);
+            tpRt.sizeDelta = new Vector2(178f, 60f);
 
-            var pauseBtn = CreateChunkyButton(_hudPanel.transform, "||", CreamCard, CaramelBorder, CocoaText, 84f, () => _gm.SetPaused(true));
+            var clockObj = new GameObject("ClockIcon");
+            clockObj.transform.SetParent(timerPill.transform, false);
+            var clockImg = clockObj.AddComponent<Image>();
+            clockImg.sprite = ProceduralSprites.GetUiSprite("icon_clock");
+            clockImg.preserveAspect = true;
+            clockImg.raycastTarget = false;
+            var clkRt = clockObj.GetComponent<RectTransform>();
+            clkRt.anchorMin = new Vector2(0f, 0.5f);
+            clkRt.anchorMax = new Vector2(0f, 0.5f);
+            clkRt.pivot = new Vector2(0f, 0.5f);
+            clkRt.anchoredPosition = new Vector2(16f, 1f);
+            clkRt.sizeDelta = new Vector2(30f, 30f);
+
+            _timerText = CreateText(timerPill.transform, "00:00", 28, FontStyle.Bold, new Color(0.88f, 0.93f, 1.00f, 1f));
+            _timerText.alignment = TextAnchor.MiddleCenter;
+            var tmrRt = _timerText.rectTransform;
+            tmrRt.anchorMin = new Vector2(0f, 0f);
+            tmrRt.anchorMax = new Vector2(1f, 1f);
+            tmrRt.offsetMin = new Vector2(46f, 2f);
+            tmrRt.offsetMax = new Vector2(-12f, 0f);
+
+            // ================= 2. PLAY ZONE OVERLAYS (Pause Circle, Danger Label, Level Score Bar) =================
+            var pauseBtn = CreateCircleIconButton(_hudPanel.transform, "circle_btn_indigo", "icon_pause", 78f, 36f, () => _gm.SetPaused(true));
             var pbRt = pauseBtn.GetComponent<RectTransform>();
             pbRt.anchorMin = new Vector2(1f, 1f);
             pbRt.anchorMax = new Vector2(1f, 1f);
             pbRt.pivot = new Vector2(1f, 1f);
-            pbRt.anchoredPosition = new Vector2(-22f, -96f);
-            pbRt.sizeDelta = new Vector2(84f, 84f);
+            pbRt.anchoredPosition = new Vector2(-26f, -168f);
 
-            // Level objective pill (shown only in Level mode)
-            var objCard = CreateCapsuleCard(_hudPanel.transform, CreamCard, 56f);
-            CenterWidthTop(objCard.transform, 640f, 140f, 56f);
-            var objRow = CreateHBox(objCard.transform, "ObjRow", 8f, 56f);
-            Stretch(objRow, 0f, 0f, 1f, 1f);
-            objRow.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(20, 20, 0, 0);
-            _objectiveText = CreateText(objRow, Localization.EndlessMode, 28, FontStyle.Bold, CocoaText);
-            _objectiveText.alignment = TextAnchor.MiddleLeft;
+            // Subtle Danger Line label on the left ("ЛИНИЯ ПЕРЕПОЛНЕНИЯ" / "DANGER LINE", exact phone mockup!)
+            var dangerLbl = CreateText(
+                _hudPanel.transform,
+                Localization.IsRussian ? "ЛИНИЯ ПЕРЕПОЛНЕНИЯ\n(DANGER LINE)" : "DANGER LINE",
+                20,
+                FontStyle.Bold,
+                new Color(0.957f, 0.29f, 0.41f, 0.62f)
+            );
+            dangerLbl.fontSize = 20;
+            dangerLbl.alignment = TextAnchor.UpperLeft;
+            var dlRt = dangerLbl.rectTransform;
+            dlRt.anchorMin = new Vector2(0f, 1f);
+            dlRt.anchorMax = new Vector2(0f, 1f);
+            dlRt.pivot = new Vector2(0f, 1f);
+            dlRt.anchoredPosition = new Vector2(28f, -342f);
+            dlRt.sizeDelta = new Vector2(360f, 64f);
+
+            // Level Score Progress Bar (exact component from КНОПКИ И СТЕЙТЫ, shown in Level Mode)
+            var levelBarWrap = new GameObject("LevelScoreBar");
+            levelBarWrap.transform.SetParent(_hudPanel.transform, false);
+            levelBarWrap.AddComponent<RectTransform>();
+            CenterWidthTop(levelBarWrap.transform, 640f, 164f, 64f);
+
+            var trackObj = CreateDesignPillSurface(levelBarWrap.transform, "pill_hud_dark", 42f);
+            var trkRt = trackObj.GetComponent<RectTransform>();
+            trkRt.anchorMin = new Vector2(0f, 0.5f);
+            trkRt.anchorMax = new Vector2(1f, 0.5f);
+            trkRt.pivot = new Vector2(0.5f, 0.5f);
+            trkRt.offsetMin = new Vector2(28f, -21f);
+            trkRt.offsetMax = new Vector2(-130f, 21f);
+
+            var fillObj = CreateDesignPillSurface(trackObj.transform, "pill_amber", 34f);
+            _levelProgressFill = fillObj.GetComponent<RectTransform>();
+            _levelProgressFill.anchorMin = new Vector2(0f, 0f);
+            _levelProgressFill.anchorMax = new Vector2(0.35f, 1f);
+            _levelProgressFill.offsetMin = new Vector2(4f, 4f);
+            _levelProgressFill.offsetMax = new Vector2(-4f, -4f);
+
+            var lvlStarObj = new GameObject("LevelStarBadge");
+            lvlStarObj.transform.SetParent(levelBarWrap.transform, false);
+            var lvlStarImg = lvlStarObj.AddComponent<Image>();
+            lvlStarImg.sprite = ProceduralSprites.GetUiSprite("icon_star_badge");
+            lvlStarImg.preserveAspect = true;
+            lvlStarImg.raycastTarget = false;
+            var lsRt = lvlStarObj.GetComponent<RectTransform>();
+            lsRt.anchorMin = new Vector2(0f, 0.5f);
+            lsRt.anchorMax = new Vector2(0f, 0.5f);
+            lsRt.pivot = new Vector2(0f, 0.5f);
+            lsRt.anchoredPosition = new Vector2(4f, 0f);
+            lsRt.sizeDelta = new Vector2(62f, 62f);
+
+            var objRow = new GameObject("ObjRow");
+            objRow.transform.SetParent(levelBarWrap.transform, false);
+            var orRt = objRow.AddComponent<RectTransform>();
+            Stretch(orRt, 0f, 0f, 1f, 1f);
+            _objectiveText = CreateText(objRow.transform, Localization.EndlessMode, 22, FontStyle.Bold, Color.white);
+            _objectiveText.fontSize = 22;
+            _objectiveText.alignment = TextAnchor.MiddleCenter;
             _objectiveText.resizeTextForBestFit = true;
-            _objectiveText.resizeTextMinSize = 20;
-            _objectiveText.resizeTextMaxSize = 28;
-            AddFlexibleWidth(_objectiveText.gameObject, 1f);
-            AddLayoutHeight(_objectiveText.gameObject, 46f);
-            _dropsText = CreateText(objRow, "", 26, FontStyle.Bold, CocoaMuted);
-            _dropsText.alignment = TextAnchor.MiddleRight;
-            _dropsText.resizeTextForBestFit = true;
-            _dropsText.resizeTextMinSize = 20;
-            _dropsText.resizeTextMaxSize = 26;
-            AddLayoutWidth(_dropsText.gameObject, 220f);
-            AddLayoutHeight(_dropsText.gameObject, 46f);
+            _objectiveText.resizeTextMinSize = 18;
+            _objectiveText.resizeTextMaxSize = 24;
+            var otRt = _objectiveText.rectTransform;
+            otRt.anchorMin = new Vector2(0f, 0f);
+            otRt.anchorMax = new Vector2(1f, 1f);
+            otRt.offsetMin = new Vector2(68f, 0f);
+            otRt.offsetMax = new Vector2(-132f, 0f);
 
             // Floating combo & toast banners
             _comboText = CreateText(_hudPanel.transform, "", 46, FontStyle.Bold, LavenderAccent);
-            AnchorTopCentered(_comboText.rectTransform, 940f, 204f, 54f);
+            AnchorTopCentered(_comboText.rectTransform, 940f, 236f, 54f);
 
-            _toastText = CreateText(_hudPanel.transform, "", 36, FontStyle.Bold, MintAccent);
-            AnchorTopCentered(_toastText.rectTransform, 940f, 260f, 48f);
+            _toastText = CreateText(_hudPanel.transform, "", 34, FontStyle.Bold, MintAccent);
+            AnchorTopCentered(_toastText.rectTransform, 940f, 292f, 46f);
 
             // Level hint card
-            var hintObj = CreateCapsuleCard(_hudPanel.transform, HoneyGold, 72f);
-            CenterWidthTop(hintObj.transform, 880f, 314f, 72f);
-            _hintText = CreateText(hintObj.transform, "", 30, FontStyle.Bold, DarkInk);
+            var hintObj = CreateDesignPillSurface(_hudPanel.transform, "pill_amber", 68f);
+            CenterWidthTop(hintObj.transform, 880f, 344f, 68f);
+            _hintText = CreateText(hintObj.transform, "", 28, FontStyle.Bold, Color.white);
             _hintText.resizeTextForBestFit = true;
-            _hintText.resizeTextMinSize = 22;
-            _hintText.resizeTextMaxSize = 30;
-            Stretch(_hintText.rectTransform, 0.04f, 0f, 0.96f, 1f);
+            _hintText.resizeTextMinSize = 20;
+            _hintText.resizeTextMaxSize = 28;
+            Stretch(_hintText.rectTransform, 0.05f, 0.08f, 0.95f, 1f);
             _hintCard = hintObj;
             _hintCard.SetActive(false);
 
-            // ================= BOTTOM BOOSTER & NEXT BALL DOCK =================
-            var bottomDock = CreateHBox(_hudPanel.transform, "BottomBoosterRow", 16f, 96f);
-            CenterWidthBottom(bottomDock.gameObject, 1020f, 126f, 96f);
+            // ================= 3. BOTTOM BOOSTER PANEL (CORE SCREEN LAYOUT + КНОПКИ И СТЕЙТЫ) =================
+            var bottomPanel = new GameObject("BottomBoosterPanel");
+            bottomPanel.transform.SetParent(_hudPanel.transform, false);
+            var bpImg = bottomPanel.AddComponent<Image>();
+            bpImg.color = new Color(0.106f, 0.149f, 0.231f, 0.96f); // #1B263B
+            bpImg.raycastTarget = false;
+            var bpRt = bottomPanel.GetComponent<RectTransform>();
+            bpRt.anchorMin = new Vector2(0f, 0f);
+            bpRt.anchorMax = new Vector2(1f, 0f);
+            bpRt.pivot = new Vector2(0.5f, 0f);
+            bpRt.anchoredPosition = Vector2.zero;
+            bpRt.sizeDelta = new Vector2(0f, 244f);
 
-            // Sunset Coral (#F43F5E) capsule: УБРАТЬ / REMOVE
-            var removeBtn = CreateChunkyButton(bottomDock, "", SunsetCoral, CaramelBorder, Color.white, 92f, () => _mergeGame?.ToggleRemoveMode());
+            var bpBorder = new GameObject("BottomPanelBorder");
+            bpBorder.transform.SetParent(bottomPanel.transform, false);
+            var bpbImg = bpBorder.AddComponent<Image>();
+            bpbImg.color = new Color(0.22f, 0.31f, 0.46f, 0.95f);
+            bpbImg.raycastTarget = false;
+            var bpbRt = bpBorder.GetComponent<RectTransform>();
+            bpbRt.anchorMin = new Vector2(0f, 1f);
+            bpbRt.anchorMax = new Vector2(1f, 1f);
+            bpbRt.pivot = new Vector2(0.5f, 1f);
+            bpbRt.anchoredPosition = Vector2.zero;
+            bpbRt.sizeDelta = new Vector2(0f, 3f);
+
+            // Upper row inside Booster Panel: [🗑 УБРАТЬ x1] [🔀 ВЗБУЧКА x2] [Next Ball + ДАЛЕЕ]
+            var bottomDock = CreateHBox(_hudPanel.transform, "BottomBoosterRow", 18f, 110f);
+            CenterWidthBottom(bottomDock.gameObject, 1020f, 118f, 110f);
+
+            var removeBtn = CreateIconPillButton(
+                bottomDock,
+                "pill_coral",
+                "pill_coral_pressed",
+                "icon_trash",
+                "УБРАТЬ x1",
+                88f,
+                () => _mergeGame?.ToggleRemoveMode(),
+                out _removeBtnImage,
+                out _removeBtnIcon,
+                out _removeBtnText
+            );
             AddFlexibleWidth(removeBtn.gameObject, 1f);
-            _removeBtnImage = removeBtn.GetComponent<Image>();
-            _removeBtnText = removeBtn.GetComponentInChildren<Text>();
 
-            // Indoor Plant Cyan (#06B6D4) capsule: ВЗБУЧКА / SHAKE
-            var shakeBtn = CreateChunkyButton(bottomDock, "", MintAccent, CaramelBorder, Color.white, 92f, () => _mergeGame?.UseShake());
+            var shakeBtn = CreateIconPillButton(
+                bottomDock,
+                "pill_cyan",
+                "pill_cyan_pressed",
+                "icon_shuffle",
+                "ВЗБУЧКА x2",
+                88f,
+                () => _mergeGame?.UseShake(),
+                out _shakeBtnImage,
+                out _shakeBtnIcon,
+                out _shakeBtnText
+            );
             AddFlexibleWidth(shakeBtn.gameObject, 1f);
-            _shakeBtnText = shakeBtn.GetComponentInChildren<Text>();
 
-            // Right: Circular frosted Navy "Next Ball" preview
-            var nextPill = CreateCapsuleCard(bottomDock, CreamCard, 96f);
-            AddLayoutWidth(nextPill, 96f);
+            // Right circular Next Ball slot with "ДАЛЕЕ / NEXT" caption below (exact phone mockup!)
+            var nextSlotWrap = new GameObject("NextBallSlot");
+            nextSlotWrap.transform.SetParent(bottomDock, false);
+            nextSlotWrap.AddComponent<RectTransform>();
+            AddLayoutWidth(nextSlotWrap, 118f);
+            AddLayoutHeight(nextSlotWrap, 110f);
+
+            var nextCircleObj = new GameObject("NextBallRing");
+            nextCircleObj.transform.SetParent(nextSlotWrap.transform, false);
+            var ncImg = nextCircleObj.AddComponent<Image>();
+            ncImg.sprite = ProceduralSprites.GetUiSprite("circle_btn_dark");
+            ncImg.preserveAspect = true;
+            ncImg.raycastTarget = false;
+            var ncRt = nextCircleObj.GetComponent<RectTransform>();
+            ncRt.anchorMin = new Vector2(0.5f, 1f);
+            ncRt.anchorMax = new Vector2(0.5f, 1f);
+            ncRt.pivot = new Vector2(0.5f, 1f);
+            ncRt.anchoredPosition = new Vector2(0f, -2f);
+            ncRt.sizeDelta = new Vector2(82f, 82f);
+
             var nextImgObj = new GameObject("NextCatImg");
-            nextImgObj.transform.SetParent(nextPill.transform, false);
+            nextImgObj.transform.SetParent(nextCircleObj.transform, false);
             _nextCatPreviewImg = nextImgObj.AddComponent<Image>();
             _nextCatPreviewImg.preserveAspect = true;
             _nextCatPreviewImg.raycastTarget = false;
-            Stretch(_nextCatPreviewImg.rectTransform, 0.08f, 0.08f, 0.92f, 0.92f);
+            Stretch(_nextCatPreviewImg.rectTransform, 0.13f, 0.13f, 0.87f, 0.87f);
 
-            // Bottom-most single-row 11-tier Evolution Dock (untouched meme cats!)
+            var nextCap = CreateText(nextSlotWrap.transform, Localization.IsRussian ? "ДАЛЕЕ" : "NEXT", 18, FontStyle.Bold, CocoaMuted);
+            nextCap.fontSize = 18;
+            var ncapRt = nextCap.rectTransform;
+            ncapRt.anchorMin = new Vector2(0f, 0f);
+            ncapRt.anchorMax = new Vector2(1f, 0f);
+            ncapRt.pivot = new Vector2(0.5f, 0f);
+            ncapRt.anchoredPosition = new Vector2(0f, 0f);
+            ncapRt.sizeDelta = new Vector2(0f, 24f);
+
+            // Lower row inside Booster Panel: Recessed 11-tier Evolution Bar
             BuildEvolutionCards();
 
             // Compact Onboarding Banner
-            var onbCard = CreateCapsuleCard(_hudPanel.transform, HoneyGold, 72f);
-            CenterWidthBottom(onbCard, 880f, 234f, 72f);
-            var onbTxt = CreateText(onbCard.transform, Localization.OnboardingHint, 30, FontStyle.Bold, DarkInk);
-            Stretch(onbTxt.rectTransform, 0.04f, 0f, 0.96f, 1f);
+            var onbCard = CreateDesignPillSurface(_hudPanel.transform, "pill_amber", 70f);
+            CenterWidthBottom(onbCard, 860f, 256f, 70f);
+            var onbTxt = CreateText(onbCard.transform, Localization.OnboardingHint, 28, FontStyle.Bold, Color.white);
+            Stretch(onbTxt.rectTransform, 0.05f, 0.08f, 0.95f, 1f);
             _onboardingBanner = onbCard;
             _onboardingBanner.SetActive(false);
         }
 
         private void BuildEvolutionCards()
         {
-            var evoPill = CreateCapsuleCard(_hudPanel.transform, CreamCard, 102f);
-            CenterWidthBottom(evoPill, 1020f, 12f, 102f);
-            var row = CreateHBox(evoPill.transform, "EvolutionDock", 6f, 84f);
+            var evoPill = CreateDesignPillSurface(_hudPanel.transform, "pill_hud_dark", 94f);
+            CenterWidthBottom(evoPill, 1020f, 12f, 94f);
+            var row = CreateHBox(evoPill.transform, "EvolutionDock", 6f, 78f);
             Stretch(row, 0f, 0f, 1f, 1f);
-            row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(14, 14, 9, 9);
+            row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(14, 14, 8, 8);
 
             _evolutionHighlightRings = new Image[CatCatalog.MergeTierCats.Length];
             for (int i = 0; i < CatCatalog.MergeTierCats.Length; i++)
-                CreateEvoSlot(row, i, 82f);
+                CreateEvoSlot(row, i, 78f);
         }
 
         private void CreateEvoSlot(Transform row, int tierIndex, float size)
         {
             var catSkin = CatCatalog.MergeTierCats[tierIndex];
-            Color rarityCol = CatCatalog.GetRarityColor(catSkin.Rarity);
 
             var slot = new GameObject($"Evo_{tierIndex}");
             slot.transform.SetParent(row, false);
             AddFlexibleWidth(slot, 1f);
             AddLayoutHeight(slot, size);
             var ring = slot.AddComponent<Image>();
-            ring.sprite = ProceduralSprites.GlassSurface;
-            ring.type = Image.Type.Sliced;
-            ring.color = new Color(rarityCol.r, rarityCol.g, rarityCol.b, 0.22f);
+            ring.sprite = ProceduralSprites.GetUiSprite("circle_btn_dark");
+            ring.preserveAspect = true;
+            ring.color = Color.white;
             ring.raycastTarget = true;
             _evolutionHighlightRings[tierIndex] = ring;
 
@@ -538,7 +754,7 @@ namespace SatisfyRings.UI
             img.sprite = ProceduralSprites.GetCatSprite(catSkin);
             img.preserveAspect = true;
             img.raycastTarget = false;
-            Stretch(img.rectTransform, 0.04f, 0.04f, 0.96f, 0.96f);
+            Stretch(img.rectTransform, 0.12f, 0.12f, 0.88f, 0.88f);
 
             int capturedTier = tierIndex;
             slot.AddComponent<UIButtonSpring>();
@@ -1109,7 +1325,7 @@ namespace SatisfyRings.UI
             if (_menuBestText != null)
                 _menuBestText.text = Localization.BestLine(_gm.BestScore);
             if (_hudBestText != null)
-                _hudBestText.text = $"★ {_gm.BestScore}";
+                _hudBestText.text = _gm.BestScore.ToString();
         }
 
         private void HandleStateChanged(GameState state)
@@ -1177,7 +1393,7 @@ namespace SatisfyRings.UI
             if (_scoreText != null)
                 _scoreText.text = score.ToString();
             if (_hudBestText != null)
-                _hudBestText.text = $"★ {_gm.BestScore}";
+                _hudBestText.text = _gm.BestScore.ToString();
             if (_menuBestText != null)
                 _menuBestText.text = Localization.BestLine(_gm.BestScore);
             if (_comboText != null)
@@ -1194,9 +1410,8 @@ namespace SatisfyRings.UI
             {
                 if (_evolutionHighlightRings[i] == null) continue;
                 Color rc = CatCatalog.GetRarityColor(CatCatalog.MergeTierCats[i].Rarity);
-                _evolutionHighlightRings[i].color = (i == targetTier)
-                    ? new Color(1.00f, 0.78f, 0.22f, 0.95f)
-                    : new Color(rc.r, rc.g, rc.b, 0.22f);
+                _evolutionHighlightRings[i].sprite = ProceduralSprites.GetUiSprite(i == targetTier ? "circle_btn_indigo" : "circle_btn_dark");
+                _evolutionHighlightRings[i].color = Color.white;
             }
         }
 
@@ -1295,25 +1510,129 @@ namespace SatisfyRings.UI
             le.flexibleWidth = 1f;
         }
 
-        private static GameObject CreateCapsuleCard(Transform parent, Color color, float height)
+        private static GameObject CreateDesignPillSurface(Transform parent, string pillName, float height)
         {
-            var obj = new GameObject("CapsuleCard");
+            var obj = new GameObject($"Pill_{pillName}");
             obj.transform.SetParent(parent, false);
             var img = obj.AddComponent<Image>();
-            img.sprite = ProceduralSprites.CapsulePill;
+            img.sprite = ProceduralSprites.GetUiPill(pillName);
             img.type = Image.Type.Sliced;
-            img.color = color;
-
-            var outline = obj.AddComponent<Outline>();
-            outline.effectColor = new Color(1f, 1f, 1f, 0.16f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-
-            var shadow = obj.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.30f);
-            shadow.effectDistance = new Vector2(0f, -4f);
-
+            img.pixelsPerUnitMultiplier = 160f / Mathf.Max(20f, height);
+            img.color = Color.white;
             AddLayoutHeight(obj, height);
             return obj;
+        }
+
+        private static Button CreateCircleIconButton(Transform parent, string circleSpriteName, string iconSpriteName, float diameter, float iconSize, UnityEngine.Events.UnityAction onClick)
+        {
+            var obj = new GameObject($"CircleBtn_{iconSpriteName}");
+            obj.transform.SetParent(parent, false);
+            var img = obj.AddComponent<Image>();
+            img.sprite = ProceduralSprites.GetUiSprite(circleSpriteName);
+            img.preserveAspect = true;
+            img.color = Color.white;
+
+            var rt = obj.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(diameter, diameter);
+            AddLayoutWidth(obj, diameter);
+            AddLayoutHeight(obj, diameter);
+
+            var icObj = new GameObject("Icon");
+            icObj.transform.SetParent(obj.transform, false);
+            var icImg = icObj.AddComponent<Image>();
+            icImg.sprite = ProceduralSprites.GetUiSprite(iconSpriteName);
+            icImg.preserveAspect = true;
+            icImg.raycastTarget = false;
+            var icRt = icObj.GetComponent<RectTransform>();
+            icRt.anchorMin = new Vector2(0.5f, 0.5f);
+            icRt.anchorMax = new Vector2(0.5f, 0.5f);
+            icRt.sizeDelta = new Vector2(iconSize, iconSize);
+
+            obj.AddComponent<UIButtonSpring>();
+            var btn = obj.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(onClick);
+            return btn;
+        }
+
+        private static Button CreateIconPillButton(
+            Transform parent,
+            string defaultPill,
+            string pressedPill,
+            string iconSpriteName,
+            string label,
+            float height,
+            UnityEngine.Events.UnityAction onClick,
+            out Image bgImage,
+            out Image iconImage,
+            out Text labelText)
+        {
+            var obj = new GameObject($"IconPill_{label}");
+            obj.transform.SetParent(parent, false);
+            bgImage = obj.AddComponent<Image>();
+            var defSpr = ProceduralSprites.GetUiPill(defaultPill);
+            var prsSpr = ProceduralSprites.GetUiPill(pressedPill);
+            bgImage.sprite = defSpr;
+            bgImage.type = Image.Type.Sliced;
+            bgImage.pixelsPerUnitMultiplier = 160f / Mathf.Max(24f, height);
+            bgImage.color = Color.white;
+
+            obj.AddComponent<UIButtonSpring>();
+            var btn = obj.AddComponent<Button>();
+            btn.targetGraphic = bgImage;
+            btn.transition = Selectable.Transition.SpriteSwap;
+            btn.spriteState = new SpriteState
+            {
+                pressedSprite = prsSpr,
+                highlightedSprite = defSpr,
+                selectedSprite = defSpr,
+                disabledSprite = ProceduralSprites.GetUiPill("pill_locked")
+            };
+            btn.onClick.AddListener(onClick);
+            AddLayoutHeight(obj, height);
+
+            var row = CreateHBox(obj.transform, "ContentRow", 12f, height);
+            Stretch(row, 0.08f, 0.10f, 0.92f, 1.00f);
+
+            var icObj = new GameObject("Icon");
+            icObj.transform.SetParent(row, false);
+            iconImage = icObj.AddComponent<Image>();
+            iconImage.sprite = ProceduralSprites.GetUiSprite(iconSpriteName);
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            AddLayoutWidth(icObj, 38f);
+            AddLayoutHeight(icObj, 38f);
+
+            labelText = CreateText(row, label, 30, FontStyle.Bold, Color.white);
+            labelText.fontSize = 30;
+            labelText.alignment = TextAnchor.MiddleLeft;
+            labelText.resizeTextForBestFit = true;
+            labelText.resizeTextMinSize = 22;
+            labelText.resizeTextMaxSize = 32;
+            AddFlexibleWidth(labelText.gameObject, 1f);
+            AddLayoutHeight(labelText.gameObject, height * 0.85f);
+            var txtShadow = labelText.gameObject.AddComponent<Shadow>();
+            txtShadow.effectColor = new Color(0f, 0f, 0f, 0.30f);
+            txtShadow.effectDistance = new Vector2(0f, -2f);
+
+            return btn;
+        }
+
+        private static (string def, string prs) ResolvePillTheme(Color c)
+        {
+            if (c.r > 0.75f && c.g > 0.45f && c.b < 0.35f) return ("pill_amber", "pill_amber_pressed");
+            if (c.r > 0.75f && c.g < 0.40f) return ("pill_coral", "pill_coral_pressed");
+            if (c.b > 0.70f && c.g > 0.55f && c.r < 0.30f) return ("pill_cyan", "pill_cyan_pressed");
+            if (c.r > 0.40f && c.b > 0.75f) return ("pill_lavender", "pill_lavender_pressed");
+            if (c.b > 0.70f && c.r < 0.35f) return ("pill_ocean", "pill_ocean_pressed");
+            return ("pill_hud_dark", "pill_locked");
+        }
+
+        private static GameObject CreateCapsuleCard(Transform parent, Color color, float height)
+        {
+            var (pillName, _) = ResolvePillTheme(color);
+            return CreateDesignPillSurface(parent, pillName, height);
         }
 
         private static GameObject CreatePillCard(Transform parent, Color color, float height)
@@ -1321,30 +1640,24 @@ namespace SatisfyRings.UI
             var obj = new GameObject("PillCard");
             obj.transform.SetParent(parent, false);
             var img = obj.AddComponent<Image>();
-            img.sprite = ProceduralSprites.GlassSurface;
+            img.sprite = ProceduralSprites.GetUiCard("card_navy");
             img.type = Image.Type.Sliced;
-            img.color = color;
-
-            var outline = obj.AddComponent<Outline>();
-            outline.effectColor = new Color(1f, 1f, 1f, 0.14f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-
-            var shadow = obj.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.30f);
-            shadow.effectDistance = new Vector2(0f, -4f);
-
+            img.color = Color.white;
             AddLayoutHeight(obj, height);
             return obj;
         }
 
         /// <summary>
-        /// Icon-only menu button with three clean thin bars.
+        /// Circular icon-only menu button using circle_btn_dark.
         /// </summary>
         private static Button CreateMenuIconButton(Transform parent, float width, float height, UnityEngine.Events.UnityAction onClick)
         {
-            var btn = CreateChunkyButton(parent, "", CreamCard, CaramelBorder, CocoaText, height, onClick);
-            float barHeight = Mathf.Max(5f, height * 0.06f);
-            float spacing = height * 0.16f;
+            var btn = CreateCircleIconButton(parent, "circle_btn_dark", "icon_pause", height, 0f, onClick);
+            var fakeIcon = btn.transform.Find("Icon");
+            if (fakeIcon != null) fakeIcon.gameObject.SetActive(false);
+
+            float barHeight = Mathf.Max(5f, height * 0.055f);
+            float spacing = height * 0.145f;
             for (int i = -1; i <= 1; i++)
             {
                 var barObj = new GameObject("MenuBar");
@@ -1358,7 +1671,7 @@ namespace SatisfyRings.UI
                 rt.anchorMin = new Vector2(0.5f, 0.5f);
                 rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(width * 0.42f, barHeight);
+                rt.sizeDelta = new Vector2(width * 0.40f, barHeight);
                 rt.anchoredPosition = new Vector2(0f, i * spacing);
             }
             return btn;
@@ -1369,32 +1682,37 @@ namespace SatisfyRings.UI
             var obj = new GameObject($"Btn_{label}");
             obj.transform.SetParent(parent, false);
             var img = obj.AddComponent<Image>();
-            img.sprite = ProceduralSprites.CapsulePill;
+            var (defName, prsName) = ResolvePillTheme(bgColor);
+            var defSpr = ProceduralSprites.GetUiPill(defName);
+            var prsSpr = ProceduralSprites.GetUiPill(prsName);
+            img.sprite = defSpr;
             img.type = Image.Type.Sliced;
-            img.color = bgColor;
-
-            // Crisp Apple Glass hairline border + soft ambient drop shadow
-            var rim = obj.AddComponent<Outline>();
-            rim.effectColor = new Color(1f, 1f, 1f, 0.22f);
-            rim.effectDistance = new Vector2(1.5f, -1.5f);
-
-            var shadow = obj.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.32f);
-            shadow.effectDistance = new Vector2(0f, -4f);
+            img.pixelsPerUnitMultiplier = 160f / Mathf.Max(24f, height);
+            img.color = Color.white;
 
             obj.AddComponent<UIButtonSpring>();
             var btn = obj.AddComponent<Button>();
             btn.targetGraphic = img;
-            btn.transition = Selectable.Transition.None;
+            btn.transition = Selectable.Transition.SpriteSwap;
+            btn.spriteState = new SpriteState
+            {
+                pressedSprite = prsSpr,
+                highlightedSprite = defSpr,
+                selectedSprite = defSpr,
+                disabledSprite = ProceduralSprites.GetUiPill("pill_locked")
+            };
             btn.onClick.AddListener(onClick);
             AddLayoutHeight(obj, height);
 
-            var txt = CreateText(obj.transform, label, 44, FontStyle.Bold, textColor);
-            Stretch(txt.rectTransform, 0.06f, 0f, 0.94f, 1f);
+            var txt = CreateText(obj.transform, label, 40, FontStyle.Bold, Color.white);
+            Stretch(txt.rectTransform, 0.08f, 0.08f, 0.92f, 1.00f);
             txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = 26;
-            txt.resizeTextMaxSize = 52;
+            txt.resizeTextMinSize = 24;
+            txt.resizeTextMaxSize = 46;
             txt.verticalOverflow = VerticalWrapMode.Truncate;
+            var txtShadow = txt.gameObject.AddComponent<Shadow>();
+            txtShadow.effectColor = new Color(0f, 0f, 0f, 0.32f);
+            txtShadow.effectDistance = new Vector2(0f, -2f);
             return btn;
         }
 
@@ -1438,7 +1756,7 @@ namespace SatisfyRings.UI
             txt.text = content;
             txt.font = ProceduralSprites.DefaultFont;
             // Comfortable mobile reading floor on the 1080-wide reference canvas
-            txt.fontSize = Mathf.Max(32, fontSize);
+            txt.fontSize = Mathf.Max(16, fontSize);
             txt.fontStyle = style;
             txt.color = color;
             txt.alignment = TextAnchor.MiddleCenter;
