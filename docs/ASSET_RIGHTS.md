@@ -1,0 +1,43 @@
+# Asset rights to check before release
+
+The repository contains no licence or source note for the files below. "Identified as" comes from the comments in `ProceduralAudio.cs`, metadata inside the files, or the visible picture. It is not a legal opinion, and no owner has been confirmed.
+
+For each file, record the source and licence, or replace the file.
+
+## Audio (`Assets/Resources/Audio/Memes/`)
+
+| File | Used for | Identified as | Evidence in the file |
+|---|---|---|---|
+| `bgm_maxwell.ogg` | Background music | Maxwell the Cat theme | None |
+| `tier_0.wav` | Tier 1, Vaska | Beluga ping | None |
+| `tier_1.wav` | Tier 2, Ginger | "Wi-Wi-Wi" | None |
+| `tier_2.wav` | Tier 3, Calico | "HUH?!" | None |
+| `tier_3.wav` | Tier 4, Siamese | "OIIA OIIA" | None |
+| `tier_4.wav` | Tier 5, Sphynx | McDonald's beep | None |
+| `tier_5.wav` | Tier 6, Scottish Fold | "Happy Happy Happy" | **Tagged artist "Super Simple Songs", title "My Happy Song", 2020** |
+| `tier_6.wav` | Tier 7, Maine Coon | Cat scream | None |
+| `tier_7.wav` | Tier 8, Persian | Vine Boom | **Tagged artist "VINE", title "BOOM", "converted by convert2mp3.net"** |
+| `tier_8.wav` | Tier 9, Lion | Sad Meow song | Has a copyright tag that holds only an ID (`38ba5d44…`) |
+| `tier_9.wav` | Tier 10, Smudge | "Monday Left Me Broken" | None |
+| `tier_10.wav` | Tier 11, Gigachad | GigaChad theme | None |
+| `sfx_pop.wav` | Dropping a cat | Pop Cat | None |
+| `sfx_bonk.wav` | Remove skill | Doge "BONK" | None |
+| `sfx_boing.wav` | Shake skill | Cartoon boing | None |
+| `sfx_explosion.wav` | Game-over blast | Bass-boosted Vine Boom | **Same "VINE" / convert2mp3.net tags as `tier_7.wav`** |
+| `sfx_fail.wav` | Game over | Sad Meow song | Same copyright ID as `tier_8.wav` |
+| `sfx_victory.wav` | Level complete, Supernova | "Happy Happy Happy" | **Same "Super Simple Songs" tags as `tier_5.wav`** |
+
+If a file is missing, the game falls back to generated sound for the music, pop, fail, explosion and victory. Bonk and boing fall back to the pop. **Do not simply delete the tier sounds.** A missing one makes `ProceduralAudio.PlayCatMeme` try the next tiers, and if `tier_10.wav` is missing too, it calls itself without end and crashes the game. Replace those files, or fix that fallback first.
+
+## Pictures, names and slogans
+
+- `Assets/Resources/Art/MemeCats/tier_0.png` to `tier_10.png`: photos of known meme cats, with no source or licence note.
+- `tier_4.png` shows the McDonald's logo on a cap.
+- The "MeowDonald's" companion uses a name, a takeaway bag and the line "I'm lovin' it!" that closely follow the McDonald's brand (`Localization.cs`, `CatArt.cs`, `KittenPuppet.cs`).
+- "Smudge" and "Gigachad" are the names of known memes.
+- `Assets/Resources/Art/app_icon.png`, `cat_mascot.png`, `bg_cozy.png`, `Assets/Resources/Art/UI/` and `Assets/AppIcons/`: no source note. Confirm that you made them or may use them.
+
+## Documented
+
+- `Assets/Resources/Art/MenuKitten/`: CC0 1.0, see its `LICENSE.txt`.
+- `Rubik.ttf`, `Fredoka.ttf`, `Comfortaa.ttf`: SIL Open Font License 1.1 according to their metadata. The licence must travel with the fonts, but its text is not in the repository yet.
