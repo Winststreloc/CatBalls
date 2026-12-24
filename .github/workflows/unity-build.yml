@@ -46,7 +46,8 @@ jobs:
   build-ios-ipa:
     name: Build Unsigned iOS IPA (for xtool)
     needs: self-test
-    if: github.event_name != 'pull_request'
+    # Only on request, because macOS minutes cost about ten times more than Linux.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
