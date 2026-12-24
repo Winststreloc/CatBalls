@@ -21,6 +21,7 @@ namespace SatisfyRings.Core
         private static Sprite _softGlowSprite;
         private static Sprite _roundedRectSprite;
         private static Sprite _glassSurfaceSprite;
+        private static Sprite _capsulePillSprite;
         private static Sprite _starSprite;
         private static Sprite _cozyBgSprite;
         private static Sprite _emptySprite;
@@ -38,6 +39,7 @@ namespace SatisfyRings.Core
             _softGlowSprite = null;
             _roundedRectSprite = null;
             _glassSurfaceSprite = null;
+            _capsulePillSprite = null;
             _starSprite = null;
             _cozyBgSprite = null;
             _emptySprite = null;
@@ -54,6 +56,7 @@ namespace SatisfyRings.Core
         public static Sprite SoftGlow => _softGlowSprite ??= BuildSoftGlowSprite(128);
         public static Sprite RoundedRect => _roundedRectSprite ??= BuildRoundedRectSprite(128, 44);
         public static Sprite GlassSurface => _glassSurfaceSprite ??= BuildGlassSurfaceSprite(128, 34);
+        public static Sprite CapsulePill => _capsulePillSprite ??= BuildGlassSurfaceSprite(128, 62);
         public static Sprite Star => _starSprite ??= BuildStarSprite(96);
 
         public static Font DefaultFont

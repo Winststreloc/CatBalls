@@ -233,7 +233,7 @@ namespace SatisfyRings.CatMerge
                 floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.11f / 1.28f, 1f);
                 var floorSr = floorBar.AddComponent<SpriteRenderer>();
                 floorSr.sprite = ProceduralSprites.RoundedRect;
-                floorSr.color = new Color(0.56f, 0.90f, 1.00f, 0.96f);
+                floorSr.color = new Color(0.024f, 0.714f, 0.831f, 0.94f); // Indoor Plant Cyan (#06B6D4)
                 floorSr.sortingOrder = 3;
 
                 var floorGlow = new GameObject("FloorTrayGlow");
@@ -242,7 +242,7 @@ namespace SatisfyRings.CatMerge
                 floorGlow.transform.localScale = new Vector3((halfW * 2.08f) / 1.28f, 0.34f / 1.28f, 1f);
                 var glowSr = floorGlow.AddComponent<SpriteRenderer>();
                 glowSr.sprite = ProceduralSprites.RoundedRect;
-                glowSr.color = new Color(0.32f, 0.78f, 1.00f, 0.34f);
+                glowSr.color = new Color(0.024f, 0.714f, 0.831f, 0.28f);
                 glowSr.sortingOrder = 2;
 
                 float wallThick = 0.26f;
@@ -265,14 +265,14 @@ namespace SatisfyRings.CatMerge
                 }
             }
 
-            // Thin horizontal magenta/purple danger line spanning full width
+            // Thin Sunset Coral (#F43F5E) danger line spanning full width
             var lineObj = new GameObject("DangerLine");
             lineObj.transform.SetParent(_jarRoot, false);
             lineObj.transform.localPosition = new Vector3(0f, _dangerLocalY, 0f);
             lineObj.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.036f / 1.28f, 1f);
             _dangerLineRenderer = lineObj.AddComponent<SpriteRenderer>();
             _dangerLineRenderer.sprite = ProceduralSprites.RoundedRect;
-            _dangerLineRenderer.color = new Color(0.84f, 0.34f, 0.88f, 0.62f);
+            _dangerLineRenderer.color = new Color(0.957f, 0.247f, 0.369f, 0.62f);
             _dangerLineRenderer.sortingOrder = 2;
         }
 
