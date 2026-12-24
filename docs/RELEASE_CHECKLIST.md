@@ -15,9 +15,22 @@
 Until one is connected, crashes on players' phones can be seen only through the stores' own reports. Adding a service means updating the privacy policy and both stores' data declarations.
 
 ## Check in Unity
-- [ ] `CatBalls → Run Self-Test`. From reading the code, "Each merge tier has its own kitten design" should fail, because tiers 8 and 10 both use `CatBreed.Persian`.
-- [ ] Android vibration on a real phone. The repository has no `AndroidManifest.xml` and no visible request for the `VIBRATE` permission, and `HapticService` hides the resulting error.
-- [ ] Android target API level. The project uses "highest installed"; Google Play requires API 36 or higher for new apps since 31 August 2026.
-- [ ] Android App Bundle. The `CatBalls → Build Android APK` menu makes only an `.apk`; build an `.aab` for Google Play.
+- [ ] `CatBalls → Run Self-Test` passes.
+- [ ] Android vibration works on a real phone.
 - [ ] What the built app sends over the network. `submitAnalytics` is on in `ProjectSettings.asset`, while Unity Analytics and crash reporting are off. Confirm that nothing is sent, so the privacy policy stays true.
-- [ ] Signing and store screenshots.
+
+## Version
+The version is 0.1.0 with build number 5, set in both `ProjectSettings.asset` and `SatisfyRingsSetup.cs`. Raise the build number for every store upload. If a build with a higher number was ever uploaded, start above it.
+
+## Google Play
+- [ ] Create a Play Console account and the app.
+- [ ] Create an upload keystore, keep a backup, and add four GitHub secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEYALIAS_NAME`, `ANDROID_KEYALIAS_PASS`. Never commit the keystore.
+- [ ] Run **Actions → CatBalls Android App Bundle**. It checks the version, target API level and vibration permission. Without the secrets, the bundle has only a debug signature and Google Play will not accept it.
+- [ ] Fill in the data safety form, content rating and target audience.
+- [ ] Add the listing text, icon, feature graphic and phone screenshots.
+
+## App Store
+- [ ] Join the Apple Developer Program and create the app with bundle ID `com.animalballs`.
+- [ ] Sign and upload the build. GitHub makes only an unsigned `.ipa`, which the App Store does not accept. Signing needs your Apple team ID and an App Store Connect API key.
+- [ ] Fill in the privacy details, age rating, export compliance and support URL.
+- [ ] Add the listing text and iPhone screenshots. The project also targets iPad, so iPad screenshots are needed too, unless you limit it to iPhone.
