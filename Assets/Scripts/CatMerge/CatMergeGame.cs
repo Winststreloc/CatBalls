@@ -14,18 +14,19 @@ namespace SatisfyRings.CatMerge
     /// </summary>
     public class CatMergeGame : MonoBehaviour
     {
-        private const float FloorY = -5.95f;
-        private const float BaseJarHalfWidth = 3.92f;
-        private const float BaseJarHeight = 10.10f;
-        private const float SpawnY = 5.05f;
-        private const float MascotY = 6.20f;
+        private const float FloorY = -6.15f;
+        private const float BaseJarHalfWidth = 4.05f;
+        private const float BaseJarHeight = 11.40f;
+        private const float SpawnY = 5.65f;
+        private const float MascotY = 6.80f;
         private const float OverflowGraceSeconds = 1.7f;
-        private const float GravityScale = 1.35f;
-        private const float HeavyGravityScale = 2.2f;
+        private const float GravityScale = 1.40f;
+        private const float HeavyGravityScale = 2.25f;
         private const float HeavyRadius = 0.25f;
-        private const float BaseDropCooldown = 0.50f;
+        private const float BaseDropCooldown = 0.48f;
         private const float OutOfDropsGrace = 2.6f;
         private const float NeckHalfWidth = 1.15f;
+        private const int AimDotCount = 28;
 
         private Transform _arenaRoot;
         private Transform _jarRoot;
@@ -35,10 +36,12 @@ namespace SatisfyRings.CatMerge
         private SpriteRenderer _previewEarsSr;
         private SpriteRenderer _previewGlowSr;
         private LineRenderer _aimLine;
+        private SpriteRenderer[] _aimDots;
         private SpriteRenderer _dangerLineRenderer;
         private Camera _mainCam;
         private Coroutine _explosionRoutine;
         private bool _slowMoActive;
+        private float _sessionTime;
 
         private readonly List<CatOrb> _orbs = new();
         private readonly Queue<(CatOrb a, CatOrb b)> _pendingMerges = new();
@@ -74,6 +77,7 @@ namespace SatisfyRings.CatMerge
         public int DropsUsed => _dropsUsed;
         public int QueuedTier => _queuedTier;
         public int DropsLeft => _isLevel && _level != null ? Mathf.Max(0, _level.MaxDrops - _dropsUsed) : -1;
+        public float SessionSeconds => _sessionTime;
         public bool RemoveModeActive => _removeMode;
         public bool CanRemoveNow => _removeMode && _active;
 
@@ -132,19 +136,22 @@ namespace SatisfyRings.CatMerge
             _outOfDropsTimer = 0f;
             _removeMode = false;
             _swayTime = 0f;
+            _sessionTime = 0f;
 
             _isLevel = gm.CurrentLevelIndex >= 0;
             _level = _isLevel ? gm.CurrentLevel : null;
             float scale = _level != null ? Mathf.Max(0.7f, _level.JarScale) : 1f;
-            _jarHalfWidth = BaseJarHalfWidth * scale;
+            if (_mainCam == null) _mainCam = Camera.main;
+            float camHalfW = _mainCam != null ? _mainCam.orthographicSize * _mainCam.aspect : BaseJarHalfWidth;
+            _jarHalfWidth = Mathf.Max(2.6f, (camHalfW - 0.04f) * scale);
             _jarHeight = BaseJarHeight * scale;
-            _spawnClampHalf = _jarHalfWidth - 0.3f;
+            _spawnClampHalf = _jarHalfWidth - 0.2f;
 
             _arenaRoot = new GameObject("CatMergeArena").transform;
             _jarRoot = new GameObject("JarRoot").transform;
             _jarRoot.SetParent(_arenaRoot, false);
             _jarRoot.localPosition = new Vector3(0f, FloorY + _jarHeight * 0.5f, 0f);
-            _dangerLocalY = _jarHeight * 0.5f - 0.35f;
+            _dangerLocalY = _jarHeight * 0.5f - 0.10f;
             if (_level != null && _level.Jar == JarKind.Tilted)
                 _jarRoot.localRotation = Quaternion.Euler(0f, 0f, 17f);
 
@@ -169,6 +176,7 @@ namespace SatisfyRings.CatMerge
             _previewSr = null;
             _previewEarsSr = null;
             _previewGlowSr = null;
+            _aimDots = null;
             _pendingMerges.Clear();
             _orbs.Clear();
             if (_arenaRoot != null)
@@ -218,21 +226,32 @@ namespace SatisfyRings.CatMerge
             }
             else
             {
-                // Classic rounded glass jar visual (also used for divided / tilted / swaying)
-                var jarVisual = new GameObject("GlassJarVisual");
-                jarVisual.transform.SetParent(_jarRoot, false);
-                jarVisual.transform.localPosition = new Vector3(0f, -halfH, 0f);
-                var jarSr = jarVisual.AddComponent<SpriteRenderer>();
-                jarSr.sprite = ProceduralSprites.GetGlassJarSprite(halfW * 2f, h, out _, out _);
-                jarSr.sortingOrder = 1;
+                // Open full-width cosmic arena (no jar!) with glowing cyan floor tray bar
+                var floorBar = new GameObject("FloorTrayLine");
+                floorBar.transform.SetParent(_jarRoot, false);
+                floorBar.transform.localPosition = new Vector3(0f, -halfH - 0.04f, 0f);
+                floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.11f / 1.28f, 1f);
+                var floorSr = floorBar.AddComponent<SpriteRenderer>();
+                floorSr.sprite = ProceduralSprites.RoundedRect;
+                floorSr.color = new Color(0.56f, 0.90f, 1.00f, 0.96f);
+                floorSr.sortingOrder = 3;
+
+                var floorGlow = new GameObject("FloorTrayGlow");
+                floorGlow.transform.SetParent(_jarRoot, false);
+                floorGlow.transform.localPosition = new Vector3(0f, -halfH - 0.06f, 0f);
+                floorGlow.transform.localScale = new Vector3((halfW * 2.08f) / 1.28f, 0.34f / 1.28f, 1f);
+                var glowSr = floorGlow.AddComponent<SpriteRenderer>();
+                glowSr.sprite = ProceduralSprites.RoundedRect;
+                glowSr.color = new Color(0.32f, 0.78f, 1.00f, 0.34f);
+                glowSr.sortingOrder = 2;
 
                 float wallThick = 0.26f;
                 float halfThick = wallThick * 0.5f;
                 var segs = new List<(Vector2, Vector2)>
                 {
                     (new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, -halfH - halfThick)),
-                    (new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(-halfW - halfThick, halfH + 0.9f)),
-                    (new Vector2(halfW + halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, halfH + 0.9f))
+                    (new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(-halfW - halfThick, halfH + 1.4f)),
+                    (new Vector2(halfW + halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, halfH + 1.4f))
                 };
                 BuildSegments("JarWall", segs, wallThick, false);
 
@@ -240,20 +259,20 @@ namespace SatisfyRings.CatMerge
                 {
                     var divider = new List<(Vector2, Vector2)>
                     {
-                        (new Vector2(0f, -halfH), new Vector2(0f, -halfH + 1.35f))
+                        (new Vector2(0f, -halfH), new Vector2(0f, -halfH + 1.85f))
                     };
                     BuildSegments("Divider", divider, 0.24f, true);
                 }
             }
 
-            // Danger line pinned inside jar local space (so it tilts/sways with the jar)
+            // Thin horizontal magenta/purple danger line spanning full width
             var lineObj = new GameObject("DangerLine");
             lineObj.transform.SetParent(_jarRoot, false);
             lineObj.transform.localPosition = new Vector3(0f, _dangerLocalY, 0f);
-            lineObj.transform.localScale = new Vector3((halfW * 1.94f) / 1.28f, 0.045f / 1.28f, 1f);
+            lineObj.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.036f / 1.28f, 1f);
             _dangerLineRenderer = lineObj.AddComponent<SpriteRenderer>();
             _dangerLineRenderer.sprite = ProceduralSprites.RoundedRect;
-            _dangerLineRenderer.color = new Color(0.92f, 0.42f, 0.46f, 0.34f);
+            _dangerLineRenderer.color = new Color(0.84f, 0.34f, 0.88f, 0.62f);
             _dangerLineRenderer.sortingOrder = 2;
         }
 
@@ -330,16 +349,19 @@ namespace SatisfyRings.CatMerge
             var glowTr = _previewOrb.transform.Find("SoftGlow");
             _previewGlowSr = glowTr != null ? glowTr.GetComponent<SpriteRenderer>() : null;
 
-            var lineObj = new GameObject("AimLine");
-            lineObj.transform.SetParent(_arenaRoot, false);
-            _aimLine = lineObj.AddComponent<LineRenderer>();
-            _aimLine.positionCount = 2;
-            _aimLine.startWidth = 0.045f;
-            _aimLine.endWidth = 0.03f;
-            _aimLine.sharedMaterial = ProceduralSprites.DefaultSpriteMaterial;
-            _aimLine.startColor = new Color(0.86f, 0.90f, 0.98f, 0.46f);
-            _aimLine.endColor = new Color(0.86f, 0.90f, 0.98f, 0.04f);
-            _aimLine.sortingOrder = 1;
+            // Crisp vertical white dotted aim line (matching reference!)
+            _aimDots = new SpriteRenderer[AimDotCount];
+            for (int i = 0; i < AimDotCount; i++)
+            {
+                var dotObj = new GameObject($"AimDot_{i}");
+                dotObj.transform.SetParent(_arenaRoot, false);
+                dotObj.transform.localScale = Vector3.one * 0.11f;
+                var dsr = dotObj.AddComponent<SpriteRenderer>();
+                dsr.sprite = ProceduralSprites.Circle;
+                dsr.color = new Color(1f, 1f, 1f, 0.88f);
+                dsr.sortingOrder = 2;
+                _aimDots[i] = dsr;
+            }
             UpdatePreviewPosition();
         }
 
@@ -438,11 +460,22 @@ namespace SatisfyRings.CatMerge
             }
 
             bool canDrop = CanDropNow();
-            if (_aimLine != null)
+            bool showAim = canDrop && !_removeMode;
+            if (_aimDots != null)
             {
-                _aimLine.enabled = canDrop && !_removeMode;
-                _aimLine.SetPosition(0, new Vector3(_aimX, SpawnY - r, 0f));
-                _aimLine.SetPosition(1, new Vector3(_aimX, FloorY, 0f));
+                float topY = SpawnY - r - 0.12f;
+                float botY = FloorY + 0.15f;
+                for (int i = 0; i < _aimDots.Length; i++)
+                {
+                    var d = _aimDots[i];
+                    if (d == null) continue;
+                    d.enabled = showAim;
+                    if (showAim)
+                    {
+                        float t = (float)i / Mathf.Max(1, _aimDots.Length - 1);
+                        d.transform.position = new Vector3(_aimX, Mathf.Lerp(topY, botY, t), 0f);
+                    }
+                }
             }
         }
 
@@ -459,6 +492,7 @@ namespace SatisfyRings.CatMerge
                 return;
 
             float dt = Time.deltaTime;
+            _sessionTime += dt;
             if (_dropCooldown > 0f) _dropCooldown -= dt;
 
             if (_comboTimer > 0f)
@@ -875,7 +909,11 @@ namespace SatisfyRings.CatMerge
         private IEnumerator GameOverExplosionRoutine(Vector3 epicenter)
         {
             if (_previewOrb != null) _previewOrb.SetActive(false);
-            if (_aimLine != null) _aimLine.enabled = false;
+            if (_aimDots != null)
+            {
+                for (int i = 0; i < _aimDots.Length; i++)
+                    if (_aimDots[i] != null) _aimDots[i].enabled = false;
+            }
 
             // Disable jar wall colliders so cats blast freely outward across the screen.
             if (_jarRoot != null)
