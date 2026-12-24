@@ -14,10 +14,13 @@ namespace SatisfyRings.CatMerge
     /// </summary>
     public class CatMergeGame : MonoBehaviour
     {
-        private const float FloorY = -5.75f;
+        public const float TopHudCanvasHeight = 236f;
+        public const float BottomPanelCanvasHeight = 416f;
+
+        private const float BaseFloorY = -5.45f;
         private const float BaseJarHalfWidth = 4.05f;
-        private const float BaseJarHeight = 10.65f;
-        private const float SpawnY = 4.95f;
+        private const float BaseJarHeight = 10.30f;
+        private const float BaseSpawnY = 4.85f;
         private const float MascotY = 6.80f;
         private const float OverflowGraceSeconds = 1.7f;
         private const float GravityScale = 1.40f;
@@ -67,9 +70,13 @@ namespace SatisfyRings.CatMerge
         private bool _removeMode;
         private float _jarHalfWidth = BaseJarHalfWidth;
         private float _jarHeight = BaseJarHeight;
+        private float _floorY = BaseFloorY;
+        private float _spawnY = BaseSpawnY;
         private float _dangerLocalY;
         private float _swayTime;
         private float _spawnClampHalf = 1.75f;
+
+        public float DangerWorldY => _jarRoot != null ? _jarRoot.TransformPoint(new Vector3(0f, _dangerLocalY, 0f)).y : (_floorY + _jarHeight - 0.58f);
 
         public int HighestTierReached => _highestTierReached;
         public bool IsLevelMode => _isLevel;
@@ -144,14 +151,33 @@ namespace SatisfyRings.CatMerge
             if (_mainCam == null) _mainCam = Camera.main;
             float camHalfW = _mainCam != null ? _mainCam.orthographicSize * _mainCam.aspect : BaseJarHalfWidth;
             _jarHalfWidth = Mathf.Max(2.6f, (camHalfW - 0.04f) * scale);
-            _jarHeight = BaseJarHeight * scale;
+
+            // Sync Play Zone floor & top spawn directly to SafeArea + HUD heights so there is ZERO dead gap on any phone!
+            if (_mainCam != null && Screen.width > 0 && Screen.height > 0)
+            {
+                Rect safe = Screen.safeArea;
+                float pxPerCanvasUnit = Screen.width / 1080f;
+                float floorScreenY = safe.yMin + BottomPanelCanvasHeight * pxPerCanvasUnit;
+                float topHudBottomScreenY = safe.yMax - TopHudCanvasHeight * pxPerCanvasUnit;
+                _floorY = _mainCam.ScreenToWorldPoint(new Vector3(0f, floorScreenY, 0f)).y;
+                float topWorldY = _mainCam.ScreenToWorldPoint(new Vector3(0f, topHudBottomScreenY, 0f)).y;
+                _spawnY = topWorldY - 1.50f;
+                float availableH = Mathf.Max(6.5f, (_spawnY - 0.04f) - _floorY);
+                _jarHeight = availableH * scale;
+            }
+            else
+            {
+                _floorY = BaseFloorY;
+                _spawnY = BaseSpawnY;
+                _jarHeight = BaseJarHeight * scale;
+            }
             _spawnClampHalf = _jarHalfWidth - 0.2f;
 
             _arenaRoot = new GameObject("CatMergeArena").transform;
             _jarRoot = new GameObject("JarRoot").transform;
             _jarRoot.SetParent(_arenaRoot, false);
-            _jarRoot.localPosition = new Vector3(0f, FloorY + _jarHeight * 0.5f, 0f);
-            _dangerLocalY = _jarHeight * 0.5f - 0.52f;
+            _jarRoot.localPosition = new Vector3(0f, _floorY + _jarHeight * 0.5f, 0f);
+            _dangerLocalY = _jarHeight * 0.5f - 0.56f;
             if (_level != null && _level.Jar == JarKind.Tilted)
                 _jarRoot.localRotation = Quaternion.Euler(0f, 0f, 17f);
 
@@ -335,7 +361,7 @@ namespace SatisfyRings.CatMerge
 
         private void BuildPreview()
         {
-            _previewOrb = CreateCatOrbVisual("PreviewCat", _currentTier, new Vector3(_aimX, SpawnY, 0f));
+            _previewOrb = CreateCatOrbVisual("PreviewCat", _currentTier, new Vector3(_aimX, _spawnY, 0f));
             _previewSr = _previewOrb.GetComponent<SpriteRenderer>();
             var earsTr = _previewOrb.transform.Find("CatEars");
             _previewEarsSr = earsTr != null ? earsTr.GetComponent<SpriteRenderer>() : null;
@@ -378,7 +404,7 @@ namespace SatisfyRings.CatMerge
         {
             if (_previewOrb == null)
             {
-                _previewOrb = CreateCatOrbVisual("PreviewCat", _currentTier, new Vector3(_aimX, SpawnY, 0f));
+                _previewOrb = CreateCatOrbVisual("PreviewCat", _currentTier, new Vector3(_aimX, _spawnY, 0f));
                 _previewSr = _previewOrb.GetComponent<SpriteRenderer>();
                 var earsTr = _previewOrb.transform.Find("CatEars");
                 _previewEarsSr = earsTr != null ? earsTr.GetComponent<SpriteRenderer>() : null;
@@ -444,7 +470,7 @@ namespace SatisfyRings.CatMerge
             }
 
             if (_previewOrb != null)
-                _previewOrb.transform.position = new Vector3(_aimX, SpawnY, 0f);
+                _previewOrb.transform.position = new Vector3(_aimX, _spawnY, 0f);
 
             if (_mascot != null)
             {
@@ -456,8 +482,8 @@ namespace SatisfyRings.CatMerge
             bool showAim = canDrop && !_removeMode;
             if (_aimDots != null)
             {
-                float topY = SpawnY - r - 0.12f;
-                float botY = FloorY + 0.15f;
+                float topY = _spawnY - r - 0.12f;
+                float botY = _floorY + 0.15f;
                 for (int i = 0; i < _aimDots.Length; i++)
                 {
                     var d = _aimDots[i];
@@ -649,7 +675,7 @@ namespace SatisfyRings.CatMerge
             GameManager.Instance?.CompleteOnboarding();
 
             float jitterX = Random.Range(-0.012f, 0.012f);
-            SpawnPhysicalCat(_currentTier, new Vector3(_aimX + jitterX, SpawnY, 0f), false);
+            SpawnPhysicalCat(_currentTier, new Vector3(_aimX + jitterX, _spawnY, 0f), false);
             ProceduralAudio.Instance?.PlayBounce(0.55f);
             HapticService.Trigger(HapticStrength.Light);
 
