@@ -32,6 +32,8 @@ jobs:
         with:
           unityVersion: 6000.7.1f1
           targetPlatform: StandaloneLinux64
+          # Images for this Unity version are only published as version 4.
+          containerRegistryImageVersion: 4
           buildMethod: SatisfyRings.Editor.AutoVisualSelfTest.RunAllChecks
 
   build-ios-ipa:
