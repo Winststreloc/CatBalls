@@ -316,7 +316,7 @@ namespace SatisfyRings.Core
 
         private void UpdateBestScore()
         {
-            if (Score <= SaveService.Data.BestEndlessScore) return;
+            if (IsLevelMode || Score <= SaveService.Data.BestEndlessScore) return;
             SaveService.Data.BestEndlessScore = Score;
             SaveService.MarkDirty();
         }
