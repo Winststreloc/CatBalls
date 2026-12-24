@@ -1,25 +1,39 @@
 # Store Listing Metadata (App Store & Google Play)
 
+Describes version 1.3.0. Limits: name 30, iOS subtitle 30 and Google Play short description 80 characters; iOS keywords 100 **bytes** (a Cyrillic letter takes 2); description 4000 characters.
+
+The cat names below are the names the game shows. Several pictures, names and sounds are third-party memes or brands: resolve [ASSET_RIGHTS.md](ASSET_RIGHTS.md) before submitting, and update this text if any cat changes.
+
 ## Русский (RU)
-- **Название:** CatBalls: Котики в баночке
-- **Подзаголовок (iOS):** Уютная физическая игра-залипалка
-- **Короткое описание (Google Play):** Сбрасывай и соединяй милых котиков разных пород в стеклянной баночке!
-- **Ключевые слова:** catballs, котики, слияние, суйка, головоломка, антистресс, релакс, залипалка, сфинкс, мейн-кун, милая игра
+- **Название:** CatBalls: Мемные котики
+- **Подзаголовок (iOS):** Соединяй одинаковых котиков
+- **Короткое описание (Google Play):** Бросай мемных котиков, соединяй одинаковых и собери всю цепочку из 11 ступеней!
+- **Ключевые слова (iOS):** котики,слияние,мемы,пазл,физика,антистресс,шарики
 - **Полное описание:**
-  Добро пожаловать в **CatBalls** — тёплую и уютную физическую игру про милых котиков!
-  - 8 уникальных пород по редкости: Васька, Рыжик, Калико, Сиамец, Сфинкс, Вислоух, Мейн-кун и Король Пушок.
-  - Бесконечный поток с живыми заказами и челленджем «Сонный котик».
-  - Бустеры «Встряска баночки» и «Лапка», коллекция котиков-талисманов и 4 ветки прокачки.
-  - Живые эмоции: котики моргают, счастливо жмурятся при слиянии и смешно пугаются у края!
+
+  Бросай котиков, соединяй одинаковых и открывай следующих. Не дай куче подняться выше линии переполнения!
+
+  - 11 ступеней слияния: Васька, Рыжик, Калико, Сиамец, Сфинкс, Вислоух, Мейн-кун, Перс, Лев, Смадж и Гигачад. Два Гигачада вызывают Сверхновую!
+  - 12 обучающих уровней: узкое горлышко, наклонная колба, перегородка, качели и тяжёлые малыши. За каждый можно получить до 3 звёзд.
+  - Бесконечный режим: собирай комбо и бей свой рекорд.
+  - Навыки «Взбучка» и «Убрать» помогут, когда места почти не осталось.
+  - 7 котят-спутников: открывай их за лапки и улучшай, чтобы получать больше очков в бесконечном режиме.
+  - Свой звук у каждой ступени и вибрация, которую можно отключить.
+  - 7 языков. Играй офлайн, без аккаунта, рекламы и встроенных покупок.
 
 ## English (EN)
 - **Title:** CatBalls: Cozy Cat Drop
 - **Subtitle (iOS):** Cute Physics Cat Merge Game
-- **Short Description (Google Play):** Drop and merge adorable cat breeds inside a cozy glass jar!
-- **Keywords:** catballs, cat, merge, suika, cozy, kawaii, sphynx, maine coon, physics, puzzle, relaxing, cute
+- **Short Description (Google Play):** Drop meme cats, merge matching pairs and climb all 11 tiers!
+- **Keywords (iOS):** kitten,meme,puzzle,ball,match,combo,casual,relaxing,offline,funny,tower,stack
 - **Full Description:**
-  Welcome to CatBalls — a warm, hand-crafted physics drop-merge game full of adorable cats!
-  - 8 distinct breeds by rarity: Street Tabby, Ginger Stray, Calico, Siamese, Sphynx, Scottish Fold, Maine Coon, and Royal King.
-  - Endless flow gameplay with live café orders and Sleepy Cat mini-challenges.
-  - Jar Shake & Paw Pop boosters, unlockable mascot companions, and 4 meaningful upgrades.
-  - Expressive animated cats that blink, smile on merge, and panic near the rim!
+
+  Drop cats, merge matching pairs and discover the next one. Just don't let the pile rise above the danger line!
+
+  - 11 merge tiers: Vaska, Ginger, Calico, Siamese, Sphynx, Scottish Fold, Maine Coon, Persian, Lion, Smudge and Gigachad. Two Gigachads trigger a Supernova!
+  - 12 tutorial levels with a narrow neck, a tilted jar, a divider, a swinging jar and heavy minis. Earn up to 3 stars on each.
+  - Endless mode: chain combos and beat your best score.
+  - Shake and Remove skills for when space runs out.
+  - 7 companion kittens to unlock and upgrade with paw coins for bonus points in Endless mode.
+  - A different sound for every tier, plus haptics you can turn off.
+  - 7 languages. Play offline with no account, no ads and no in-app purchases.
