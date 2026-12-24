@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project type and state
-- CatBalls 1.3.0: Unity 6 project (`ProjectSettings/ProjectVersion.txt`: `6000.7.1f1`) for iOS and Android. Bundle ID `com.animalballs`, company `SatisfyStudio`.
+- CatBalls 0.1.0: Unity 6 project (`ProjectSettings/ProjectVersion.txt`: `6000.7.1f1`) for iOS and Android. Bundle ID `com.animalballs`, company `SatisfyStudio`.
 - The game is a cat drop-merge in `Assets/Scripts/CatMerge/`: 11 merge tiers, 12 tutorial levels, Endless mode and 7 companions. The old name `SatisfyRings` survives in namespaces, `SatisfyRingsSetup.cs` and `SatisfyRings.slnx`; there is no ring game.
 - No `.asmdef` files: all runtime scripts compile into `Assembly-CSharp`, editor scripts into `Assembly-CSharp-Editor` (`Assets/Scripts/Editor/`, wrapped in `#if UNITY_EDITOR`). Root `.csproj`/`.slnx` are Unity-generated; don't edit by hand.
 - `.github/workflows/unity-build.yml` builds an unsigned iOS IPA on every push to `main`. It does not run the self-test.
@@ -18,11 +18,11 @@
 ## Critical quirks
 - Enter Play Mode Options is enabled with domain reload disabled (`ProjectSettings/EditorSettings.asset`). Static state persists between play sessions. Any new static singleton/cache must be reset in `GameBootstrap.ResetStatics()`.
 - Legacy Input Manager is active (`activeInputHandler: 0`); input is read via `UnityEngine.Input`, not the new Input System.
-- iOS haptics: native functions `_SR_TriggerImpact` / `_SR_TriggerNotification` in `Assets/Plugins/iOS/HapticsBridge.mm`, called under `UNITY_IOS && !UNITY_EDITOR` in `HapticService.cs`. Android uses `VibrationEffect` via `AndroidJavaObject` and swallows errors, including a missing `VIBRATE` permission; editor is a no-op.
+- iOS haptics: native functions `_SR_TriggerImpact` / `_SR_TriggerNotification` in `Assets/Plugins/iOS/HapticsBridge.mm`, called under `UNITY_IOS && !UNITY_EDITOR` in `HapticService.cs`. Android uses `VibrationEffect` via `AndroidJavaObject` and swallows errors. Unity adds the `VIBRATE` permission only because the script also references `Handheld.Vibrate`, so keep that call; editor is a no-op.
 - Endless mode has no visible jar: the arena fills the screen width and ends at the danger line. `JarKind` shapes (narrow neck, tilted, divided, sway) exist only in tutorial levels.
 - Every player-facing string needs all 7 languages through `Localization.L(...)`. A few HUD strings in `GameUI.cs` are still only Russian/English.
 - Keep the Deep Indigo palette defined at the top of `GameUI.cs`. The colour names (`CreamCard`, `CocoaText`, `CoralPrimary`) are left over from an older palette and do not describe the colours.
-- `CatBalls → Setup Mobile Settings (iOS & Android)` rewrites version, build number, Bundle ID, icons and the scene list from constants in `SatisfyRingsSetup.cs`. When you bump the version, change it there as well as in `ProjectSettings.asset`.
+- `CatBalls → Setup Mobile Settings (iOS & Android)` rewrites version, build number, Bundle ID, icons and the scene list from constants in `SatisfyRingsSetup.cs`. When you bump the version or build number, change it there as well as in `ProjectSettings.asset`. The build number must grow with every store upload.
 
 ## Game-dev rules to enforce (game-dev analogue of DDD: data-driven rules + simulation separated from presentation)
 - Direction: `Core/` is shared data/services; `CatMerge/` is gameplay; `UI/` is presentation. `CatMerge` and `UI` may depend on `Core`, never the reverse. Only `GameBootstrap` wires objects together; do not add `FindObjectOfType`, scene lookups, or new global singletons outside the composition root.

@@ -98,12 +98,13 @@ namespace SatisfyRings.Core
                 }
                 else
                 {
-                    vibrator.Call("vibrate", ms);
+                    // Also makes Unity add the VIBRATE permission, which the calls above need.
+                    Handheld.Vibrate();
                 }
             }
             catch
             {
-                // Ignore if device lacks vibrator permission or hardware
+                // Ignore if device lacks vibrator hardware
             }
         }
 #endif
