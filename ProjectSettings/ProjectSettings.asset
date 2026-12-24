@@ -912,11 +912,11 @@ PlayerSettings:
   activeInputHandler: 0
   windowsGamepadBackendHint: 0
   enableDirectStorage: 1
-  cloudProjectId: 
+  cloudProjectId: 8200f9d1-bbeb-421a-9ae7-86018229a03b
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: 
-  organizationId: 
+  projectName: SatisfyRings 2026-12-23_23-45-05
+  organizationId: 6cf8d37b-b62c-4b7a-0000-094001299b21
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}

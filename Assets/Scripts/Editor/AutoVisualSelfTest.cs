@@ -31,12 +31,15 @@ namespace SatisfyRings.Editor
                 }
             }
 
-            Assert(CatCatalog.Skins.Length == 6, $"Companion skins == 6 (got {CatCatalog.Skins.Length})");
+            Assert(CatCatalog.Skins.Length == 7, $"Companion skins == 7 (got {CatCatalog.Skins.Length})");
             Assert(CatCatalog.MergeTierCats.Length == 10, $"Merge tier kittens == 10 (got {CatCatalog.MergeTierCats.Length})");
             Assert(CatCatalog.MergeTierRadii.Length == 10, $"Merge tier radii == 10 (got {CatCatalog.MergeTierRadii.Length})");
             var breeds = new HashSet<CatBreed>();
             foreach (var kitten in CatCatalog.MergeTierCats) breeds.Add(kitten.Breed);
             Assert(breeds.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own kitten design");
+            var companionTiers = new HashSet<int>();
+            foreach (var skin in CatCatalog.Skins) companionTiers.Add(skin.Tier);
+            Assert(companionTiers.Count == CatCatalog.Skins.Length, "Each companion has its own save slot");
 
             var profile = JsonUtility.FromJson<SaveData>("{\"SchemaVersion\":4,\"PawCoins\":5,\"BestEndlessScore\":1200}");
             CompanionProgress.Normalize(profile);
@@ -71,6 +74,32 @@ namespace SatisfyRings.Editor
                 Assert(tex.GetPixel(0, 0).a < 0.01f, $"'{skin.LocalizedName}' corner transparent");
             }
 
+            foreach (var skin in CatCatalog.Skins)
+            {
+                var tex = ProceduralSprites.GetCatSprite(skin).texture;
+                Assert(tex.GetPixel(tex.width / 2, tex.height / 2).a > 0.95f, $"Companion '{skin.LocalizedName}' center opaque");
+                Assert(tex.GetPixel(0, 0).a < 0.01f, $"Companion '{skin.LocalizedName}' corner transparent");
+            }
+
+            var meow = CatCatalog.Skins[CatCatalog.Skins.Length - 1];
+            int yellowPixels = 0, creamPixels = 0, redPixels = 0;
+            foreach (var pixel in ProceduralSprites.GetCatSprite(meow).texture.GetPixels())
+            {
+                if (pixel.a < 0.9f) continue;
+                if (pixel.r > 0.85f && pixel.g > 0.6f && pixel.b < 0.35f) yellowPixels++;
+                if (pixel.r > 0.85f && pixel.g > 0.85f && pixel.b > 0.82f) creamPixels++;
+                if (pixel.r > 0.6f && pixel.g < 0.25f && pixel.b < 0.3f) redPixels++;
+            }
+            Assert(meow.Id == "meowdonalds" && yellowPixels > 150 && creamPixels > 500 && redPixels > 500,
+                "MeowDonalds portrait has paper bag, red label and yellow MEOW print");
+
+            var richProfile = new SaveData { SchemaVersion = 6, PawCoins = 20 };
+            CompanionProgress.Normalize(richProfile);
+            int meowIndex = CatCatalog.Skins.Length - 1;
+            Assert(CompanionProgress.TrySelect(richProfile, meowIndex) && CompanionProgress.ActiveIndex(richProfile) == meowIndex
+                && richProfile.PawCoins == 20 - CompanionProgress.UnlockCost(meowIndex),
+                "MeowDonalds unlocks with paw coins and becomes the active companion");
+
             // Verify the 4.2-wide jar fits two top-tier animals side by side.
             float topDiam = CatCatalog.MergeTierRadii[CatCatalog.MaxTier] * 2f;
             Assert(topDiam * 2f < 4.2f - 0.3f, "Jar fits two Emperors with breathing room");
@@ -100,6 +129,9 @@ namespace SatisfyRings.Editor
                 bool allDescriptions = true;
                 foreach (var skin in CatCatalog.MergeTierCats)
                     if (string.IsNullOrWhiteSpace(skin.LocalizedDescription)) allDescriptions = false;
+                bool allCompanions = true;
+                foreach (var skin in CatCatalog.Skins)
+                    if (string.IsNullOrWhiteSpace(skin.LocalizedName) || string.IsNullOrWhiteSpace(skin.LocalizedDescription)) allCompanions = false;
 
                 bool allLevels = true;
                 foreach (var lvl in LevelCatalog.Levels)
@@ -122,6 +154,7 @@ namespace SatisfyRings.Editor
                     && !string.IsNullOrWhiteSpace(Localization.CatName("tier_9"))
                     && !string.IsNullOrWhiteSpace(Localization.BuyRemove(SaveService.RemoveCostPawCoins))
                     && allDescriptions
+                    && allCompanions
                     && allLevels;
                 Assert(ok, $"Localization complete for {lang}");
             }

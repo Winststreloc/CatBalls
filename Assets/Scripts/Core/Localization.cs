@@ -316,6 +316,7 @@ namespace SatisfyRings.Core
             "sphynx" => L("Pharaoh", "Pharao", "Pharaon", "Faraón", "Faraone", "Faraó", "Фараон"),
             "fold" => L("Cloudy", "Wölkchen", "Nuage", "Nubecita", "Nuvola", "Nuvem", "Тучка"),
             "persian" => L("Peach", "Pfirsich", "Pêche", "Melocotón", "Pesca", "Pêssego", "Персик"),
+            "meowdonalds" => L("MeowDonald's", "MeowDonald's", "MeowDonald's", "MeowDonald's", "MeowDonald's", "MeowDonald's", "МяуДональдс"),
             "tier_0" => L("Vaska", "Vaska", "Vaska", "Vaska", "Vaska", "Vaska", "Васька"),
             "tier_1" => L("Ginger", "Ginger", "Gingembre", "Jengibre", "Zenzero", "Gengibre", "Рыжик"),
             "tier_2" => L("Calico", "Dreifarbige Katze", "Tricolore", "Calicó", "Tricolore", "Tricolor", "Калико"),
@@ -339,6 +340,7 @@ namespace SatisfyRings.Core
             "fold" or "tier_5" => L("Folded ears and a soft plush coat.", "Knickohren und weiches Plüschfell.", "Des oreilles pliées et un pelage tout doux.", "Orejas plegadas y pelaje de peluche.", "Orecchie piegate e pelo morbidissimo.", "Orelhas dobradas e pelagem macia.", "Вислые ушки и плюшевая шёрстка."),
             "tier_6" => L("A tuft-eared giant with a gentle purr.", "Ein sanfter Riese mit Ohrpinseln.", "Un gentil géant aux oreilles touffues.", "Un gigante gentil con orejas de pincel.", "Un gigante buono con ciuffi sulle orecchie.", "Um gigante gentil de orelhas com tufos.", "Ласковый великан с кисточками на ушах."),
             "persian" or "tier_7" => L("A fluffy cloud with bright eyes.", "Eine flauschige Wolke mit leuchtenden Augen.", "Un nuage de poils aux yeux brillants.", "Una nube peluda de ojos brillantes.", "Una nuvola soffice dagli occhi luminosi.", "Uma nuvem de pelo com olhos brilhantes.", "Пушистое облачко с яркими глазами."),
+            "meowdonalds" => L("A tabby in a takeaway bag — I'm lovin' it!", "Ein getigerter Kater im Mitnahmebeutel – ich liebe es!", "Un chat tigré dans un sac à emporter — j'adore !", "Un gato atigrado en una bolsa para llevar: ¡me encanta!", "Un gatto tigrato in un sacchetto da asporto: lo adoro!", "Um gato tigrado num saco de viagem — eu amo isso!", "Полосатый кот в пакете с едой — я это обожаю!"),
             "tier_8" => L("A golden mane and a sunny roar.", "Eine goldene Mähne und ein sonniges Brüllen.", "Une crinière dorée et un rugissement joyeux.", "Melena dorada y rugido alegre.", "Criniera dorata e ruggito allegro.", "Juba dourada e rugido alegre.", "Золотая грива и солнечный нрав."),
             "tier_9" => L("Two Emperors make a Supernova!", "Zwei Kaiser ergeben eine Supernova!", "Deux empereurs déclenchent une supernova !", "¡Dos emperadores crean una supernova!", "Due imperatori creano una supernova!", "Dois imperadores criam uma supernova!", "Два Императора дают Сверхновую!"),
             _ => ""

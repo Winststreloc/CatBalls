@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SatisfyRings.Core
 {
     public enum CatRarity { Common, Rare, Epic, Legendary }
-    public enum CatBreed { StreetTabby, GingerStray, Calico, Siamese, Sphynx, ScottishFold, MaineCoon, Persian, Lion, RoyalKing }
+    public enum CatBreed { StreetTabby, GingerStray, Calico, Siamese, Sphynx, ScottishFold, MaineCoon, Persian, Lion, RoyalKing, MeowDonalds }
 
     public class CatSkin
     {
@@ -55,7 +55,8 @@ namespace SatisfyRings.Core
             Cat("siamese", 4, CatBreed.Siamese, CatRarity.Rare, 0xF5E6CC, 0x52382E, 0x755242, 0x3D9EF0),
             Cat("sphynx", 5, CatBreed.Sphynx, CatRarity.Rare, 0xF2C7C2, 0xC28A85, 0xFA9EA8, 0x5CC27A),
             Cat("fold", 6, CatBreed.ScottishFold, CatRarity.Epic, 0xADBDD1, 0x708099, 0xF0ADBD, 0xEB9E2E),
-            Cat("persian", 9, CatBreed.Persian, CatRarity.Legendary, 0xFFF0D6, 0xFAD1A3, 0xFFADBD, 0x47A3EB)
+            Cat("persian", 9, CatBreed.Persian, CatRarity.Legendary, 0xFFF0D6, 0xFAD1A3, 0xFFADBD, 0x47A3EB),
+            Cat("meowdonalds", 7, CatBreed.MeowDonalds, CatRarity.Legendary, 0x9F9488, 0x4A3A31, 0xE79B99, 0xD9A441)
         };
 
         public static readonly float[] MergeTierRadii = { 0.22f, 0.28f, 0.34f, 0.41f, 0.49f, 0.57f, 0.66f, 0.75f, 0.84f, 0.93f };
