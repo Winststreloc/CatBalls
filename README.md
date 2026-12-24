@@ -2,7 +2,7 @@
 
 Физическая игра-головоломка: бросай котиков, соединяй одинаковых и открывай следующих. Всего 11 ступеней, от Васьки до Гигачада. Два Гигачада вызывают Сверхновую.
 
-Версия 1.3.0, Unity `6000.7.1f1`. Старое название `SatisfyRings` осталось в пространствах имён и файле решения.
+Версия 0.1.0, Unity `6000.7.1f1`. Старое название `SatisfyRings` осталось в пространствах имён и файле решения.
 
 ## Как запустить
 1. Склонируй репозиторий и добавь папку в **Unity Hub → Projects → Add → Add project from disk**.
@@ -28,10 +28,10 @@
 ## Меню CatBalls в Unity
 - **Run Self-Test:** проверка каталогов, сохранений и переводов.
 - **Setup Mobile Settings (iOS & Android):** портретная ориентация, Bundle ID, версия и иконки.
-- **Build Android APK:** сборка в `Builds/`.
+- **Build Android APK** и **Build Android App Bundle:** сборка в `Builds/`. Для Google Play нужен App Bundle (`.aab`).
 - **Reset Progress & Coins:** сброс локального сохранения.
 
-GitHub Actions собирает неподписанный `.ipa` при каждом пуше в `main`.
+GitHub Actions собирает неподписанный `.ipa` при каждом пуше в `main`. Сборка `.aab` запускается вручную: **Actions → CatBalls Android App Bundle → Run workflow**.
 
 ## Структура
 - `Assets/Scripts/Core/`: запуск, состояние игры, каталоги, сохранения, переводы, звук, вибрация.

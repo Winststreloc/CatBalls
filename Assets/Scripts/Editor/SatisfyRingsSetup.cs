@@ -10,7 +10,8 @@ namespace SatisfyRings.Editor
     {
         private const string ProductName = "CatBalls";
         private const string BundleId = "com.animalballs";
-        private const string Version = "1.3.0";
+        private const string Version = "0.1.0";
+        private const int BuildNumber = 5; // Must grow with every store upload.
 
         [MenuItem("CatBalls/Setup Mobile Settings (iOS & Android)")]
         public static void ConfigureMobileSettings()
@@ -24,14 +25,20 @@ namespace SatisfyRings.Editor
         }
 
         [MenuItem("CatBalls/Build Android APK")]
-        public static void BuildAndroidApk()
+        public static void BuildAndroidApk() => BuildAndroid(appBundle: false);
+
+        [MenuItem("CatBalls/Build Android App Bundle (Google Play)")]
+        public static void BuildAndroidAppBundle() => BuildAndroid(appBundle: true);
+
+        private static void BuildAndroid(bool appBundle)
         {
             ConfigureMobileSettingsSilent();
+            EditorUserBuildSettings.buildAppBundle = appBundle;
             System.IO.Directory.CreateDirectory("Builds");
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Scenes/Main.unity" },
-                locationPathName = $"Builds/CatBalls-{Version}.apk",
+                locationPathName = $"Builds/CatBalls-{Version}.{(appBundle ? "aab" : "apk")}",
                 target = BuildTarget.Android,
                 options = BuildOptions.None
             };
@@ -51,8 +58,8 @@ namespace SatisfyRings.Editor
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.bundleVersionCode = 4;
-            PlayerSettings.iOS.buildNumber = "4";
+            PlayerSettings.Android.bundleVersionCode = BuildNumber;
+            PlayerSettings.iOS.buildNumber = BuildNumber.ToString();
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
             var icon = LoadIcon("Assets/Resources/Art/app_icon.png");
             var background = LoadIcon("Assets/AppIcons/adaptive_background.png");
