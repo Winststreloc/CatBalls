@@ -4,7 +4,7 @@
 - CatBalls 0.1.0: Unity 6 project (`ProjectSettings/ProjectVersion.txt`: `6000.7.1f1`) for iOS and Android. Bundle ID `com.animalballs`, company `SatisfyStudio`.
 - The game is a cat drop-merge in `Assets/Scripts/CatMerge/`: 11 merge tiers, 12 tutorial levels, Endless mode and 7 companions. The old name `SatisfyRings` survives in namespaces, `SatisfyRingsSetup.cs` and `SatisfyRings.slnx`; there is no ring game.
 - No `.asmdef` files: all runtime scripts compile into `Assembly-CSharp`, editor scripts into `Assembly-CSharp-Editor` (`Assets/Scripts/Editor/`, wrapped in `#if UNITY_EDITOR`). Root `.csproj`/`.slnx` are Unity-generated; don't edit by hand.
-- `.github/workflows/unity-build.yml` builds an unsigned iOS IPA on every push to `main`. It does not run the self-test.
+- `.github/workflows/unity-build.yml` runs the self-test on every pull request and push to `main`. On `main` and manual runs it then builds an unsigned iOS IPA; a failed check stops the build.
 
 ## How the game is wired
 - `Assets/Scenes/Main.unity` is minimal. `GameBootstrap` uses `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]` to load the save, then spawns `GameManager`, `ProceduralAudio`, `CatMergeGame`, `GameUI` and the camera backdrop, and calls `gm.OpenMainMenu()`.
@@ -35,7 +35,6 @@
 - Content and testing: every catalog addition/change must keep `AutoVisualSelfTest` invariants green (currently 7 companions, 11 tiers, 12 levels, increasing radii, valid level goals, complete translations) and keep pure rules callable without scene objects. A feature is not done until the project compiles in Unity, `CatBalls → Run Self-Test` passes, and the affected flow is checked in Play mode.
 
 ### Known debt (fix when touching that code; do not add more of it)
-- The self-test requires a different `CatBreed` for each tier, but `tier_7` and `tier_9` both use `Persian`, so that check should fail.
 - `ProceduralAudio.PlayCatMeme` and `PlayMergeChime` call each other when a tier clip is missing; without `tier_10.wav` this never ends and crashes the game.
 - Some reward numbers are hardcoded: the endless coin reward in `GameManager.TriggerGameOver` and the Supernova bonus in `CatMergeGame`.
 - `CatMergeGame` creates and destroys a `GameObject` per cat instead of pooling them (merge stars are pooled), and logs to the console on skill use.
@@ -43,7 +42,7 @@
 - Unused code: order and upgrade strings in `Localization.cs`, `CatMergeGame.BuildMascotCat`, `GameBootstrap.SetupStudio3DLighting`, `LevelDef.TenCatChain`.
 
 ## Verification
-- No test framework (`com.unity.test-framework` is not installed) and no CLI test/lint config. Verify by opening the project in Unity, checking compilation, and using `CatBalls → Run Self-Test` (`AutoVisualSelfTest.cs`), which logs `[SelfTest PASS/FAIL]`.
+- No test framework (`com.unity.test-framework` is not installed) and no CLI test/lint config. Verify by opening the project in Unity, checking compilation, and using `CatBalls → Run Self-Test` (`AutoVisualSelfTest.cs`), which logs `[SelfTest PASS/FAIL]`. CI runs the same method headless. Each merge tier needs its own portrait and name; tiers may share a `CatBreed`.
 - If you add or remove companions, merge tiers or levels, update the `AutoVisualSelfTest.cs` assertions and the related catalogs together. Also update the hints in `Localization.cs` and the store text that name the number of cats.
 - `CatBalls → Open Main Scene` opens `Assets/Scenes/Main.unity`.
 

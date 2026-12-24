@@ -3,11 +3,50 @@ name: CatBalls iOS CI (Unsigned IPA for xtool)
 on:
   push:
     branches: [ main ]
+  pull_request:
   workflow_dispatch:
 
 jobs:
+  self-test:
+    name: Self-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-SelfTest-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-SelfTest-
+
+      # The Unity image does not fit beside the SDKs preinstalled on the runner.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+          df -h /
+
+      # A failed check throws, so Unity exits non-zero and this step fails.
+      - name: Run self-test
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.7.1f1
+          targetPlatform: StandaloneLinux64
+          # Images for this Unity version are only published as version 4.
+          containerRegistryImageVersion: 4
+          buildMethod: SatisfyRings.Editor.AutoVisualSelfTest.RunAllChecks
+
   build-ios-ipa:
     name: Build Unsigned iOS IPA (for xtool)
+    needs: self-test
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
