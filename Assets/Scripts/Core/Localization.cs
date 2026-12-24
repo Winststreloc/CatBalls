@@ -96,7 +96,7 @@ namespace SatisfyRings.Core
 
         // --- Common UI Strings ---
         public static string Subtitle => L(
-            "Cozy kittens in a jar", "Gemütliche Kätzchen im Glas", "Des chatons dans un bocal", "Gatitos en un frasco", "Gattini nel barattolo", "Gatinhos num pote", "Милые котята в баночке");
+            "Meme cats merge puzzle", "Meme-Katzen Merge-Puzzle", "Puzzle fusion de chats mèmes", "Puzzle de gatos meme", "Puzzle di gatti meme", "Puzzle de gatos meme", "Мемные коты с шарами");
 
         public static string Play => L("PLAY", "SPIELEN", "JOUER", "JUGAR", "GIOCA", "JOGAR", "ИГРАТЬ");
         public static string MyCompanions => L(

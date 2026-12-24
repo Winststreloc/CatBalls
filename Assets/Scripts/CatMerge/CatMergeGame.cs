@@ -153,10 +153,12 @@ namespace SatisfyRings.CatMerge
             _jarHalfWidth = Mathf.Max(2.6f, (camHalfW - 0.04f) * scale);
 
             // Sync Play Zone floor & top spawn directly to SafeArea + HUD heights so there is ZERO dead gap on any phone!
-            if (_mainCam != null && Screen.width > 0 && Screen.height > 0)
+            if (_mainCam != null && _mainCam.pixelWidth > 0 && _mainCam.pixelHeight > 0)
             {
-                Rect safe = Screen.safeArea;
-                float pxPerCanvasUnit = Screen.width / 1080f;
+                int viewW = _mainCam.pixelWidth;
+                int viewH = _mainCam.pixelHeight;
+                Rect safe = _mainCam.targetTexture != null ? new Rect(0f, 0f, viewW, viewH) : Screen.safeArea;
+                float pxPerCanvasUnit = viewW / 1080f;
                 float floorScreenY = safe.yMin + BottomPanelCanvasHeight * pxPerCanvasUnit;
                 float topHudBottomScreenY = safe.yMax - TopHudCanvasHeight * pxPerCanvasUnit;
                 _floorY = _mainCam.ScreenToWorldPoint(new Vector3(0f, floorScreenY, 0f)).y;
@@ -252,14 +254,14 @@ namespace SatisfyRings.CatMerge
             }
             else
             {
-                // Clean architectural steel-navy Play Zone bottom border (matches CORE SCREEN LAYOUT)
+                // Card Dark Navy (#2F3E75) Play Zone bottom border flush with Booster Deck
                 var floorBar = new GameObject("FloorTrayLine");
                 floorBar.transform.SetParent(_jarRoot, false);
                 floorBar.transform.localPosition = new Vector3(0f, -halfH - 0.02f, 0f);
                 floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.045f / 1.28f, 1f);
                 var floorSr = floorBar.AddComponent<SpriteRenderer>();
                 floorSr.sprite = ProceduralSprites.RoundedRect;
-                floorSr.color = new Color(0.25f, 0.36f, 0.53f, 0.92f);
+                floorSr.color = new Color(0.22f, 0.29f, 0.56f, 0.95f);
                 floorSr.sortingOrder = 3;
 
                 float wallThick = 0.26f;
@@ -282,16 +284,16 @@ namespace SatisfyRings.CatMerge
                 }
             }
 
-            // Sunset Coral (#F43F5E) Danger Line with ECG heartbeat pulse wave (exact Design System!)
+            // Continuous Wavy Coral Danger Line + downward red danger glow (exact CORE GAME SCREEN!)
             var lineObj = new GameObject("DangerLine");
             lineObj.transform.SetParent(_jarRoot, false);
-            lineObj.transform.localPosition = new Vector3(0f, _dangerLocalY, 0f);
             var dangerSpr = ProceduralSprites.GetUiSprite("danger_pulse_line");
             float sprW = dangerSpr != null ? dangerSpr.bounds.size.x : 10.24f;
-            lineObj.transform.localScale = new Vector3((halfW * 2.02f) / Mathf.Max(0.1f, sprW), 0.72f, 1f);
+            lineObj.transform.localPosition = new Vector3(0f, _dangerLocalY - 0.48f, 0f);
+            lineObj.transform.localScale = new Vector3((halfW * 2.02f) / Mathf.Max(0.1f, sprW), 0.92f, 1f);
             _dangerLineRenderer = lineObj.AddComponent<SpriteRenderer>();
             _dangerLineRenderer.sprite = dangerSpr;
-            _dangerLineRenderer.color = new Color(1f, 1f, 1f, 0.86f);
+            _dangerLineRenderer.color = new Color(1f, 1f, 1f, 0.92f);
             _dangerLineRenderer.sortingOrder = 2;
         }
 
@@ -368,16 +370,16 @@ namespace SatisfyRings.CatMerge
             var glowTr = _previewOrb.transform.Find("SoftGlow");
             _previewGlowSr = glowTr != null ? glowTr.GetComponent<SpriteRenderer>() : null;
 
-            // Subtle Sunset Coral vertical dashed Trajectory Guide (exact Design System phone mockup!)
+            // Crisp White vertical dashed Trajectory Guide (exact CORE GAME SCREEN!)
             _aimDots = new SpriteRenderer[AimDotCount];
             for (int i = 0; i < AimDotCount; i++)
             {
                 var dotObj = new GameObject($"AimDash_{i}");
                 dotObj.transform.SetParent(_arenaRoot, false);
-                dotObj.transform.localScale = new Vector3(0.028f / 1.28f, 0.135f / 1.28f, 1f);
+                dotObj.transform.localScale = new Vector3(0.034f / 1.28f, 0.145f / 1.28f, 1f);
                 var dsr = dotObj.AddComponent<SpriteRenderer>();
                 dsr.sprite = ProceduralSprites.RoundedRect;
-                dsr.color = new Color(0.957f, 0.28f, 0.39f, 0.50f);
+                dsr.color = new Color(0.92f, 0.95f, 1.00f, 0.68f);
                 dsr.sortingOrder = 2;
                 _aimDots[i] = dsr;
             }

@@ -10,7 +10,7 @@ namespace SatisfyRings.Editor
     {
         private const string ProductName = "CatBalls";
         private const string BundleId = "com.animalballs";
-        private const string Version = "1.2.0";
+        private const string Version = "1.3.0";
 
         [MenuItem("CatBalls/Setup Mobile Settings (iOS & Android)")]
         public static void ConfigureMobileSettings()
@@ -51,8 +51,8 @@ namespace SatisfyRings.Editor
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.bundleVersionCode = 3;
-            PlayerSettings.iOS.buildNumber = "3";
+            PlayerSettings.Android.bundleVersionCode = 4;
+            PlayerSettings.iOS.buildNumber = "4";
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
             var icon = LoadIcon("Assets/Resources/Art/app_icon.png");
             var background = LoadIcon("Assets/AppIcons/adaptive_background.png");

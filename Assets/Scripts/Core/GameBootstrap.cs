@@ -72,7 +72,7 @@ namespace SatisfyRings.Core
 
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.08f, 0.09f, 0.13f, 1f); // Deep dark slate fallback
+            cam.backgroundColor = new Color(0.067f, 0.086f, 0.173f, 1f); // Deep Indigo Base #11162C
             cam.transform.position = new Vector3(0f, 0f, -10f);
 
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);

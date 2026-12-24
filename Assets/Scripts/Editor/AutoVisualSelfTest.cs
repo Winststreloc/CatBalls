@@ -32,8 +32,8 @@ namespace SatisfyRings.Editor
             }
 
             Assert(CatCatalog.Skins.Length == 7, $"Companion skins == 7 (got {CatCatalog.Skins.Length})");
-            Assert(CatCatalog.MergeTierCats.Length == 10, $"Merge tier kittens == 10 (got {CatCatalog.MergeTierCats.Length})");
-            Assert(CatCatalog.MergeTierRadii.Length == 10, $"Merge tier radii == 10 (got {CatCatalog.MergeTierRadii.Length})");
+            Assert(CatCatalog.MergeTierCats.Length == 11, $"Merge tier kittens == 11 (got {CatCatalog.MergeTierCats.Length})");
+            Assert(CatCatalog.MergeTierRadii.Length == 11, $"Merge tier radii == 11 (got {CatCatalog.MergeTierRadii.Length})");
             var breeds = new HashSet<CatBreed>();
             foreach (var kitten in CatCatalog.MergeTierCats) breeds.Add(kitten.Breed);
             Assert(breeds.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own kitten design");
@@ -100,9 +100,9 @@ namespace SatisfyRings.Editor
                 && richProfile.PawCoins == 20 - CompanionProgress.UnlockCost(meowIndex),
                 "MeowDonalds unlocks with paw coins and becomes the active companion");
 
-            // Verify the 4.2-wide jar fits two top-tier animals side by side.
+            // Verify the full-width 6.84 arena fits top-tier animals comfortably.
             float topDiam = CatCatalog.MergeTierRadii[CatCatalog.MaxTier] * 2f;
-            Assert(topDiam * 2f < 4.2f - 0.3f, "Jar fits two Emperors with breathing room");
+            Assert(topDiam < 6.84f - 1.0f, "Arena fits Super-Cat with breathing room");
 
             // Tutorial level catalog invariants
             Assert(LevelCatalog.Count == 12, $"Tutorial levels == 12 (got {LevelCatalog.Count})");

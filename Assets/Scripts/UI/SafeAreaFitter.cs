@@ -33,6 +33,16 @@ namespace SatisfyRings.UI
         {
             if (_rect == null) _rect = GetComponent<RectTransform>();
 
+            var cam = Camera.main;
+            if (cam != null && cam.targetTexture != null)
+            {
+                _rect.anchorMin = Vector2.zero;
+                _rect.anchorMax = Vector2.one;
+                _rect.offsetMin = Vector2.zero;
+                _rect.offsetMax = Vector2.zero;
+                return;
+            }
+
             Rect safe = Screen.safeArea;
             _lastSafeArea = safe;
             _lastScreenSize = new Vector2Int(Screen.width, Screen.height);
