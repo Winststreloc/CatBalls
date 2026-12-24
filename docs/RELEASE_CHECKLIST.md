@@ -5,6 +5,7 @@
 - [ ] **Support email.** Replace both `SUPPORT EMAIL NOT SET` markers in `PRIVACY_POLICY.md`. Google Play requires a contact email, and the App Store requires a support URL.
 - [ ] **Asset rights.** Clear or replace every item in [ASSET_RIGHTS.md](ASSET_RIGHTS.md).
 - [ ] **Cat names.** Several names do not match their pictures. For example, "Siamese" is a ginger cat and "Lion" appears to be a close-up of the same white cat as "Smudge".
+- [ ] **Leaderboard.** Create the board `endless_best_v1` in the Unity Dashboard by following [LEADERBOARD.md](LEADERBOARD.md). Until then the leaderboard screen says it cannot be reached. Do not change the Unity cloud project ID in `ProjectSettings.asset`.
 - [x] **Bundle ID.** `com.cats.balls`, as registered in App Store Connect. Android uses the same ID. It cannot be changed after the first upload.
 
 ## Crash reporting and analytics
@@ -19,7 +20,7 @@ Until one is connected, crashes on players' phones can be seen only through the 
 - [ ] Android vibration works on a real phone.
 
 ## Store data forms
-These answers cover paid boosts only. They come from Unity's documentation for In-App Purchasing 5.6.2, not from watching the game's network traffic, so check them against the final build.
+These answers cover paid boosts and the leaderboard. They come from Unity's documentation and the game's code, not from watching the game's network traffic, so check them against the final build.
 
 **Google Play, Data safety** ([Unity's table](https://docs.unity.com/en-us/iap/privacy-and-consent/google-play-data-safety)). All of it is collected, not shared, encrypted in transit and required. The purposes are app functionality and analytics, except crash logs, which are analytics only.
 - Approximate location (processed ephemerally)
@@ -28,9 +29,17 @@ These answers cover paid boosts only. They come from Unity's documentation for I
 - Crash logs, diagnostics and other app performance data
 - Device or other IDs
 
+The leaderboard adds these, only after the player taps Join, so they are optional ([Leaderboards](https://docs.unity.com/en-us/leaderboards/privacy-and-consent/google-play-data-safety), [Authentication](https://docs.unity.com/ugs/manual/authentication/manual/google-data-safety)):
+- User IDs and approximate location, for app functionality. Unity's tables mark the user ID as shared with Unity and its vendors, unlike the purchase table. Google does not count a transfer to a service provider as sharing, so decide which answer fits.
+- The best score. Unity's tables do not list it; "Other actions" under App activity looks closest.
+
+For data deletion, the game can delete the online score itself. For purchase data, players have to contact you.
+
 **App Store, App Privacy** ([Unity's privacy manifest](https://docs.unity.com/en-us/iap/privacy-and-consent/apple-privacy-manifest)). All of it is linked to the user and none is used for tracking.
 - Purchase History, User ID, Device ID, Product Interaction: analytics and app functionality
 - Other Diagnostic Data, Other Usage Data: analytics
+
+The leaderboard adds User ID and Coarse Location for app functionality ([Unity's manifest](https://docs.unity.com/ugs/en-us/manual/leaderboards/manual/privacy/apple-privacy-survey)). The best score fits Gameplay Content best; this is our reading, not Unity's.
 
 Declare in-app purchases in both stores, and create the four products by following [IN_APP_PURCHASES.md](IN_APP_PURCHASES.md).
 
