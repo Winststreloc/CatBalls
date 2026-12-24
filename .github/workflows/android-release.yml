@@ -37,7 +37,8 @@ jobs:
         run: |
           curl -fsSL https://unity.com/install.sh | bash
           export PATH="$HOME/.local/bin:$HOME/.unity/bin:/usr/local/bin:$PATH"
-          unity install 6000.7.1f1 -m android --cm --architecture arm64
+          # The repository owner accepted the Android SDK and NDK licence terms on 2026-12-24.
+          unity install 6000.7.1f1 -m android --cm --accept-eula --architecture arm64
 
       # Signed with the upload key when the four ANDROID_* secrets exist, otherwise debug-signed.
       - name: Build .aab
