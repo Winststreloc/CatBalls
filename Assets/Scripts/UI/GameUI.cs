@@ -16,17 +16,17 @@ namespace SatisfyRings.UI
     /// </summary>
     public partial class GameUI : MonoBehaviour
     {
-        // Serious sleek dark-slate meme arcade palette
-        private static readonly Color CreamCard = new Color(0.11f, 0.13f, 0.18f, 0.96f);
-        private static readonly Color CreamSoft = new Color(0.16f, 0.19f, 0.26f, 0.96f);
-        private static readonly Color CocoaText = new Color(0.95f, 0.96f, 0.98f, 1f);
-        private static readonly Color CocoaMuted = new Color(0.58f, 0.64f, 0.75f, 1f);
-        private static readonly Color CoralPrimary = new Color(0.23f, 0.51f, 0.96f, 1f);
-        private static readonly Color MintAccent = new Color(0.07f, 0.72f, 0.51f, 1f);
-        private static readonly Color HoneyGold = new Color(0.96f, 0.62f, 0.06f, 1f);
-        private static readonly Color CaramelBorder = new Color(0.22f, 0.27f, 0.36f, 1f);
-        private static readonly Color DarkInk = new Color(0.07f, 0.09f, 0.13f, 1f);
-        private const float ButtonGap = 32f;
+        // Apple Glass / Minimal dark palette
+        private static readonly Color CreamCard = new Color(0.14f, 0.17f, 0.24f, 0.74f);
+        private static readonly Color CreamSoft = new Color(0.20f, 0.24f, 0.34f, 0.78f);
+        private static readonly Color CocoaText = new Color(0.96f, 0.97f, 0.99f, 1f);
+        private static readonly Color CocoaMuted = new Color(0.62f, 0.68f, 0.78f, 1f);
+        private static readonly Color CoralPrimary = new Color(0.20f, 0.52f, 1.00f, 0.92f);
+        private static readonly Color MintAccent = new Color(0.10f, 0.74f, 0.56f, 0.88f);
+        private static readonly Color HoneyGold = new Color(0.96f, 0.65f, 0.14f, 0.90f);
+        private static readonly Color CaramelBorder = new Color(1.00f, 1.00f, 1.00f, 0.16f);
+        private static readonly Color DarkInk = new Color(0.06f, 0.08f, 0.12f, 1f);
+        private const float ButtonGap = 24f;
         private const float ControlWidth = 1000f;
 
         private GameManager _gm;
@@ -83,7 +83,8 @@ namespace SatisfyRings.UI
 
         // Main menu
         private Text _menuBestText;
-        private MenuKittenPreview _menuKitten;
+        private Image _menuHeroImg;
+        private int _menuHeroTier = 9;
         private Text _menuMuteText;
 
         // HUD
@@ -253,66 +254,96 @@ namespace SatisfyRings.UI
             AddCozyBackdrop(_mainMenuPanel);
 
             var menuBox = CreateVBox(_mainMenuPanel.transform, "MenuBox", ButtonGap, new RectOffset(0, 0, 0, 0));
-            CenterWidth(menuBox, 960f, 0.035f, 0.97f);
+            CenterWidth(menuBox, 940f, 0.04f, 0.965f);
             var vlg = menuBox.GetComponent<VerticalLayoutGroup>();
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childForceExpandWidth = true;
 
-            // Top utility bar: personal best + settings + music
-            var topBar = CreateHBox(menuBox, "TopUtil", 24f, 140f);
-            var bestPill = CreatePillCard(topBar, CreamCard, 140f);
+            // Slim Apple Glass utility bar: personal best + settings + music
+            var topBar = CreateHBox(menuBox, "TopUtil", 18f, 104f);
+            var bestPill = CreatePillCard(topBar, CreamCard, 104f);
             AddFlexibleWidth(bestPill, 1f);
-            _menuBestText = CreateText(bestPill.transform, Localization.BestLine(_gm.BestScore), 48, FontStyle.Bold, CocoaText);
-            Stretch(_menuBestText.rectTransform, 0f, 0f, 1f, 1f);
+            _menuBestText = CreateText(bestPill.transform, Localization.BestLine(_gm.BestScore), 38, FontStyle.Bold, CocoaText);
+            Stretch(_menuBestText.rectTransform, 0.04f, 0f, 0.96f, 1f);
 
-            var settingsBtn = CreateMenuIconButton(topBar, 140f, 140f, OpenSettings);
-            AddLayoutWidth(settingsBtn.gameObject, 140f);
+            var settingsBtn = CreateMenuIconButton(topBar, 104f, 104f, OpenSettings);
+            AddLayoutWidth(settingsBtn.gameObject, 104f);
 
-            var muteBtn = CreateChunkyButton(topBar, _gm.MusicEnabled ? "♪" : "✕", CreamCard, CaramelBorder, CocoaText, 140f, ToggleMusic);
-            AddLayoutWidth(muteBtn.gameObject, 140f);
+            var muteBtn = CreateChunkyButton(topBar, _gm.MusicEnabled ? "♪" : "✕", CreamCard, CaramelBorder, CocoaText, 104f, ToggleMusic);
+            AddLayoutWidth(muteBtn.gameObject, 104f);
             _menuMuteText = muteBtn.GetComponentInChildren<Text>();
 
-            CreateSpacer(menuBox, 1f, 22f);
+            CreateSpacer(menuBox, 1f, 28f);
 
-            // Title logo + subtitle
-            var title = CreateText(menuBox, Application.productName, 112, FontStyle.Bold, CocoaText);
-            AddLayoutHeight(title.gameObject, 134f);
+            // Clean Apple Arcade title block
+            var title = CreateText(menuBox, Application.productName, 96, FontStyle.Bold, CocoaText);
+            AddLayoutHeight(title.gameObject, 114f);
             title.resizeTextForBestFit = true;
-            title.resizeTextMinSize = 76;
-            title.resizeTextMaxSize = 112;
+            title.resizeTextMinSize = 68;
+            title.resizeTextMaxSize = 96;
 
-            var subtitle = CreateText(menuBox, Localization.Subtitle, 48, FontStyle.Bold, CocoaMuted);
-            AddLayoutHeight(subtitle.gameObject, 68f);
+            var subtitle = CreateText(menuBox, Localization.Subtitle, 36, FontStyle.Normal, CocoaMuted);
+            AddLayoutHeight(subtitle.gameObject, 52f);
 
-            var heroObj = new GameObject("MenuKitten");
-            heroObj.transform.SetParent(menuBox, false);
-            heroObj.AddComponent<RectTransform>();
-            var heroLe = heroObj.AddComponent<LayoutElement>();
-            heroLe.preferredHeight = 625f;
-            heroLe.minHeight = 270f;
-            heroLe.flexibleHeight = 0f;
-            _menuKitten = heroObj.AddComponent<MenuKittenPreview>();
-            var hitArea = heroObj.GetComponent<RawImage>();
+            CreateSpacer(menuBox, 0.6f, 20f);
+
+            // Meme Cat Hero Showcase (tap to cycle meme cats with spring bounce!)
+            var heroSlot = new GameObject("MemeHeroSlot");
+            heroSlot.transform.SetParent(menuBox, false);
+            heroSlot.AddComponent<RectTransform>();
+            AddLayoutHeight(heroSlot, 430f);
+
+            var haloObj = new GameObject("HeroGlow");
+            haloObj.transform.SetParent(heroSlot.transform, false);
+            var haloImg = haloObj.AddComponent<Image>();
+            haloImg.sprite = ProceduralSprites.SoftGlow;
+            haloImg.color = new Color(0.24f, 0.56f, 1.00f, 0.24f);
+            haloImg.raycastTarget = false;
+            var haloRt = haloObj.GetComponent<RectTransform>();
+            haloRt.anchorMin = new Vector2(0.5f, 0.5f);
+            haloRt.anchorMax = new Vector2(0.5f, 0.5f);
+            haloRt.sizeDelta = new Vector2(520f, 520f);
+
+            var heroObj = new GameObject("MenuMemeCat");
+            heroObj.transform.SetParent(heroSlot.transform, false);
+            _menuHeroImg = heroObj.AddComponent<Image>();
+            _menuHeroImg.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[_menuHeroTier]);
+            _menuHeroImg.preserveAspect = true;
+            var heroRt = heroObj.GetComponent<RectTransform>();
+            heroRt.anchorMin = new Vector2(0.5f, 0.5f);
+            heroRt.anchorMax = new Vector2(0.5f, 0.5f);
+            heroRt.sizeDelta = new Vector2(390f, 390f);
+
+            var heroSpring = heroObj.AddComponent<UIButtonSpring>();
             var heroBtn = heroObj.AddComponent<Button>();
-            heroBtn.targetGraphic = hitArea;
+            heroBtn.targetGraphic = _menuHeroImg;
             heroBtn.transition = Selectable.Transition.None;
             heroBtn.onClick.AddListener(() =>
             {
-                _menuKitten.Celebrate();
+                _menuHeroTier = (_menuHeroTier + 1) % CatCatalog.MergeTierCats.Length;
+                _menuHeroImg.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[_menuHeroTier]);
+                heroSpring.Punch();
                 ProceduralAudio.Instance?.PlayAnimalChime();
                 HapticService.Trigger(HapticStrength.Light);
             });
 
-            // Primary Play button (endless mode)
-            CreateChunkyButton(menuBox, Localization.Play, CoralPrimary, new Color(0.14f, 0.33f, 0.72f, 1f), Color.white, 176f, () =>
+            CreateSpacer(menuBox, 1f, 28f);
+
+            // Primary PLAY glass button
+            CreateChunkyButton(menuBox, Localization.Play, CoralPrimary, CaramelBorder, Color.white, 148f, () =>
             {
                 _showLevelsOnMenu = false;
                 _gm.StartGame();
             });
-            // Tutorial levels button (optional, both modes available from the start)
-            CreateChunkyButton(menuBox, Localization.Tutorial, MintAccent, new Color(0.04f, 0.48f, 0.34f, 1f), Color.white, 156f, OpenLevelSelect);
 
-            CreateChunkyButton(menuBox, Localization.MyCompanions, CreamCard, CaramelBorder, CocoaText, 148f, OpenCompanionPopup);
+            // 2 compact frosted glass buttons side-by-side below PLAY
+            var secondaryRow = CreateHBox(menuBox, "MenuSecondaryRow", 20f, 114f);
+            var tutBtn = CreateChunkyButton(secondaryRow, Localization.Tutorial, CreamSoft, CaramelBorder, CocoaText, 114f, OpenLevelSelect);
+            AddFlexibleWidth(tutBtn.gameObject, 1f);
+            var compBtn = CreateChunkyButton(secondaryRow, Localization.MyCompanions, CreamSoft, CaramelBorder, CocoaText, 114f, OpenCompanionPopup);
+            AddFlexibleWidth(compBtn.gameObject, 1f);
+
+            CreateSpacer(menuBox, 0.3f, 12f);
 
             RefreshPortraits();
         }
@@ -338,105 +369,104 @@ namespace SatisfyRings.UI
         {
             _hudPanel = CreateFullScreenPanel("HudPanel", Color.clear);
 
-            // Fixed-height HIG top bar pinned to top of safe area, centered max ~1000px wide
-            var topBar = CreateHBox(_hudPanel.transform, "HudTopBar", 20f, 136f);
-            CenterWidthTop(topBar, ControlWidth, 14f, 136f);
+            // Compact Apple Glass top bar (102px tall)
+            var topBar = CreateHBox(_hudPanel.transform, "HudTopBar", 16f, 102f);
+            CenterWidthTop(topBar, ControlWidth, 10f, 102f);
 
-            var backBtn = CreateChunkyButton(topBar, "←", CreamCard, CaramelBorder, CocoaText, 136f, () => _gm.OpenMainMenu());
-            AddLayoutWidth(backBtn.gameObject, 124f);
+            var backBtn = CreateChunkyButton(topBar, "←", CreamCard, CaramelBorder, CocoaText, 102f, () => _gm.OpenMainMenu());
+            AddLayoutWidth(backBtn.gameObject, 100f);
 
-            var statsPill = CreatePillCard(topBar, CreamCard, 136f);
+            var statsPill = CreatePillCard(topBar, CreamCard, 102f);
             AddFlexibleWidth(statsPill, 1f);
-            var statsH = CreateHBox(statsPill.transform, "StatsH", 12f, 136f);
+            var statsH = CreateHBox(statsPill.transform, "StatsH", 10f, 102f);
             Stretch(statsH, 0f, 0f, 1f, 1f);
-            statsH.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(24, 24, 0, 0);
+            statsH.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(22, 22, 0, 0);
 
-            _scoreText = CreateText(statsH, Localization.ScoreLine(0), 46, FontStyle.Bold, CocoaText);
+            _scoreText = CreateText(statsH, Localization.ScoreLine(0), 40, FontStyle.Bold, CocoaText);
             _scoreText.alignment = TextAnchor.MiddleLeft;
             _scoreText.resizeTextForBestFit = true;
-            _scoreText.resizeTextMinSize = 34;
-            _scoreText.resizeTextMaxSize = 46;
+            _scoreText.resizeTextMinSize = 28;
+            _scoreText.resizeTextMaxSize = 40;
             AddFlexibleWidth(_scoreText.gameObject, 1f);
-            AddLayoutHeight(_scoreText.gameObject, 96f);
+            AddLayoutHeight(_scoreText.gameObject, 78f);
 
-            _hudBestText = CreateText(statsH, Localization.BestLine(_gm.BestScore), 38, FontStyle.Bold, CocoaMuted);
+            _hudBestText = CreateText(statsH, Localization.BestLine(_gm.BestScore), 32, FontStyle.Normal, CocoaMuted);
             _hudBestText.alignment = TextAnchor.MiddleRight;
             _hudBestText.resizeTextForBestFit = true;
-            _hudBestText.resizeTextMinSize = 28;
-            _hudBestText.resizeTextMaxSize = 38;
+            _hudBestText.resizeTextMinSize = 24;
+            _hudBestText.resizeTextMaxSize = 32;
             AddFlexibleWidth(_hudBestText.gameObject, 1f);
-            AddLayoutHeight(_hudBestText.gameObject, 96f);
+            AddLayoutHeight(_hudBestText.gameObject, 78f);
 
-            var nextPill = CreatePillCard(topBar, CreamCard, 136f);
-            AddLayoutWidth(nextPill, 124f);
+            var nextPill = CreatePillCard(topBar, CreamCard, 102f);
+            AddLayoutWidth(nextPill, 102f);
             var nextImgObj = new GameObject("NextCatImg");
             nextImgObj.transform.SetParent(nextPill.transform, false);
             _nextCatPreviewImg = nextImgObj.AddComponent<Image>();
             _nextCatPreviewImg.preserveAspect = true;
             _nextCatPreviewImg.raycastTarget = false;
-            Stretch(_nextCatPreviewImg.rectTransform, 0.03f, 0.03f, 0.97f, 0.97f);
+            Stretch(_nextCatPreviewImg.rectTransform, 0.10f, 0.10f, 0.90f, 0.90f);
 
-            var pauseBtn = CreateChunkyButton(topBar, "||", CreamCard, CaramelBorder, CocoaText, 136f, () => _gm.SetPaused(true));
-            AddLayoutWidth(pauseBtn.gameObject, 124f);
+            var pauseBtn = CreateChunkyButton(topBar, "||", CreamCard, CaramelBorder, CocoaText, 102f, () => _gm.SetPaused(true));
+            AddLayoutWidth(pauseBtn.gameObject, 100f);
 
-            // Floating combo banner anchored just below the objective card
-            _comboText = CreateText(_hudPanel.transform, "", 56, FontStyle.Bold, CoralPrimary);
-            AnchorTopCentered(_comboText.rectTransform, 940f, 293f, 70f);
-
-            // Non-blocking toast banner
-            _toastText = CreateText(_hudPanel.transform, "", 44, FontStyle.Bold, new Color(0.32f, 0.86f, 0.64f, 1f));
-            AnchorTopCentered(_toastText.rectTransform, 940f, 365f, 62f);
-
-            // Objective card (level goal + drops left)
-            var objCard = CreatePillCard(_hudPanel.transform, CreamCard, 108f);
-            CenterWidthTop(objCard.transform, ControlWidth, 176f, 108f);
-            var objRow = CreateHBox(objCard.transform, "ObjRow", 10f, 108f);
+            // Slim objective bar (72px tall)
+            var objCard = CreatePillCard(_hudPanel.transform, CreamCard, 72f);
+            CenterWidthTop(objCard.transform, ControlWidth, 124f, 72f);
+            var objRow = CreateHBox(objCard.transform, "ObjRow", 10f, 72f);
             Stretch(objRow, 0f, 0f, 1f, 1f);
-            objRow.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(24, 24, 0, 0);
-            _objectiveText = CreateText(objRow, Localization.EndlessMode, 38, FontStyle.Bold, CocoaText);
+            objRow.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(22, 22, 0, 0);
+            _objectiveText = CreateText(objRow, Localization.EndlessMode, 32, FontStyle.Bold, CocoaText);
             _objectiveText.alignment = TextAnchor.MiddleLeft;
             _objectiveText.resizeTextForBestFit = true;
-            _objectiveText.resizeTextMinSize = 28;
-            _objectiveText.resizeTextMaxSize = 38;
+            _objectiveText.resizeTextMinSize = 24;
+            _objectiveText.resizeTextMaxSize = 32;
             AddFlexibleWidth(_objectiveText.gameObject, 1f);
-            AddLayoutHeight(_objectiveText.gameObject, 88f);
-            _dropsText = CreateText(objRow, "", 34, FontStyle.Bold, CocoaMuted);
+            AddLayoutHeight(_objectiveText.gameObject, 60f);
+            _dropsText = CreateText(objRow, "", 30, FontStyle.Normal, CocoaMuted);
             _dropsText.alignment = TextAnchor.MiddleRight;
             _dropsText.resizeTextForBestFit = true;
-            _dropsText.resizeTextMinSize = 24;
-            _dropsText.resizeTextMaxSize = 34;
-            AddLayoutWidth(_dropsText.gameObject, 360f);
-            AddLayoutHeight(_dropsText.gameObject, 76f);
+            _dropsText.resizeTextMinSize = 22;
+            _dropsText.resizeTextMaxSize = 30;
+            AddLayoutWidth(_dropsText.gameObject, 320f);
+            AddLayoutHeight(_dropsText.gameObject, 56f);
 
-            // Level hint card under the toast
-            var hintObj = CreatePillCard(_hudPanel.transform, HoneyGold, 104f);
-            CenterWidthTop(hintObj.transform, ControlWidth, 433f, 104f);
-            _hintText = CreateText(hintObj.transform, "", 34, FontStyle.Bold, CocoaText);
+            // Floating combo & toast banners
+            _comboText = CreateText(_hudPanel.transform, "", 48, FontStyle.Bold, CoralPrimary);
+            AnchorTopCentered(_comboText.rectTransform, 940f, 206f, 58f);
+
+            _toastText = CreateText(_hudPanel.transform, "", 38, FontStyle.Bold, new Color(0.32f, 0.86f, 0.64f, 1f));
+            AnchorTopCentered(_toastText.rectTransform, 940f, 266f, 52f);
+
+            // Level hint card
+            var hintObj = CreatePillCard(_hudPanel.transform, HoneyGold, 80f);
+            CenterWidthTop(hintObj.transform, ControlWidth, 324f, 80f);
+            _hintText = CreateText(hintObj.transform, "", 32, FontStyle.Bold, DarkInk);
             _hintText.resizeTextForBestFit = true;
-            _hintText.resizeTextMinSize = 24;
-            _hintText.resizeTextMaxSize = 34;
+            _hintText.resizeTextMinSize = 22;
+            _hintText.resizeTextMaxSize = 32;
             Stretch(_hintText.rectTransform, 0.03f, 0f, 0.97f, 1f);
             _hintCard = hintObj;
             _hintCard.SetActive(false);
 
-            // Skill bar (remove + shake) pinned above the evolution strip
-            var skillBar = CreateHBox(_hudPanel.transform, "SkillBar", ButtonGap, 132f);
-            CenterWidthBottom(skillBar.gameObject, ControlWidth, 256f, 132f);
-            var removeBtn = CreateChunkyButton(skillBar, "", HoneyGold, new Color(0.68f, 0.40f, 0.02f, 1f), DarkInk, 132f, () => _mergeGame?.ToggleRemoveMode());
+            // Compact Skill bar (96px tall) pinned above single-row evolution dock
+            var skillBar = CreateHBox(_hudPanel.transform, "SkillBar", 18f, 96f);
+            CenterWidthBottom(skillBar.gameObject, ControlWidth, 140f, 96f);
+            var removeBtn = CreateChunkyButton(skillBar, "", HoneyGold, CaramelBorder, DarkInk, 96f, () => _mergeGame?.ToggleRemoveMode());
             AddFlexibleWidth(removeBtn.gameObject, 1f);
             _removeBtnImage = removeBtn.GetComponent<Image>();
             _removeBtnText = removeBtn.GetComponentInChildren<Text>();
 
-            var shakeBtn = CreateChunkyButton(skillBar, "", MintAccent, new Color(0.04f, 0.48f, 0.34f, 1f), Color.white, 132f, () => _mergeGame?.UseShake());
+            var shakeBtn = CreateChunkyButton(skillBar, "", MintAccent, CaramelBorder, Color.white, 96f, () => _mergeGame?.UseShake());
             AddFlexibleWidth(shakeBtn.gameObject, 1f);
             _shakeBtnText = shakeBtn.GetComponentInChildren<Text>();
 
             BuildEvolutionCards();
 
-            // First-run Onboarding Banner (sits above the skill bar, auto-hides after first drop)
-            var onbCard = CreatePillCard(_hudPanel.transform, HoneyGold, 96f);
-            CenterWidthBottom(onbCard, 940f, 414f, 96f);
-            var onbTxt = CreateText(onbCard.transform, Localization.OnboardingHint, 36, FontStyle.Bold, DarkInk);
+            // Compact Onboarding Banner
+            var onbCard = CreatePillCard(_hudPanel.transform, HoneyGold, 78f);
+            CenterWidthBottom(onbCard, 940f, 250f, 78f);
+            var onbTxt = CreateText(onbCard.transform, Localization.OnboardingHint, 32, FontStyle.Bold, DarkInk);
             Stretch(onbTxt.rectTransform, 0.04f, 0f, 0.96f, 1f);
             _onboardingBanner = onbCard;
             _onboardingBanner.SetActive(false);
@@ -444,16 +474,16 @@ namespace SatisfyRings.UI
 
         private void BuildEvolutionCards()
         {
-            var evoPill = CreatePillCard(_hudPanel.transform, CreamCard, 214f);
-            CenterWidthBottom(evoPill, ControlWidth, 16f, 214f);
-            var columns = CreateVBox(evoPill.transform, "EvolutionCards", 12f, new RectOffset(16, 16, 9, 9));
-            Stretch(columns, 0f, 0f, 1f, 1f);
-            Transform row = null;
+            // Single-row Apple Glass Dock for all 10 meme cats (112px tall)
+            var evoPill = CreatePillCard(_hudPanel.transform, CreamCard, 112f);
+            CenterWidthBottom(evoPill, ControlWidth, 14f, 112f);
+            var row = CreateHBox(evoPill.transform, "EvolutionDock", 8f, 94f);
+            Stretch(row, 0f, 0f, 1f, 1f);
+            row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(14, 14, 9, 9);
+
             _evolutionHighlightRings = new Image[CatCatalog.MergeTierCats.Length];
             for (int i = 0; i < CatCatalog.MergeTierCats.Length; i++)
             {
-                if (i % 5 == 0)
-                    row = CreateHBox(columns, "EvolutionRow", 20f, 92f);
                 var catSkin = CatCatalog.MergeTierCats[i];
                 Color rarityCol = CatCatalog.GetRarityColor(catSkin.Rarity);
 
@@ -462,7 +492,7 @@ namespace SatisfyRings.UI
                 AddFlexibleWidth(slot, 1f);
                 AddLayoutHeight(slot, 92f);
                 var ring = slot.AddComponent<Image>();
-                ring.sprite = ProceduralSprites.RoundedRect;
+                ring.sprite = ProceduralSprites.GlassSurface;
                 ring.type = Image.Type.Sliced;
                 ring.color = new Color(rarityCol.r, rarityCol.g, rarityCol.b, 0.22f);
                 ring.raycastTarget = true;
@@ -474,11 +504,13 @@ namespace SatisfyRings.UI
                 img.sprite = ProceduralSprites.GetCatSprite(catSkin);
                 img.preserveAspect = true;
                 img.raycastTarget = false;
-                Stretch(img.rectTransform, 0.03f, 0f, 0.97f, 1f);
+                Stretch(img.rectTransform, 0.06f, 0.06f, 0.94f, 0.94f);
 
                 int capturedTier = i;
+                slot.AddComponent<UIButtonSpring>();
                 var slotBtn = slot.AddComponent<Button>();
                 slotBtn.targetGraphic = ring;
+                slotBtn.transition = Selectable.Transition.None;
                 slotBtn.onClick.AddListener(() =>
                 {
                     ProceduralAudio.Instance?.PlayAnimalChime();
@@ -486,7 +518,6 @@ namespace SatisfyRings.UI
                     ShowCatInfo(capturedTier);
                 });
             }
-
         }
 
         // ================= PAUSE, SETTINGS & RESET POPUPS =================
@@ -1234,26 +1265,30 @@ namespace SatisfyRings.UI
             var obj = new GameObject("PillCard");
             obj.transform.SetParent(parent, false);
             var img = obj.AddComponent<Image>();
-            img.sprite = ProceduralSprites.RoundedRect;
+            img.sprite = ProceduralSprites.GlassSurface;
             img.type = Image.Type.Sliced;
             img.color = color;
 
+            var outline = obj.AddComponent<Outline>();
+            outline.effectColor = new Color(1f, 1f, 1f, 0.14f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
             var shadow = obj.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.46f);
-            shadow.effectDistance = new Vector2(0f, -6f);
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.30f);
+            shadow.effectDistance = new Vector2(0f, -4f);
 
             AddLayoutHeight(obj, height);
             return obj;
         }
 
         /// <summary>
-        /// Icon-only menu button with three hand-drawn bars (avoids missing unicode glyphs in Rubik).
+        /// Icon-only menu button with three clean thin bars.
         /// </summary>
         private static Button CreateMenuIconButton(Transform parent, float width, float height, UnityEngine.Events.UnityAction onClick)
         {
             var btn = CreateChunkyButton(parent, "", CreamCard, CaramelBorder, CocoaText, height, onClick);
-            float barHeight = Mathf.Max(7f, height * 0.075f);
-            float spacing = height * 0.165f;
+            float barHeight = Mathf.Max(5f, height * 0.06f);
+            float spacing = height * 0.16f;
             for (int i = -1; i <= 1; i++)
             {
                 var barObj = new GameObject("MenuBar");
@@ -1262,11 +1297,12 @@ namespace SatisfyRings.UI
                 bar.sprite = ProceduralSprites.RoundedRect;
                 bar.type = Image.Type.Sliced;
                 bar.color = CocoaText;
+                bar.raycastTarget = false;
                 var rt = barObj.GetComponent<RectTransform>();
                 rt.anchorMin = new Vector2(0.5f, 0.5f);
                 rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(width * 0.44f, barHeight);
+                rt.sizeDelta = new Vector2(width * 0.42f, barHeight);
                 rt.anchoredPosition = new Vector2(0f, i * spacing);
             }
             return btn;
@@ -1277,25 +1313,31 @@ namespace SatisfyRings.UI
             var obj = new GameObject($"Btn_{label}");
             obj.transform.SetParent(parent, false);
             var img = obj.AddComponent<Image>();
-            img.sprite = ProceduralSprites.RoundedRect;
+            img.sprite = ProceduralSprites.GlassSurface;
             img.type = Image.Type.Sliced;
             img.color = bgColor;
 
-            // Tactile 3D casual-game bottom lip shadow!
-            var lip = obj.AddComponent<Shadow>();
-            lip.effectColor = lipColor;
-            lip.effectDistance = new Vector2(0f, -10f);
+            // Crisp Apple Glass hairline border + soft ambient drop shadow
+            var rim = obj.AddComponent<Outline>();
+            rim.effectColor = new Color(1f, 1f, 1f, 0.22f);
+            rim.effectDistance = new Vector2(1.5f, -1.5f);
 
+            var shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.32f);
+            shadow.effectDistance = new Vector2(0f, -4f);
+
+            obj.AddComponent<UIButtonSpring>();
             var btn = obj.AddComponent<Button>();
             btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(onClick);
             AddLayoutHeight(obj, height);
 
-            var txt = CreateText(obj.transform, label, 54, FontStyle.Bold, textColor);
-            Stretch(txt.rectTransform, 0.04f, 0f, 0.96f, 1f);
+            var txt = CreateText(obj.transform, label, 44, FontStyle.Bold, textColor);
+            Stretch(txt.rectTransform, 0.06f, 0f, 0.94f, 1f);
             txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = 32;
-            txt.resizeTextMaxSize = 66;
+            txt.resizeTextMinSize = 26;
+            txt.resizeTextMaxSize = 52;
             txt.verticalOverflow = VerticalWrapMode.Truncate;
             return btn;
         }

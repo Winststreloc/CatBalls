@@ -20,6 +20,7 @@ namespace SatisfyRings.Core
         private static Sprite _circleSprite;
         private static Sprite _softGlowSprite;
         private static Sprite _roundedRectSprite;
+        private static Sprite _glassSurfaceSprite;
         private static Sprite _starSprite;
         private static Sprite _cozyBgSprite;
         private static Sprite _emptySprite;
@@ -36,6 +37,7 @@ namespace SatisfyRings.Core
             _circleSprite = null;
             _softGlowSprite = null;
             _roundedRectSprite = null;
+            _glassSurfaceSprite = null;
             _starSprite = null;
             _cozyBgSprite = null;
             _emptySprite = null;
@@ -51,6 +53,7 @@ namespace SatisfyRings.Core
         public static Sprite Circle => _circleSprite ??= BuildCircleSprite(128, 0.04f);
         public static Sprite SoftGlow => _softGlowSprite ??= BuildSoftGlowSprite(128);
         public static Sprite RoundedRect => _roundedRectSprite ??= BuildRoundedRectSprite(128, 44);
+        public static Sprite GlassSurface => _glassSurfaceSprite ??= BuildGlassSurfaceSprite(128, 34);
         public static Sprite Star => _starSprite ??= BuildStarSprite(96);
 
         public static Font DefaultFont
@@ -412,6 +415,39 @@ namespace SatisfyRings.Core
                     float cy = Mathf.Clamp(y + 0.5f, r, size - r);
                     float dist = Mathf.Sqrt(Mathf.Pow((x + 0.5f) - cx, 2f) + Mathf.Pow((y + 0.5f) - cy, 2f));
                     pixels[y * size + x] = new Color(1f, 1f, 1f, 1f - SmoothStep01(r - 1.5f, r + 0.5f, dist));
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+        }
+
+        private static Sprite BuildGlassSurfaceSprite(int size, int cornerRadius)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[size * size];
+            float r = cornerRadius;
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y + 0.5f) / size; // 0 = bottom, 1 = top
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, r, size - r);
+                    float cy = Mathf.Clamp(y + 0.5f, r, size - r);
+                    float dist = Mathf.Sqrt(Mathf.Pow((x + 0.5f) - cx, 2f) + Mathf.Pow((y + 0.5f) - cy, 2f));
+                    float alpha = 1f - SmoothStep01(r - 1.5f, r + 0.5f, dist);
+                    if (alpha <= 0.001f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    // Frosted Apple Glass vertical sheen + crisp specular edge hairline
+                    float sheen = Mathf.Lerp(0.84f, 1.00f, Mathf.Pow(ny, 0.7f));
+                    float edgeDist = r - dist; // 0 at outer edge, grows inward
+                    float rim = (1f - SmoothStep01(1.4f, 3.6f, edgeDist)) * Mathf.Lerp(0.18f, 0.42f, ny);
+                    float lum = Mathf.Clamp01(sheen + rim);
+                    pixels[y * size + x] = new Color(lum, lum, lum, alpha);
                 }
             }
             tex.SetPixels(pixels);
