@@ -82,7 +82,7 @@ namespace SatisfyRings.Core
             }
         }
 
-        /// <summary>Loads a 3-sliced horizontal capsule sprite (384x160, 82px semicircle caps) from Resources/Art/UI/.</summary>
+        /// <summary>Loads a 3-sliced horizontal capsule sprite (384x160, exact 80px symmetric semicircle caps) from Resources/Art/UI/.</summary>
         public static Sprite GetUiPill(string name)
         {
             string key = "pill:" + name;
@@ -91,13 +91,13 @@ namespace SatisfyRings.Core
             if (tex == null) return CapsulePill;
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
-            float cap = tex.height * 0.51f;
+            float cap = tex.height * 0.50f;
             s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(cap, 0f, cap, 0f));
             _uiSpriteCache[key] = s;
             return s;
         }
 
-        /// <summary>Loads a 9-sliced rounded card sprite (256x256, 42px corners) from Resources/Art/UI/.</summary>
+        /// <summary>Loads a 9-sliced rounded card sprite (256x256, exact 48px circular corners) from Resources/Art/UI/.</summary>
         public static Sprite GetUiCard(string name = "card_navy")
         {
             string key = "card:" + name;
@@ -106,7 +106,7 @@ namespace SatisfyRings.Core
             if (tex == null) return GlassSurface;
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
-            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(42f, 42f, 42f, 42f));
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(48f, 48f, 48f, 48f));
             _uiSpriteCache[key] = s;
             return s;
         }

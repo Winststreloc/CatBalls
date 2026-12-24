@@ -325,12 +325,12 @@ namespace SatisfyRings.UI
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childForceExpandWidth = true;
 
-            // Bold HIG top utility bar: personal best + settings + music (136px tall)
-            var topBar = CreateHBox(menuBox, "TopUtil", 20f, 136f);
-            var bestPill = CreatePillCard(topBar, CreamCard, 136f);
+            // Bold HIG top utility bar: personal best capsule + 1:1 circular-cornered settings + music (132px tall)
+            var topBar = CreateHBox(menuBox, "TopUtil", 20f, 132f);
+            var bestPill = CreateDesignPillSurface(topBar, "pill_hud_dark", 132f);
             AddFlexibleWidth(bestPill, 1f);
             _menuBestText = CreateText(bestPill.transform, Localization.BestLine(_gm.BestScore), 48, FontStyle.Bold, CocoaText);
-            Stretch(_menuBestText.rectTransform, 0.05f, 0f, 0.95f, 1f);
+            Stretch(_menuBestText.rectTransform, 0.06f, 0f, 0.94f, 1f);
 
             var settingsBtn = CreateSquircleIconButton(topBar, "icon_gear", 132f, 66f, OpenSettings);
             AddLayoutWidth(settingsBtn.gameObject, 132f);
@@ -339,15 +339,16 @@ namespace SatisfyRings.UI
             var muteImg = muteBtn.GetComponent<Image>();
             if (muteImg != null)
             {
-                muteImg.sprite = ProceduralSprites.GetUiCard("squircle_btn_indigo");
-                muteImg.type = Image.Type.Sliced;
-                muteImg.pixelsPerUnitMultiplier = 1f;
+                muteImg.sprite = ProceduralSprites.GetUiSprite("squircle_btn_indigo");
+                muteImg.type = Image.Type.Simple;
+                muteImg.preserveAspect = true;
             }
             muteBtn.transition = Selectable.Transition.None;
             AddLayoutWidth(muteBtn.gameObject, 132f);
             _menuMuteText = muteBtn.GetComponentInChildren<Text>();
             if (_menuMuteText != null)
             {
+                Stretch(_menuMuteText.rectTransform, 0f, 0f, 1f, 1f);
                 _menuMuteText.fontSize = 54;
                 _menuMuteText.resizeTextMaxSize = 58;
             }
@@ -503,7 +504,7 @@ namespace SatisfyRings.UI
             bsRt.anchorMin = new Vector2(0f, 0.5f);
             bsRt.anchorMax = new Vector2(0f, 0.5f);
             bsRt.pivot = new Vector2(0f, 0.5f);
-            bsRt.anchoredPosition = new Vector2(14f, 3f);
+            bsRt.anchoredPosition = new Vector2(14f, 0f);
             bsRt.sizeDelta = new Vector2(52f, 52f);
 
             _hudBestText = CreateText(bestPill.transform, _gm.BestScore.ToString(), 44, FontStyle.Bold, Color.white);
@@ -517,7 +518,7 @@ namespace SatisfyRings.UI
             var hbRt = _hudBestText.rectTransform;
             hbRt.anchorMin = new Vector2(0f, 0f);
             hbRt.anchorMax = new Vector2(1f, 1f);
-            hbRt.offsetMin = new Vector2(68f, 6f);
+            hbRt.offsetMin = new Vector2(68f, 0f);
             hbRt.offsetMax = new Vector2(-18f, 0f);
 
             // Right: Large readable Timer Capsule (272x98px, 46px bold digits + 46px stopwatch icon)
@@ -539,7 +540,7 @@ namespace SatisfyRings.UI
             clkRt.anchorMin = new Vector2(0f, 0.5f);
             clkRt.anchorMax = new Vector2(0f, 0.5f);
             clkRt.pivot = new Vector2(0f, 0.5f);
-            clkRt.anchoredPosition = new Vector2(22f, 2f);
+            clkRt.anchoredPosition = new Vector2(22f, 0f);
             clkRt.sizeDelta = new Vector2(46f, 46f);
 
             _timerText = CreateText(timerPill.transform, "00:00", 46, FontStyle.Bold, new Color(0.92f, 0.96f, 1.00f, 1f));
@@ -547,7 +548,7 @@ namespace SatisfyRings.UI
             var tmrRt = _timerText.rectTransform;
             tmrRt.anchorMin = new Vector2(0f, 0f);
             tmrRt.anchorMax = new Vector2(1f, 1f);
-            tmrRt.offsetMin = new Vector2(72f, 4f);
+            tmrRt.offsetMin = new Vector2(72f, 0f);
             tmrRt.offsetMax = new Vector2(-18f, 0f);
 
             // ================= 2. DROP ZONE OVERLAYS: Top-Right "ДАЛЕЕ [🐱]", Wavy Danger Label, XP Level Bar, Gold Combo Badge =================
@@ -564,7 +565,7 @@ namespace SatisfyRings.UI
             var ntlRt = nextTopLbl.rectTransform;
             ntlRt.anchorMin = new Vector2(0f, 0f);
             ntlRt.anchorMax = new Vector2(1f, 1f);
-            ntlRt.offsetMin = new Vector2(24f, 4f);
+            ntlRt.offsetMin = new Vector2(24f, 0f);
             ntlRt.offsetMax = new Vector2(-114f, 0f);
 
             var nextTopCircle = new GameObject("NextCatRing");
@@ -577,7 +578,7 @@ namespace SatisfyRings.UI
             ntcRt.anchorMin = new Vector2(1f, 0.5f);
             ntcRt.anchorMax = new Vector2(1f, 0.5f);
             ntcRt.pivot = new Vector2(1f, 0.5f);
-            ntcRt.anchoredPosition = new Vector2(-10f, 2f);
+            ntcRt.anchoredPosition = new Vector2(-10f, 0f);
             ntcRt.sizeDelta = new Vector2(88f, 88f);
 
             var nextImgObj = new GameObject("NextCatImg");
@@ -768,7 +769,7 @@ namespace SatisfyRings.UI
             var lowerRow = CreateHBox(_hudPanel.transform, "BottomEvoAndPauseRow", 16f, 224f);
             CenterWidthBottom(lowerRow.gameObject, 1028f, 14f, 224f);
 
-            // Bottom-left Pause || button (exact CORE GAME SCREEN bottom-left placement!)
+            // Bottom-left Pause || button (100% pure circular-cornered 1:1 button)
             var pauseWrap = new GameObject("PauseBottomLeftWrap");
             pauseWrap.transform.SetParent(lowerRow, false);
             pauseWrap.AddComponent<RectTransform>();
@@ -780,36 +781,55 @@ namespace SatisfyRings.UI
             pbRt.anchorMax = new Vector2(0.5f, 0.5f);
             pbRt.anchoredPosition = Vector2.zero;
 
-            var evoCard = CreatePillCard(lowerRow, CreamCard, 224f);
-            AddFlexibleWidth(evoCard, 1f);
-            var vBox = CreateVBox(evoCard.transform, "EvolutionRows", 8f, new RectOffset(14, 14, 10, 10));
-            Stretch(vBox, 0f, 0f, 1f, 1f);
+            // 878x224 2-Row Continuous Wrapping Progression Arrow Card (Image.Type.Simple -> zero 9-slice distortion!)
+            var evoCard = new GameObject("EvoSnakeArrowCard");
+            evoCard.transform.SetParent(lowerRow, false);
+            var evoImg = evoCard.AddComponent<Image>();
+            evoImg.sprite = ProceduralSprites.GetUiSprite("evo_snake_arrow");
+            evoImg.type = Image.Type.Simple;
+            evoImg.preserveAspect = true;
+            evoImg.color = Color.white;
+            evoImg.raycastTarget = false;
+            AddLayoutWidth(evoCard, 878f);
+            AddLayoutHeight(evoCard, 224f);
 
             _evolutionHighlightRings = new Image[CatCatalog.MergeTierCats.Length];
 
-            var topRow = CreateHBox(vBox, "EvoTop6", 10f, 96f);
+            // Top row (left -> right): tiers 0..5 at x = 68, 200, 332, 464, 596, 728, yFromTop = 60
+            float[] topXs = { 68f, 200f, 332f, 464f, 596f, 728f };
             for (int i = 0; i < 6 && i < CatCatalog.MergeTierCats.Length; i++)
-                CreateEvoSlot(topRow, i, 96f);
+                CreateEvoPinnedSlot(evoCard.transform, i, topXs[i], 60f, 86f);
 
-            var botRow = CreateHBox(vBox, "EvoBot5", 14f, 96f);
-            for (int i = 6; i < CatCatalog.MergeTierCats.Length; i++)
-                CreateEvoSlot(botRow, i, 96f);
+            // Bottom row (right -> left following the wrapping U-turn arrow into final golden Mega-Cat at x = 82!):
+            // tiers 6..10 at x = 728, 570, 412, 254, 82, yFromTop = 164
+            float[] botXs = { 728f, 570f, 412f, 254f, 82f };
+            for (int j = 0; j < 5 && (6 + j) < CatCatalog.MergeTierCats.Length; j++)
+            {
+                int tierIdx = 6 + j;
+                float diameter = tierIdx == 10 ? 92f : 86f;
+                CreateEvoPinnedSlot(evoCard.transform, tierIdx, botXs[j], 164f, diameter);
+            }
         }
 
-        private void CreateEvoSlot(Transform row, int tierIndex, float size)
+        private void CreateEvoPinnedSlot(Transform cardTransform, int tierIndex, float xFromLeft, float yFromTop, float diameter)
         {
             var catSkin = CatCatalog.MergeTierCats[tierIndex];
 
             var slot = new GameObject($"Evo_{tierIndex}");
-            slot.transform.SetParent(row, false);
-            AddFlexibleWidth(slot, 1f);
-            AddLayoutHeight(slot, size);
+            slot.transform.SetParent(cardTransform, false);
             var ring = slot.AddComponent<Image>();
-            ring.sprite = ProceduralSprites.GetUiSprite("circle_btn_dark");
+            ring.sprite = ProceduralSprites.GetUiSprite(tierIndex == 10 ? "circle_btn_gold" : "circle_btn_dark");
             ring.preserveAspect = true;
             ring.color = Color.white;
-            ring.raycastTarget = true;
+            ring.raycastTarget = false; // Display-only progression: tapping a cat never opens an info popup!
             _evolutionHighlightRings[tierIndex] = ring;
+
+            var rt = slot.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(xFromLeft, -yFromTop);
+            rt.sizeDelta = new Vector2(diameter, diameter);
 
             var catImgObj = new GameObject("Cat");
             catImgObj.transform.SetParent(slot.transform, false);
@@ -817,19 +837,7 @@ namespace SatisfyRings.UI
             img.sprite = ProceduralSprites.GetCatSprite(catSkin);
             img.preserveAspect = true;
             img.raycastTarget = false;
-            Stretch(img.rectTransform, 0.12f, 0.12f, 0.88f, 0.88f);
-
-            int capturedTier = tierIndex;
-            slot.AddComponent<UIButtonSpring>();
-            var slotBtn = slot.AddComponent<Button>();
-            slotBtn.targetGraphic = ring;
-            slotBtn.transition = Selectable.Transition.None;
-            slotBtn.onClick.AddListener(() =>
-            {
-                ProceduralAudio.Instance?.PlayAnimalChime();
-                HapticService.Trigger(HapticStrength.Light);
-                ShowCatInfo(capturedTier);
-            });
+            Stretch(img.rectTransform, 0.10f, 0.10f, 0.90f, 0.90f);
         }
 
         // ================= PAUSE, SETTINGS & RESET POPUPS =================
@@ -1532,8 +1540,10 @@ namespace SatisfyRings.UI
             for (int i = 0; i < _evolutionHighlightRings.Length; i++)
             {
                 if (_evolutionHighlightRings[i] == null) continue;
-                Color rc = CatCatalog.GetRarityColor(CatCatalog.MergeTierCats[i].Rarity);
-                _evolutionHighlightRings[i].sprite = ProceduralSprites.GetUiSprite(i == targetTier ? "circle_btn_indigo" : "circle_btn_dark");
+                string ringSpr = i == targetTier
+                    ? "circle_btn_indigo"
+                    : (i == _evolutionHighlightRings.Length - 1 ? "circle_btn_gold" : "circle_btn_dark");
+                _evolutionHighlightRings[i].sprite = ProceduralSprites.GetUiSprite(ringSpr);
                 _evolutionHighlightRings[i].color = Color.white;
             }
         }
@@ -1638,9 +1648,11 @@ namespace SatisfyRings.UI
             var obj = new GameObject($"Pill_{pillName}");
             obj.transform.SetParent(parent, false);
             var img = obj.AddComponent<Image>();
-            img.sprite = ProceduralSprites.GetUiPill(pillName);
+            var spr = ProceduralSprites.GetUiPill(pillName);
+            img.sprite = spr;
             img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = 160f / Mathf.Max(20f, height);
+            float sprH = spr != null ? spr.rect.height : 160f;
+            img.pixelsPerUnitMultiplier = sprH / Mathf.Max(20f, height);
             img.color = Color.white;
             AddLayoutHeight(obj, height);
             return obj;
@@ -1651,9 +1663,9 @@ namespace SatisfyRings.UI
             var obj = new GameObject($"SquircleBtn_{iconSpriteName}");
             obj.transform.SetParent(parent, false);
             var img = obj.AddComponent<Image>();
-            img.sprite = ProceduralSprites.GetUiCard("squircle_btn_indigo");
-            img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = 1f;
+            img.sprite = ProceduralSprites.GetUiSprite("squircle_btn_indigo");
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
             img.color = Color.white;
 
             var rt = obj.GetComponent<RectTransform>();
@@ -1732,7 +1744,8 @@ namespace SatisfyRings.UI
             var prsSpr = ProceduralSprites.GetUiPill(pressedPill);
             bgImage.sprite = defSpr;
             bgImage.type = Image.Type.Sliced;
-            bgImage.pixelsPerUnitMultiplier = 160f / Mathf.Max(24f, height);
+            float defH = defSpr != null ? defSpr.rect.height : 160f;
+            bgImage.pixelsPerUnitMultiplier = defH / Mathf.Max(24f, height);
             bgImage.color = Color.white;
 
             obj.AddComponent<UIButtonSpring>();
@@ -1750,7 +1763,7 @@ namespace SatisfyRings.UI
             AddLayoutHeight(obj, height);
 
             var row = CreateHBox(obj.transform, "ContentRow", 16f, height);
-            Stretch(row, 0.07f, 0.10f, 0.94f, 1.00f);
+            Stretch(row, 0.08f, 0f, 0.94f, 1f);
 
             var icObj = new GameObject("Icon");
             icObj.transform.SetParent(row, false);
@@ -1843,7 +1856,8 @@ namespace SatisfyRings.UI
             var prsSpr = ProceduralSprites.GetUiPill(prsName);
             img.sprite = defSpr;
             img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = 160f / Mathf.Max(24f, height);
+            float defH = defSpr != null ? defSpr.rect.height : 160f;
+            img.pixelsPerUnitMultiplier = defH / Mathf.Max(24f, height);
             img.color = Color.white;
 
             obj.AddComponent<UIButtonSpring>();
@@ -1861,7 +1875,7 @@ namespace SatisfyRings.UI
             AddLayoutHeight(obj, height);
 
             var txt = CreateText(obj.transform, label, 48, FontStyle.Bold, Color.white);
-            Stretch(txt.rectTransform, 0.07f, 0.08f, 0.93f, 1.00f);
+            Stretch(txt.rectTransform, 0.07f, 0f, 0.93f, 1f);
             txt.resizeTextForBestFit = true;
             txt.resizeTextMinSize = 32;
             txt.resizeTextMaxSize = 54;

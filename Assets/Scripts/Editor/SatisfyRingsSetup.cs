@@ -60,7 +60,25 @@ namespace SatisfyRings.Editor
             PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             SetPlatformIcons(NamedBuildTarget.iOS, icon, background, foreground);
             SetPlatformIcons(NamedBuildTarget.Android, icon, background, foreground);
+            EnsureCrispUiTextures();
             AssetDatabase.SaveAssets();
+        }
+
+        private static void EnsureCrispUiTextures()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Art/UI" });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (AssetImporter.GetAtPath(path) is not TextureImporter ti) continue;
+                bool dirty = false;
+                if (ti.npotScale != TextureImporterNPOTScale.None) { ti.npotScale = TextureImporterNPOTScale.None; dirty = true; }
+                if (ti.mipmapEnabled) { ti.mipmapEnabled = false; dirty = true; }
+                if (!ti.alphaIsTransparency) { ti.alphaIsTransparency = true; dirty = true; }
+                if (ti.wrapMode != TextureWrapMode.Clamp) { ti.wrapMode = TextureWrapMode.Clamp; dirty = true; }
+                if (ti.textureCompression != TextureImporterCompression.Uncompressed) { ti.textureCompression = TextureImporterCompression.Uncompressed; dirty = true; }
+                if (dirty) ti.SaveAndReimport();
+            }
         }
 
         private static Texture2D LoadIcon(string path) =>
