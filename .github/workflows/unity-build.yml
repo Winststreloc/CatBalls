@@ -7,8 +7,37 @@ on:
   workflow_dispatch:
 
 jobs:
+  self-test:
+    name: Self-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-SelfTest-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-SelfTest-
+
+      # A failed check throws, so Unity exits non-zero and this step fails.
+      - name: Run self-test
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.7.1f1
+          targetPlatform: StandaloneLinux64
+          buildMethod: SatisfyRings.Editor.AutoVisualSelfTest.RunAllChecks
+
   build-ios-ipa:
     name: Build Unsigned iOS IPA (for xtool)
+    needs: self-test
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -30,21 +59,7 @@ jobs:
           echo "$HOME/.unity/bin" >> $GITHUB_PATH
           unity install 6000.7.1f1 -m ios --architecture arm64
 
-      # A failed check throws, so Unity exits non-zero and this step fails.
-      - name: Run self-test
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          unityVersion: 6000.7.1f1
-          targetPlatform: iOS
-          buildMethod: SatisfyRings.Editor.AutoVisualSelfTest.RunAllChecks
-
-      # Pull requests stop here; the IPA is only built on main and manual runs.
       - name: Export iOS Xcode Project (GameCI)
-        if: github.event_name != 'pull_request'
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -54,11 +69,8 @@ jobs:
           unityVersion: 6000.7.1f1
           targetPlatform: iOS
           buildsPath: build
-          # The self-test run above lets Unity rewrite project files.
-          allowDirtyBuild: true
 
       - name: Compile Unsigned .ipa with Xcode
-        if: github.event_name != 'pull_request'
         run: |
           set -e
           XCODE_DIR="build/iOS/iOS"
@@ -85,7 +97,6 @@ jobs:
           ls -lh CatBalls-unsigned.ipa
 
       - name: Upload CatBalls-unsigned.ipa
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: CatBalls-iOS-IPA
