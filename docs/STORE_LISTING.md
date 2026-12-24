@@ -16,10 +16,10 @@ The cat names below are the names the game shows. Several pictures, names and so
   - 11 ступеней слияния: Васька, Рыжик, Калико, Сиамец, Сфинкс, Вислоух, Мейн-кун, Перс, Лев, Смадж и Гигачад. Два Гигачада вызывают Сверхновую!
   - 12 обучающих уровней: узкое горлышко, наклонная колба, перегородка, качели и тяжёлые малыши. За каждый можно получить до 3 звёзд.
   - Бесконечный режим: соединяй котят и бей свой рекорд.
-  - Навыки «Взбучка» и «Убрать» помогут, когда места почти не осталось.
+  - Навыки «Взбучка» и «Убрать» помогут, когда места почти не осталось. Дополнительные заряды и «Второй шанс» можно купить.
   - 7 котят-спутников: открывай их за лапки и улучшай, чтобы получать больше очков в бесконечном режиме.
   - Свой звук у каждой ступени и вибрация, которую можно отключить.
-  - 7 языков. Играй офлайн, без аккаунта, рекламы и встроенных покупок.
+  - 7 языков. Играй офлайн, без аккаунта и рекламы. Есть встроенные покупки.
 
 ## English (EN)
 - **Title:** CatBalls: Cozy Cat Drop
@@ -33,7 +33,7 @@ The cat names below are the names the game shows. Several pictures, names and so
   - 11 merge tiers: Vaska, Ginger, Calico, Siamese, Sphynx, Scottish Fold, Maine Coon, Persian, Lion, Smudge and Gigachad. Two Gigachads trigger a Supernova!
   - 12 tutorial levels with a narrow neck, a tilted jar, a divider, a swinging jar and heavy minis. Earn up to 3 stars on each.
   - Endless mode: merge kittens and beat your best score.
-  - Shake and Remove skills for when space runs out.
+  - Shake and Remove skills for when space runs out. Extra charges and Second Chance are sold as optional boosts.
   - 7 companion kittens to unlock and upgrade with paw coins for bonus points in Endless mode.
   - A different sound for every tier, plus haptics you can turn off.
-  - 7 languages. Play offline with no account, no ads and no in-app purchases.
+  - 7 languages. Play offline with no account and no ads. Includes optional in-app purchases.

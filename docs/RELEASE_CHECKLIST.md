@@ -17,7 +17,22 @@ Until one is connected, crashes on players' phones can be seen only through the 
 ## Check in Unity
 - [ ] `CatBalls → Run Self-Test` passes.
 - [ ] Android vibration works on a real phone.
-- [ ] What the built app sends over the network. `submitAnalytics` is on in `ProjectSettings.asset`, while Unity Analytics and crash reporting are off. Confirm that nothing is sent, so the privacy policy stays true.
+
+## Store data forms
+These answers cover paid boosts only. They come from Unity's documentation for In-App Purchasing 5.6.2, not from watching the game's network traffic, so check them against the final build.
+
+**Google Play, Data safety** ([Unity's table](https://docs.unity.com/en-us/iap/privacy-and-consent/google-play-data-safety)). All of it is collected, not shared, encrypted in transit and required. The purposes are app functionality and analytics, except crash logs, which are analytics only.
+- Approximate location (processed ephemerally)
+- User IDs
+- Purchase history
+- Crash logs, diagnostics and other app performance data
+- Device or other IDs
+
+**App Store, App Privacy** ([Unity's privacy manifest](https://docs.unity.com/en-us/iap/privacy-and-consent/apple-privacy-manifest)). All of it is linked to the user and none is used for tracking.
+- Purchase History, User ID, Device ID, Product Interaction: analytics and app functionality
+- Other Diagnostic Data, Other Usage Data: analytics
+
+Declare in-app purchases in both stores, and create the four products by following [IN_APP_PURCHASES.md](IN_APP_PURCHASES.md).
 
 ## Version
 The version is 0.1.0 with build number 5, set in both `ProjectSettings.asset` and `SatisfyRingsSetup.cs`. Raise the build number for every store upload. If a build with a higher number was ever uploaded, start above it.

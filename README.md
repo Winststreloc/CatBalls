@@ -31,7 +31,10 @@
 - **Build Android APK** и **Build Android App Bundle:** сборка в `Builds/`. Для Google Play нужен App Bundle (`.aab`).
 - **Reset Progress & Coins:** сброс локального сохранения.
 
-GitHub Actions собирает неподписанный `.ipa` при каждом пуше в `main`. Сборка `.aab` запускается вручную: **Actions → CatBalls Android App Bundle → Run workflow**.
+GitHub Actions запускает самопроверку для каждого pull request и пуша в `main`. Сборки запускаются вручную в разделе **Actions**, кнопкой **Run workflow**:
+- **CatBalls iOS CI (Unsigned IPA for xtool):** неподписанный `.ipa`.
+- **CatBalls iOS upload to TestFlight:** подписанная сборка и загрузка в App Store Connect.
+- **CatBalls Android App Bundle:** `.aab` для Google Play.
 
 ## Структура
 - `Assets/Scripts/Core/`: запуск, состояние игры, каталоги, сохранения, переводы, звук, вибрация.
