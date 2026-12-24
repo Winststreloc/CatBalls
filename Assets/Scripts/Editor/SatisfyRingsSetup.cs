@@ -9,7 +9,7 @@ namespace SatisfyRings.Editor
     public static class SatisfyRingsSetup
     {
         private const string ProductName = "CatBalls";
-        private const string BundleId = "com.animalballs";
+        private const string BundleId = "com.cats.balls";
         private const string Version = "0.1.0";
         private const int BuildNumber = 5; // Must grow with every store upload.
 
