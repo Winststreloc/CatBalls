@@ -61,7 +61,32 @@ namespace SatisfyRings.Editor
             SetPlatformIcons(NamedBuildTarget.iOS, icon, background, foreground);
             SetPlatformIcons(NamedBuildTarget.Android, icon, background, foreground);
             EnsureCrispUiTextures();
+            EnsureMemeAudioSettings();
             AssetDatabase.SaveAssets();
+        }
+
+        private static void EnsureMemeAudioSettings()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Resources/Audio/Memes" });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (AssetImporter.GetAtPath(path) is not AudioImporter ai) continue;
+                bool isBgm = path.Contains("bgm_");
+                bool dirty = false;
+                if (!ai.forceToMono) { ai.forceToMono = true; dirty = true; }
+                var def = ai.defaultSampleSettings;
+                var targetLoad = isBgm ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                if (def.loadType != targetLoad || def.compressionFormat != AudioCompressionFormat.Vorbis)
+                {
+                    def.loadType = targetLoad;
+                    def.compressionFormat = AudioCompressionFormat.Vorbis;
+                    def.quality = isBgm ? 0.55f : 0.75f;
+                    ai.defaultSampleSettings = def;
+                    dirty = true;
+                }
+                if (dirty) ai.SaveAndReimport();
+            }
         }
 
         private static void EnsureCrispUiTextures()

@@ -616,7 +616,7 @@ namespace SatisfyRings.CatMerge
             _orbs.Remove(best);
             Destroy(best.gameObject);
             SpawnMergeStars(pos, new Color(0.74f, 0.86f, 1f, 1f), 4);
-            ProceduralAudio.Instance?.PlayAnimalChime();
+            ProceduralAudio.Instance?.PlayRemoveBonk();
             HapticService.Trigger(HapticStrength.Medium);
             SetRemoveMode(false);
         }
@@ -665,7 +665,7 @@ namespace SatisfyRings.CatMerge
                 orb.Body.AddTorque(Random.Range(-1.5f, 1.5f), ForceMode2D.Impulse);
             }
             CameraJuice.Instance?.AddShake(0.48f);
-            ProceduralAudio.Instance?.PlayBounce(0.9f);
+            ProceduralAudio.Instance?.PlayShakeBoing();
             HapticService.Trigger(HapticStrength.Heavy);
         }
 
@@ -678,7 +678,7 @@ namespace SatisfyRings.CatMerge
 
             float jitterX = Random.Range(-0.012f, 0.012f);
             SpawnPhysicalCat(_currentTier, new Vector3(_aimX + jitterX, _spawnY, 0f), false);
-            ProceduralAudio.Instance?.PlayBounce(0.55f);
+            ProceduralAudio.Instance?.PlayBounce(0.85f);
             HapticService.Trigger(HapticStrength.Light);
 
             _currentTier = _queuedTier;
@@ -829,8 +829,7 @@ namespace SatisfyRings.CatMerge
                 _highestTierReached = newTier;
 
             gm.NotifyCatMerged(newTier);
-            ProceduralAudio.Instance?.PlayMergeChime(newTier + gm.Combo);
-            if (newTier >= 4) ProceduralAudio.Instance?.PlayAnimalChime();
+            ProceduralAudio.Instance?.PlayCatMeme(newTier, gm.Combo);
 
             HapticService.Trigger(newTier >= 6 ? HapticStrength.Heavy : (newTier >= 3 ? HapticStrength.Medium : HapticStrength.Light));
             CameraJuice.Instance?.AddZoomPunch(0.07f + newTier * 0.016f);

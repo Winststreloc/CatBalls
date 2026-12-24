@@ -403,7 +403,7 @@ namespace SatisfyRings.UI
                 _menuHeroTier = (_menuHeroTier + 1) % CatCatalog.MergeTierCats.Length;
                 _menuHeroImg.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[_menuHeroTier]);
                 heroSpring.Punch();
-                ProceduralAudio.Instance?.PlayAnimalChime();
+                ProceduralAudio.Instance?.PlayCatMeme(_menuHeroTier);
                 HapticService.Trigger(HapticStrength.Light);
             });
 

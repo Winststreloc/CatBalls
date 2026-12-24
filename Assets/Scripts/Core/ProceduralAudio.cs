@@ -5,8 +5,11 @@ using UnityEngine;
 namespace SatisfyRings.Core
 {
     /// <summary>
-    /// Soft, cozy procedural soundscape:
-    /// Warm wooden drop thump, gentle music-box chimes, mellow fail phrase and a calm lullaby.
+    /// Authentic Meme Cat Audio Engine:
+    /// Loads real mastered meme clips for all 11 cat tiers (Beluga ping, Wi-Wi-Wi, HUH?!, OIIA OIIA,
+    /// McDonald's beep, Happy Happy Happy, Cat Scream, Vine Boom, Sad Meow, Monday Left Me Broken, GigaChad),
+    /// Pop Cat mouth pop on drop, Doge BONK on remove, Cartoon Boing on shake, Bass-Boosted Vine Boom explosion,
+    /// and Maxwell the Cat Theme background loop with smart BGM ducking.
     /// </summary>
 #if UNITY_6000_4_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -17,7 +20,21 @@ namespace SatisfyRings.Core
 
         public static void ResetStatic() => Instance = null;
 
-        public bool Muted { get; set; }
+        public bool Muted
+        {
+            get => _muted;
+            set
+            {
+                _muted = value;
+                if (_muted)
+                {
+                    if (_memeVoiceSource != null) _memeVoiceSource.Stop();
+                    if (_sfxSource != null) _sfxSource.Stop();
+                    if (_popSource != null) _popSource.Stop();
+                }
+            }
+        }
+
         public bool MusicEnabled
         {
             get => _musicEnabled;
@@ -34,20 +51,34 @@ namespace SatisfyRings.Core
         }
 
         private const int SampleRate = 44100;
-        private const float BaseNoteHz = 261.63f; // Warm C4
-        private AudioSource _source;
+        private const float BaseAmbientVol = 0.12f;
+        private const float BaseNoteHz = 261.63f;
+
+        private AudioSource _sfxSource;
+        private AudioSource _popSource;
+        private AudioSource _memeVoiceSource;
         private AudioSource _ambientSource;
+
+        private bool _muted;
         private bool _musicEnabled = true;
-        private readonly Dictionary<int, AudioClip> _noteCache = new();
-        private AudioClip _dropClip;
+        private int _currentMemeTier = -1;
+        private float _memeStartedAt;
+        private float _duckUntilTime;
+
+        private AudioClip[] _memeTierClips;
+        private AudioClip _dropPopClip;
+        private AudioClip _bonkClip;
+        private AudioClip _boingClip;
         private AudioClip _failClip;
+        private AudioClip _victoryClip;
         private AudioClip _explosionClip;
+        private readonly Dictionary<int, AudioClip> _noteCache = new();
 
         private static readonly int[] ScaleOffsets =
         {
-            0, 2, 4, 7, 9,          // C major pentatonic: C D E G A
-            12, 14, 16, 19, 21,     // C5 D5 E5 G5 A5
-            24, 26, 28, 31, 33      // C6 D6 E6 G6 A6
+            0, 2, 4, 7, 9,
+            12, 14, 16, 19, 21,
+            24, 26, 28, 31, 33
         };
 
         private void Awake()
@@ -59,19 +90,37 @@ namespace SatisfyRings.Core
             }
 
             Instance = this;
-            _source = gameObject.AddComponent<AudioSource>();
-            _source.playOnAwake = false;
-            _source.spatialBlend = 0f;
+
+            _sfxSource = gameObject.AddComponent<AudioSource>();
+            _sfxSource.playOnAwake = false;
+            _sfxSource.spatialBlend = 0f;
+
+            _popSource = gameObject.AddComponent<AudioSource>();
+            _popSource.playOnAwake = false;
+            _popSource.spatialBlend = 0f;
+
+            _memeVoiceSource = gameObject.AddComponent<AudioSource>();
+            _memeVoiceSource.playOnAwake = false;
+            _memeVoiceSource.spatialBlend = 0f;
 
             _ambientSource = gameObject.AddComponent<AudioSource>();
             _ambientSource.loop = true;
-            _ambientSource.volume = 0.11f;
+            _ambientSource.volume = BaseAmbientVol;
             _ambientSource.spatialBlend = 0f;
-            _ambientSource.clip = CreateCozyAmbientLoop();
-            _ambientSource.mute = !_musicEnabled;
-            if (_musicEnabled) _ambientSource.Play();
 
             PrewarmClips();
+
+            var bgm = Resources.Load<AudioClip>("Audio/Memes/bgm_maxwell");
+            _ambientSource.clip = bgm != null ? bgm : CreateCozyAmbientLoop();
+            _ambientSource.mute = !_musicEnabled;
+            if (_musicEnabled) _ambientSource.Play();
+        }
+
+        private void Update()
+        {
+            if (_ambientSource == null) return;
+            float targetVol = Time.unscaledTime < _duckUntilTime ? 0.032f : BaseAmbientVol;
+            _ambientSource.volume = Mathf.MoveTowards(_ambientSource.volume, targetVol, Time.unscaledDeltaTime * 0.35f);
         }
 
         private void OnDestroy()
@@ -84,52 +133,138 @@ namespace SatisfyRings.Core
             for (int i = 0; i < ScaleOffsets.Length; i++)
             {
                 float freq = BaseNoteHz * Mathf.Pow(2f, ScaleOffsets[i] / 12f);
-                _noteCache[i] = CreateSoftNoteClip($"Note_{i}", freq, 0.42f);
+                _noteCache[i] = CreateSoftNoteClip($"Note_{i}", freq, 0.30f);
             }
 
-            _dropClip = CreateDropClip();
-            _failClip = CreateFailClip();
-            _explosionClip = CreateExplosionClip();
+            _memeTierClips = new AudioClip[11];
+            for (int t = 0; t < _memeTierClips.Length; t++)
+                _memeTierClips[t] = Resources.Load<AudioClip>($"Audio/Memes/tier_{t}");
+
+            _dropPopClip = Resources.Load<AudioClip>("Audio/Memes/sfx_pop") ?? CreateDropClip();
+            _bonkClip = Resources.Load<AudioClip>("Audio/Memes/sfx_bonk") ?? _dropPopClip;
+            _boingClip = Resources.Load<AudioClip>("Audio/Memes/sfx_boing") ?? _dropPopClip;
+            _failClip = Resources.Load<AudioClip>("Audio/Memes/sfx_fail") ?? CreateFailClip();
+            _victoryClip = Resources.Load<AudioClip>("Audio/Memes/sfx_victory");
+            _explosionClip = Resources.Load<AudioClip>("Audio/Memes/sfx_explosion") ?? CreateExplosionClip();
         }
 
-        /// <summary>Soft wooden thump when an animal is dropped.</summary>
-        public void PlayBounce(float intensity = 0.7f)
+        /// <summary>Pop Cat mouth pop when a meme cat ball is dropped.</summary>
+        public void PlayBounce(float intensity = 0.8f)
         {
-            if (Muted || _source == null || _dropClip == null) return;
-            _source.PlayOneShot(_dropClip, Mathf.Clamp(intensity, 0.2f, 1f) * 0.42f);
+            if (Muted || _popSource == null || _dropPopClip == null) return;
+            _popSource.pitch = Random.Range(0.94f, 1.08f);
+            _popSource.PlayOneShot(_dropPopClip, Mathf.Clamp(intensity, 0.35f, 1f) * 0.82f);
         }
 
-        /// <summary>Two-note happy music-box chime; pitch rises with tier/combo.</summary>
+        /// <summary>Plays the authentic viral meme sound of the merged cat tier (0..10).</summary>
+        public void PlayCatMeme(int tier, int combo = 1)
+        {
+            if (Muted || _memeVoiceSource == null) return;
+
+            int idx = Mathf.Clamp(tier, 0, _memeTierClips != null ? _memeTierClips.Length - 1 : 0);
+            AudioClip clip = _memeTierClips != null ? _memeTierClips[idx] : null;
+            if (clip == null)
+            {
+                PlayMergeChime(tier + combo);
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            // In fast chain reactions, let higher tiers or fresh beats cleanly replace an ongoing lower-tier meme voice
+            if (_memeVoiceSource.isPlaying && idx < _currentMemeTier && (now - _memeStartedAt) < 0.45f)
+            {
+                PlayComboSparkle(combo);
+                return;
+            }
+
+            _memeVoiceSource.Stop();
+            _memeVoiceSource.pitch = combo >= 3 && idx <= 4 ? 1.04f : 1.00f;
+            _memeVoiceSource.clip = clip;
+            _memeVoiceSource.volume = idx >= 7 ? 0.92f : 0.84f;
+            _memeVoiceSource.Play();
+
+            _currentMemeTier = idx;
+            _memeStartedAt = now;
+
+            if (idx >= 5)
+                _duckUntilTime = Mathf.Max(_duckUntilTime, now + Mathf.Min(2.4f, clip.length));
+
+            if (combo >= 2)
+                PlayComboSparkle(combo);
+        }
+
+        private void PlayComboSparkle(int combo)
+        {
+            if (Muted || _sfxSource == null) return;
+            int noteIdx = Mathf.Clamp(4 + combo * 2, 0, ScaleOffsets.Length - 1);
+            if (_noteCache.TryGetValue(noteIdx, out var chime))
+                _sfxSource.PlayOneShot(chime, 0.24f);
+        }
+
+        /// <summary>Doge BONK meme sound when removing a cat with УБРАТЬ / REMOVE.</summary>
+        public void PlayRemoveBonk()
+        {
+            if (Muted || _sfxSource == null || _bonkClip == null) return;
+            _sfxSource.PlayOneShot(_bonkClip, 0.88f);
+        }
+
+        /// <summary>Cartoon Boing meme sound when shaking the arena with ВЗБУЧКА / SHAKE.</summary>
+        public void PlayShakeBoing()
+        {
+            if (Muted || _sfxSource == null || _boingClip == null) return;
+            _sfxSource.PlayOneShot(_boingClip, 0.86f);
+        }
+
         public void PlayMergeChime(int step)
         {
-            if (Muted || _source == null) return;
-            int root = Mathf.Clamp(step / 2 + 3, 0, ScaleOffsets.Length - 3);
-            if (_noteCache.TryGetValue(root, out var n1)) _source.PlayOneShot(n1, 0.48f);
-            if (_noteCache.TryGetValue(root + 1, out var n2)) _source.PlayOneShot(n2, 0.34f);
-            if (step >= 7 && _noteCache.TryGetValue(root + 2, out var n3)) _source.PlayOneShot(n3, 0.22f);
+            PlayCatMeme(Mathf.Clamp(step, 0, 10), 1);
         }
 
         public void PlayAnimalChime()
         {
-            if (Muted || _source == null) return;
-            if (_noteCache.TryGetValue(8, out var chime)) _source.PlayOneShot(chime, 0.34f);
+            if (Muted || _popSource == null || _dropPopClip == null) return;
+            _popSource.pitch = 1.05f;
+            _popSource.PlayOneShot(_dropPopClip, 0.72f);
         }
 
+        /// <summary>Sad Meow Song ("Meow, meow, meow, meow...") on Game Over.</summary>
         public void PlayFail()
         {
-            if (Muted || _source == null || _failClip == null) return;
-            _source.PlayOneShot(_failClip, 0.46f);
+            if (Muted || _memeVoiceSource == null || _failClip == null) return;
+            _memeVoiceSource.Stop();
+            _memeVoiceSource.pitch = 1f;
+            _memeVoiceSource.clip = _failClip;
+            _memeVoiceSource.volume = 0.86f;
+            _memeVoiceSource.Play();
+            _currentMemeTier = 10;
+            _memeStartedAt = Time.unscaledTime;
+            _duckUntilTime = Time.unscaledTime + Mathf.Min(3.1f, _failClip.length);
         }
 
+        /// <summary>Bass-boosted Vine Boom explosion on slow-mo Game Over blast.</summary>
         public void PlayExplosion()
         {
-            if (Muted || _source == null || _explosionClip == null) return;
-            _source.PlayOneShot(_explosionClip, 0.72f);
+            if (Muted || _sfxSource == null || _explosionClip == null) return;
+            _sfxSource.PlayOneShot(_explosionClip, 0.95f);
+            _duckUntilTime = Time.unscaledTime + 1.5f;
         }
 
+        /// <summary>Happy Happy Happy Cat victory jingle on Level Complete or Supernova!</summary>
         public void PlayVictory()
         {
-            if (Muted || _source == null) return;
+            if (Muted) return;
+            if (_victoryClip != null && _memeVoiceSource != null)
+            {
+                _memeVoiceSource.Stop();
+                _memeVoiceSource.pitch = 1f;
+                _memeVoiceSource.clip = _victoryClip;
+                _memeVoiceSource.volume = 0.88f;
+                _memeVoiceSource.Play();
+                _currentMemeTier = 10;
+                _memeStartedAt = Time.unscaledTime;
+                _duckUntilTime = Time.unscaledTime + Mathf.Min(2.5f, _victoryClip.length);
+                return;
+            }
             StartCoroutine(PlayVictoryArpeggio());
         }
 
@@ -139,11 +274,9 @@ namespace SatisfyRings.Core
             foreach (int idx in arp)
             {
                 if (!Muted && _noteCache.TryGetValue(idx, out var clip))
-                    _source.PlayOneShot(clip, 0.44f);
+                    _sfxSource.PlayOneShot(clip, 0.44f);
                 yield return new WaitForSecondsRealtime(0.09f);
             }
-            if (!Muted && _noteCache.TryGetValue(12, out var top))
-                _source.PlayOneShot(top, 0.34f);
         }
 
         private static AudioClip CreateSoftNoteClip(string clipName, float frequency, float duration)
@@ -154,15 +287,9 @@ namespace SatisfyRings.Core
             for (int i = 0; i < length; i++)
             {
                 float t = (float)i / SampleRate;
-                float attack = Mathf.Clamp01(t / 0.006f);
-                float decay = Mathf.Exp(-t * 6.0f);
-                float release = Mathf.Clamp01((duration - t) / 0.05f);
-                float env = attack * decay * release;
-                float sample =
-                    Mathf.Sin(twoPi * frequency * t) * 0.68f +
-                    Mathf.Sin(twoPi * frequency * 2f * t) * 0.18f * Mathf.Exp(-t * 12f) +
-                    Mathf.Sin(twoPi * frequency * 3f * t) * 0.05f * Mathf.Exp(-t * 20f);
-                data[i] = sample * env * 0.62f;
+                float env = Mathf.Clamp01(t / 0.006f) * Mathf.Exp(-t * 7.0f) * Mathf.Clamp01((duration - t) / 0.05f);
+                float sample = Mathf.Sin(twoPi * frequency * t) * 0.72f + Mathf.Sin(twoPi * frequency * 2f * t) * 0.16f;
+                data[i] = sample * env * 0.55f;
             }
             var clip = AudioClip.Create(clipName, length, 1, SampleRate, false);
             clip.SetData(data, 0);
@@ -179,15 +306,11 @@ namespace SatisfyRings.Core
             for (int i = 0; i < length; i++)
             {
                 float t = (float)i / SampleRate;
-                float p = t / duration;
-                float freq = Mathf.Lerp(190f, 130f, p);
-                phase += twoPi * freq / SampleRate;
-                float attack = Mathf.Clamp01(t / 0.004f);
-                float env = attack * Mathf.Exp(-t * 22f) * Mathf.Clamp01((duration - t) / 0.02f);
-                float sample = Mathf.Sin(phase) * 0.75f + Mathf.Sin(phase * 2f) * 0.16f * Mathf.Exp(-t * 30f);
-                data[i] = sample * env * 0.65f;
+                phase += twoPi * Mathf.Lerp(260f, 520f, t / duration) / SampleRate;
+                float env = Mathf.Clamp01(t / 0.004f) * Mathf.Exp(-t * 24f);
+                data[i] = Mathf.Sin(phase) * env * 0.65f;
             }
-            var clip = AudioClip.Create("DropThud", length, 1, SampleRate, false);
+            var clip = AudioClip.Create("DropPopFallback", length, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }
@@ -197,23 +320,17 @@ namespace SatisfyRings.Core
             const float duration = 0.55f;
             int length = Mathf.CeilToInt(SampleRate * duration);
             float[] data = new float[length];
-            float[] freqs = { 329.63f, 261.63f }; // Soft descending G4 -> C4
+            float[] freqs = { 329.63f, 261.63f };
             float twoPi = 2f * Mathf.PI;
             for (int i = 0; i < length; i++)
             {
                 float t = (float)i / SampleRate;
-                float p = t / duration;
-                int idx = p < 0.5f ? 0 : 1;
-                float localT = p < 0.5f ? t : t - duration * 0.5f;
-                float freq = freqs[idx];
-                float attack = Mathf.Clamp01(localT / 0.015f);
-                float env = attack * Mathf.Exp(-localT * 5.5f) * Mathf.Clamp01((duration - t) / 0.06f);
-                float sample = Mathf.Sin(twoPi * freq * t) * 0.70f
-                    + Mathf.Sin(twoPi * freq * 0.5f * t) * 0.24f
-                    + Mathf.Sin(twoPi * freq * 2f * t) * 0.08f * Mathf.Exp(-localT * 14f);
-                data[i] = sample * env * 0.55f;
+                int idx = t < duration * 0.5f ? 0 : 1;
+                float localT = idx == 0 ? t : t - duration * 0.5f;
+                float env = Mathf.Clamp01(localT / 0.015f) * Mathf.Exp(-localT * 5.5f);
+                data[i] = Mathf.Sin(twoPi * freqs[idx] * t) * env * 0.50f;
             }
-            var clip = AudioClip.Create("SoftFail", length, 1, SampleRate, false);
+            var clip = AudioClip.Create("FailFallback", length, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }
@@ -225,91 +342,33 @@ namespace SatisfyRings.Core
             float[] data = new float[length];
             float phase = 0f;
             float twoPi = 2f * Mathf.PI;
-            uint rng = 0x9E3779B9u;
-            float lpNoise = 0f;
-
             for (int i = 0; i < length; i++)
             {
                 float t = (float)i / SampleRate;
-                float p = t / duration;
-
-                // Deep descending boom
-                float freq = Mathf.Lerp(145f, 32f, Mathf.Pow(p, 0.42f));
-                phase += twoPi * freq / SampleRate;
-                float boomEnv = Mathf.Clamp01(t / 0.006f) * Mathf.Exp(-t * 4.8f);
-                float boom = Mathf.Sin(phase) * 0.72f + Mathf.Sin(phase * 0.5f) * 0.35f;
-
-                // Deterministic low-pass filtered burst noise
-                rng ^= rng << 13;
-                rng ^= rng >> 17;
-                rng ^= rng << 5;
-                float white = ((rng & 0xFFFFu) / 32767.5f) - 1f;
-                lpNoise = Mathf.Lerp(lpNoise, white, 0.16f);
-                float noiseEnv = Mathf.Clamp01(t / 0.003f) * Mathf.Exp(-t * 7.2f);
-
-                float fadeOut = Mathf.Clamp01((duration - t) / 0.08f);
-                data[i] = Mathf.Clamp((boom * boomEnv + lpNoise * noiseEnv * 0.65f) * fadeOut, -1f, 1f);
+                phase += twoPi * Mathf.Lerp(140f, 32f, Mathf.Pow(t / duration, 0.42f)) / SampleRate;
+                data[i] = Mathf.Sin(phase) * Mathf.Exp(-t * 4.8f) * 0.85f;
             }
-
-            var clip = AudioClip.Create("GameOverExplosion", length, 1, SampleRate, false);
+            var clip = AudioClip.Create("ExplosionFallback", length, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }
 
         private static AudioClip CreateCozyAmbientLoop()
         {
-            // Gentle 12.8-second music-box lullaby over a warm pad loop (C major).
-            const float duration = 12.8f;
+            const float duration = 6.4f;
             int length = Mathf.CeilToInt(SampleRate * duration);
             float[] data = new float[length];
             float twoPi = 2f * Mathf.PI;
-
-            // Melody in C major pentatonic, one note every 0.8s.
-            float[] melody =
-            {
-                523.25f, 659.25f, 783.99f, 659.25f,
-                440.00f, 523.25f, 659.25f, 523.25f,
-                349.23f, 440.00f, 523.25f, 440.00f,
-                392.00f, 493.88f, 587.33f, 493.88f
-            };
+            float[] melody = { 523.25f, 659.25f, 783.99f, 659.25f, 440.00f, 523.25f, 659.25f, 523.25f };
             float noteStep = duration / melody.Length;
-
-            // Soft pad chord roots (C, Am, F, G)
-            float[] padRoots = { 130.81f, 110.00f, 87.31f, 98.00f };
-            float padStep = duration / padRoots.Length;
-
             for (int i = 0; i < length; i++)
             {
                 float t = (float)i / SampleRate;
-                float sample = 0f;
-
-                // Melody notes
-                for (int n = 0; n < melody.Length; n++)
-                {
-                    float start = n * noteStep;
-                    float local = t - start;
-                    if (local < 0f || local > 1.4f) continue;
-                    float env = Mathf.Clamp01(local / 0.03f) * Mathf.Exp(-local * 3.2f);
-                    float freq = melody[n];
-                    sample += (Mathf.Sin(twoPi * freq * local) * 0.55f
-                        + Mathf.Sin(twoPi * freq * 2f * local) * 0.12f * Mathf.Exp(-local * 6f)) * env * 0.16f;
-                }
-
-                // Warm soft pad
-                int padIdx = Mathf.Min(padRoots.Length - 1, Mathf.FloorToInt(t / padStep));
-                float padT = t - padIdx * padStep;
-                float padEnv = Mathf.Clamp01(padT / 0.5f) * Mathf.Clamp01((padStep - padT) / 0.5f);
-                float root = padRoots[padIdx];
-                sample += (Mathf.Sin(twoPi * root * padT) * 0.45f
-                    + Mathf.Sin(twoPi * root * 1.5f * padT) * 0.22f
-                    + Mathf.Sin(twoPi * root * 2f * padT) * 0.12f) * padEnv * 0.10f;
-
-                // Fade edges so the loop has no click
-                float edgeFade = Mathf.Clamp01(t / 0.25f) * Mathf.Clamp01((duration - t) / 0.25f);
-                data[i] = sample * edgeFade;
+                int n = Mathf.Min(melody.Length - 1, Mathf.FloorToInt(t / noteStep));
+                float local = t - n * noteStep;
+                data[i] = Mathf.Sin(twoPi * melody[n] * local) * Mathf.Exp(-local * 3.5f) * 0.12f;
             }
-
-            var clip = AudioClip.Create("CozyLullaby", length, 1, SampleRate, false);
+            var clip = AudioClip.Create("AmbientFallback", length, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }
