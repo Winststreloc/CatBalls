@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.IO;
 using SatisfyRings.Core;
 using UnityEditor;
 using UnityEngine;
@@ -34,9 +35,6 @@ namespace SatisfyRings.Editor
             Assert(CatCatalog.Skins.Length == 7, $"Companion skins == 7 (got {CatCatalog.Skins.Length})");
             Assert(CatCatalog.MergeTierCats.Length == 11, $"Merge tier kittens == 11 (got {CatCatalog.MergeTierCats.Length})");
             Assert(CatCatalog.MergeTierRadii.Length == 11, $"Merge tier radii == 11 (got {CatCatalog.MergeTierRadii.Length})");
-            var breeds = new HashSet<CatBreed>();
-            foreach (var kitten in CatCatalog.MergeTierCats) breeds.Add(kitten.Breed);
-            Assert(breeds.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own kitten design");
             var companionTiers = new HashSet<int>();
             foreach (var skin in CatCatalog.Skins) companionTiers.Add(skin.Tier);
             Assert(companionTiers.Count == CatCatalog.Skins.Length, "Each companion has its own save slot");
@@ -67,12 +65,22 @@ namespace SatisfyRings.Editor
                 if (CatCatalog.MergeTierRadii[i] <= CatCatalog.MergeTierRadii[i - 1]) monotonic = false;
             Assert(monotonic, "Merge tier radii strictly increase");
 
+            // Players tell tiers apart by portrait and name. Breed only styles the procedural
+            // fallback art, so two tiers may share one.
+            var portraits = new HashSet<Hash128>();
+            var names = new HashSet<string>();
             foreach (var skin in CatCatalog.MergeTierCats)
             {
-                var tex = ProceduralSprites.GetCatSprite(skin).texture;
+                var source = ProceduralSprites.GetCatSprite(skin).texture;
+                var tex = ReadableCopy(source);
                 Assert(tex.GetPixel(tex.width / 2, tex.height / 2).a > 0.95f, $"'{skin.LocalizedName}' center opaque");
                 Assert(tex.GetPixel(0, 0).a < 0.01f, $"'{skin.LocalizedName}' corner transparent");
+                portraits.Add(Hash128.Compute(tex.GetRawTextureData()));
+                names.Add(skin.LocalizedName);
+                if (tex != source) Object.DestroyImmediate(tex);
             }
+            Assert(portraits.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own portrait");
+            Assert(names.Count == CatCatalog.MergeTierCats.Length, "Each merge tier has its own name");
 
             foreach (var skin in CatCatalog.Skins)
             {
@@ -201,6 +209,18 @@ namespace SatisfyRings.Editor
                 EditorUtility.DisplayDialog("CatBalls Self-Test", summary, "OK");
             else if (failed > 0)
                 throw new System.InvalidOperationException(summary);
+        }
+
+        /// <summary>
+        /// Portraits are imported without Read/Write to save memory on devices, so their pixels
+        /// are decoded from the source file. Generated textures are readable and returned as is.
+        /// </summary>
+        private static Texture2D ReadableCopy(Texture2D texture)
+        {
+            if (texture.isReadable) return texture;
+            var copy = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            copy.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(texture)));
+            return copy;
         }
     }
 }
