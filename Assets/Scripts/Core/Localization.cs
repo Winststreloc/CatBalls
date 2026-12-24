@@ -330,6 +330,50 @@ namespace SatisfyRings.Core
             _ => ""
         };
 
+        // --- Paid boosts ---
+
+        public static string BoostShop => L("BOOSTS", "BOOSTS", "BOOSTS", "BOOSTS", "BOOST", "BOOSTS", "БУСТЫ");
+        public static string SecondChance => L("SECOND CHANCE", "ZWEITE CHANCE", "SECONDE CHANCE", "SEGUNDA OPORTUNIDAD", "SECONDA CHANCE", "SEGUNDA CHANCE", "ВТОРОЙ ШАНС");
+        public static string SecondChanceHint => L(
+            "Remove the top kittens and keep playing? Once per game.", "Die obersten Kätzchen entfernen und weiterspielen? Einmal pro Spiel.",
+            "Retirer les chatons du haut et continuer ? Une fois par partie.", "¿Quitar los gatitos de arriba y seguir jugando? Una vez por partida.",
+            "Rimuovere i gattini in alto e continuare? Una volta a partita.", "Remover os gatinhos de cima e continuar? Uma vez por partida.",
+            "Убрать верхних котят и играть дальше? Один раз за игру.");
+        public static string UseSecondChance(int left) => L(
+            $"CONTINUE ×{left}", $"WEITER ×{left}", $"CONTINUER ×{left}", $"CONTINUAR ×{left}", $"CONTINUA ×{left}", $"CONTINUAR ×{left}", $"ПРОДОЛЖИТЬ ×{left}");
+        public static string EndGame => L("END GAME", "SPIEL BEENDEN", "TERMINER", "TERMINAR", "TERMINA", "TERMINAR", "ЗАВЕРШИТЬ");
+        public static string BoostsOwned(int removes, int shakes, int chances) =>
+            $"{RemoveSkill} ×{removes}   {ShakeSkill} ×{shakes}   {SecondChance} ×{chances}";
+
+        public static string PackName(BoostPack pack) => pack.ProductId switch
+        {
+            BoostCatalog.RemovePackId => $"{RemoveSkill} ×{pack.Removes}",
+            BoostCatalog.ShakePackId => $"{ShakeSkill} ×{pack.Shakes}",
+            BoostCatalog.SecondChancePackId => $"{SecondChance} ×{pack.SecondChances}",
+            BoostCatalog.BundleId => L("BOOST BUNDLE", "BOOST-PAKET", "PACK DE BOOSTS", "PACK DE BOOSTS", "PACCHETTO BOOST", "PACOTE DE BOOSTS", "НАБОР БУСТОВ"),
+            _ => ""
+        };
+
+        public static string PackDescription(BoostPack pack) => pack.ProductId switch
+        {
+            BoostCatalog.RemovePackId => L("Take any kitten out of the jar", "Nimm ein beliebiges Kätzchen aus dem Glas", "Retire un chaton du bocal", "Saca cualquier gatito del tarro", "Togli un gattino dal barattolo", "Tire qualquer gatinho do pote", "Убирает любого котёнка из банки"),
+            BoostCatalog.ShakePackId => L("Shake the jar to mix the kittens", "Schüttle das Glas und mische die Kätzchen", "Secoue le bocal pour mélanger les chatons", "Agita el tarro y mezcla los gatitos", "Scuoti il barattolo e mescola i gattini", "Agite o pote e misture os gatinhos", "Встряхивает банку и перемешивает котят"),
+            BoostCatalog.SecondChancePackId => L("Keep playing when the jar overflows", "Spiel weiter, wenn das Glas überläuft", "Continue quand le bocal déborde", "Sigue jugando cuando el tarro se desborda", "Continua quando il barattolo trabocca", "Continue quando o pote transbordar", "Игра продолжится, если банка переполнится"),
+            BoostCatalog.BundleId => $"{RemoveSkill} ×{pack.Removes}, {ShakeSkill} ×{pack.Shakes}, {SecondChance} ×{pack.SecondChances}",
+            _ => ""
+        };
+
+        public static string StoreStatus(BoostStoreStatus status) => status switch
+        {
+            BoostStoreStatus.Connecting => L("Connecting to the store…", "Verbindung zum Store…", "Connexion à la boutique…", "Conectando con la tienda…", "Connessione allo store…", "Conectando à loja…", "Подключаемся к магазину…"),
+            BoostStoreStatus.Unavailable => L("The store is unavailable. Check your connection and open this window again.", "Der Store ist nicht erreichbar. Prüfe deine Verbindung und öffne das Fenster erneut.", "Boutique indisponible. Vérifie ta connexion et rouvre cette fenêtre.", "La tienda no está disponible. Revisa tu conexión y vuelve a abrir esta ventana.", "Lo store non è disponibile. Controlla la connessione e riapri questa finestra.", "A loja está indisponível. Verifique a conexão e abra esta janela novamente.", "Магазин недоступен. Проверь интернет и открой это окно снова."),
+            BoostStoreStatus.Buying => L("Finishing your purchase…", "Kauf wird abgeschlossen…", "Achat en cours…", "Completando la compra…", "Acquisto in corso…", "Concluindo a compra…", "Завершаем покупку…"),
+            BoostStoreStatus.WaitingForApproval => L("Waiting for payment approval. Boosts arrive once it is approved.", "Warten auf Zahlungsfreigabe. Die Boosts kommen nach der Freigabe.", "En attente d'approbation du paiement. Les boosts arriveront ensuite.", "Esperando la aprobación del pago. Los boosts llegarán después.", "In attesa di approvazione del pagamento. I boost arriveranno dopo.", "Aguardando aprovação do pagamento. Os boosts chegam depois.", "Ждём подтверждения оплаты. Бусты появятся после него."),
+            BoostStoreStatus.PurchaseFailed => L("The purchase did not go through.", "Der Kauf wurde nicht abgeschlossen.", "L'achat n'a pas abouti.", "La compra no se completó.", "L'acquisto non è andato a buon fine.", "A compra não foi concluída.", "Покупка не прошла."),
+            BoostStoreStatus.Purchased => L("Thank you! Your boosts are ready.", "Danke! Deine Boosts sind bereit.", "Merci ! Tes boosts sont prêts.", "¡Gracias! Tus boosts están listos.", "Grazie! I tuoi boost sono pronti.", "Obrigado! Seus boosts estão prontos.", "Спасибо! Бусты уже у тебя."),
+            _ => ""
+        };
+
         // --- Tutorial levels, stars & skills ---
 
         public static string Tutorial => L("TUTORIAL", "LERNEN", "TUTORIEL", "TUTORIAL", "TUTORIAL", "TUTORIAL", "ОБУЧЕНИЕ");

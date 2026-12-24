@@ -70,6 +70,7 @@ namespace SatisfyRings.CatMerge
         private float _outOfDropsTimer;
         private bool _waitingOutOfDrops;
         private bool _removeMode;
+        private Vector3 _overflowCenter;
         private float _jarHalfWidth = BaseJarHalfWidth;
         private float _jarHeight = BaseJarHeight;
         private float _floorY = BaseFloorY;
@@ -569,6 +570,7 @@ namespace SatisfyRings.CatMerge
             HandleInput();
             UpdatePreviewPosition();
             CheckOverflowDanger(dt);
+            if (GameManager.Instance.IsPaused) return; // a second chance is being offered
             UpdateOutOfDrops(dt);
         }
 
@@ -929,7 +931,9 @@ namespace SatisfyRings.CatMerge
                         Vector3 blastCenter = _jarRoot != null
                             ? Vector3.Lerp(_jarRoot.position + new Vector3(0f, -0.55f, 0f), orb.transform.position, 0.35f)
                             : orb.transform.position;
-                        StartGameOverExplosion(blastCenter);
+                        _overflowCenter = blastCenter;
+                        if (!GameManager.Instance.TryOfferSecondChance())
+                            StartGameOverExplosion(blastCenter);
                         return;
                     }
                 }
@@ -951,6 +955,41 @@ namespace SatisfyRings.CatMerge
                     _dangerLineRenderer.color = new Color(1f, 1f, 1f, 0.86f);
                 }
             }
+        }
+
+        public void AcceptSecondChance()
+        {
+            var gm = GameManager.Instance;
+            if (!_active || gm == null || !gm.SecondChanceOffered) return;
+            if (!gm.AnswerSecondChance(true))
+            {
+                StartGameOverExplosion(_overflowCenter);
+                return;
+            }
+
+            float clearAbove = _dangerLocalY - _jarHeight * BoostCatalog.SecondChanceClearShare;
+            for (int i = _orbs.Count - 1; i >= 0; i--)
+            {
+                var orb = _orbs[i];
+                if (orb == null || orb.IsMerged) continue;
+                orb.TimeAboveDangerLine = 0f;
+                if (_jarRoot.InverseTransformPoint(orb.transform.position).y + orb.Radius * 0.7f <= clearAbove) continue;
+                SpawnMergeStars(orb.transform.position, new Color(1f, 0.86f, 0.22f, 1f), 2);
+                orb.MarkMerged();
+                _orbs.RemoveAt(i);
+                Destroy(orb.gameObject);
+            }
+            ProceduralAudio.Instance?.PlayVictory();
+            HapticService.Trigger(HapticStrength.Success);
+            CameraJuice.Instance?.AddShake(0.32f);
+        }
+
+        public void DeclineSecondChance()
+        {
+            var gm = GameManager.Instance;
+            if (!_active || gm == null || !gm.SecondChanceOffered) return;
+            gm.AnswerSecondChance(false);
+            StartGameOverExplosion(_overflowCenter);
         }
 
         private void StartGameOverExplosion(Vector3 epicenter)

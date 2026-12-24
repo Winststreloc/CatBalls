@@ -110,10 +110,11 @@ namespace SatisfyRings.UI
         // Game over
         private Text _gameOverSummaryText;
 
-        public void Bind(GameManager gm, CatMergeGame mergeGame)
+        public void Bind(GameManager gm, CatMergeGame mergeGame, BoostStore store)
         {
             _gm = gm;
             _mergeGame = mergeGame;
+            _store = store;
 
             EnsureEventSystem();
             BuildCanvas();
@@ -127,6 +128,8 @@ namespace SatisfyRings.UI
             BuildLevelSelectPanel();
             BuildLevelCompletePanel();
             BuildCompanionPopup();
+            BuildShopPopup();
+            BuildSecondChancePopup();
             RebuildLevelGrid();
 
             _gm.OnStateChanged += HandleStateChanged;
@@ -136,6 +139,7 @@ namespace SatisfyRings.UI
             _gm.OnToast += HandleToast;
             _gm.OnSkillsChanged += RefreshSkillLabels;
             _gm.OnLevelCompleted += HandleLevelCompleted;
+            _store.OnChanged += RefreshShop;
             Localization.OnLanguageChanged += HandleLanguageChanged;
 
             HandleStateChanged(_gm.State);
@@ -147,6 +151,7 @@ namespace SatisfyRings.UI
         private void OnDestroy()
         {
             if (_gm == null) return;
+            _store.OnChanged -= RefreshShop;
             _gm.OnStateChanged -= HandleStateChanged;
             _gm.OnPauseChanged -= HandlePauseChanged;
             _gm.OnScoreChanged -= HandleScoreChanged;
@@ -422,6 +427,7 @@ namespace SatisfyRings.UI
             AddFlexibleWidth(tutBtn.gameObject, 1f);
             var compBtn = CreateChunkyButton(secondaryRow, Localization.MyCompanions, MintAccent, CaramelBorder, Color.white, 140f, OpenCompanionPopup);
             AddFlexibleWidth(compBtn.gameObject, 1f);
+            CreateChunkyButton(menuBox, Localization.BoostShop, SunsetCoral, CaramelBorder, Color.white, 120f, OpenShop);
 
             CreateSpacer(menuBox, 0.3f, 12f);
 
@@ -1185,6 +1191,7 @@ namespace SatisfyRings.UI
         {
             RefreshLevelSelectStats();
             if (_gm == null) return;
+            RefreshShop();
             if (_removeBtnText != null)
                 _removeBtnText.text = Localization.ChargeLabel(Localization.RemoveSkill, _gm.RemoveCharges);
             if (_shakeBtnText != null)
@@ -1214,7 +1221,8 @@ namespace SatisfyRings.UI
         private void HandlePauseChanged(bool paused)
         {
             if (_pausePopup != null)
-                _pausePopup.SetActive(paused);
+                _pausePopup.SetActive(paused && !_gm.SecondChanceOffered);
+            RefreshSecondChancePopup();
             if (!paused && _settingsPopup != null && _gm.State == GameState.Playing)
                 _settingsPopup.SetActive(false);
         }
@@ -1247,6 +1255,8 @@ namespace SatisfyRings.UI
             BuildLevelSelectPanel();
             BuildLevelCompletePanel();
             BuildCompanionPopup();
+            BuildShopPopup();
+            BuildSecondChancePopup();
             RebuildLevelGrid();
             _showLevelsOnMenu = keepLevelsOpen;
 
@@ -1256,7 +1266,7 @@ namespace SatisfyRings.UI
             RefreshSkillLabels();
             if (_mergeGame != null && _gm.State == GameState.Playing)
                 HandleNextCatChanged(_mergeGame.QueuedTier);
-            if (_gm.IsPaused && _pausePopup != null) _pausePopup.SetActive(true);
+            HandlePauseChanged(_gm.IsPaused);
             if (keepSettingsOpen && _settingsPopup != null) _settingsPopup.SetActive(true);
         }
 
@@ -1425,6 +1435,8 @@ namespace SatisfyRings.UI
         {
             if (state != GameState.MainMenu && _companionPopup != null)
                 _companionPopup.SetActive(false);
+            if (state != GameState.MainMenu && _shopPopup != null)
+                _shopPopup.SetActive(false);
             if (_mainMenuPanel != null) _mainMenuPanel.SetActive(state == GameState.MainMenu && !_showLevelsOnMenu);
             if (_levelSelectPanel != null) _levelSelectPanel.SetActive(state == GameState.MainMenu && _showLevelsOnMenu);
             if (_hudPanel != null) _hudPanel.SetActive(state == GameState.Playing);

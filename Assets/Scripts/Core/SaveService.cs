@@ -6,7 +6,7 @@ namespace SatisfyRings.Core
     [Serializable]
     public class SaveData
     {
-        public int SchemaVersion = 6;
+        public int SchemaVersion = 7;
         public int BestEndlessScore = 0;
         public bool Muted = false;
         public bool MusicEnabled = true;
@@ -19,6 +19,11 @@ namespace SatisfyRings.Core
         public int[] LevelBestScore = new int[LevelCatalog.Count];
         public string ActiveCompanionId;
         public int[] CompanionLevels;
+        // Bought boosts (schema 7). Older saves have none, so they load as zero.
+        public int BoughtRemoves;
+        public int BoughtShakes;
+        public int SecondChances;
+        public string[] ProcessedOrders;
     }
 
     /// <summary>
@@ -35,7 +40,7 @@ namespace SatisfyRings.Core
         private const string AnimalSaveKey = "CatMerge_SaveV5";
         private const string PreviousSaveKey = "CatMerge_SaveV4";
         private const string LegacySaveKey = "CatMerge_SaveV3";
-        private const int CurrentSchemaVersion = 6;
+        private const int CurrentSchemaVersion = 7;
         public const int RemoveCostPawCoins = 2;
         public const int MaxRemoveCharges = 9;
 
@@ -111,6 +116,7 @@ namespace SatisfyRings.Core
             d.PawCoins = Mathf.Max(0, d.PawCoins);
             d.RemoveCharges = Mathf.Clamp(d.RemoveCharges, 0, MaxRemoveCharges);
             CompanionProgress.Normalize(d);
+            BoostWallet.Normalize(d);
             if (d.LevelStars == null || d.LevelStars.Length != LevelCatalog.Count)
             {
                 var resized = new int[LevelCatalog.Count];
@@ -177,9 +183,10 @@ namespace SatisfyRings.Core
             FlushImmediate();
         }
 
-        public static void FlushImmediate()
+        /// <summary>Returns true once the data is written to the device.</summary>
+        public static bool FlushImmediate()
         {
-            if (_data == null) return;
+            if (_data == null) return false;
             try
             {
                 string json = JsonUtility.ToJson(_data);
@@ -187,17 +194,19 @@ namespace SatisfyRings.Core
                 PlayerPrefs.Save();
                 _dirty = false;
                 _lastSaveTime = Time.realtimeSinceStartup;
+                return true;
             }
             catch (Exception e)
             {
                 TelemetryService.LogException("SaveService.FlushImmediate", e);
+                return false;
             }
         }
 
         public static void ResetAll()
         {
             // Reset progress (best score, levels, stars, coins, skill charges), keep
-            // player's language and audio/haptic preferences intact.
+            // player's language, audio/haptic preferences and bought boosts intact.
             var previous = _data ?? Data;
             bool muted = previous.Muted;
             bool music = previous.MusicEnabled;
@@ -205,6 +214,7 @@ namespace SatisfyRings.Core
             string language = previous.Language;
 
             _data = CreateDefaultSave();
+            BoostWallet.CopyPurchases(previous, _data);
             _data.Muted = muted;
             _data.MusicEnabled = music;
             _data.HapticsEnabled = haptics;
