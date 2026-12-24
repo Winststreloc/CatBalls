@@ -60,6 +60,8 @@ namespace SatisfyRings.Editor
             Assert(animalSave.ActiveCompanionId == "calico" && CompanionProgress.Level(animalSave, 1) == 3
                 && animalSave.PawCoins == 5, "Animal Balls profile keeps selection, levels and coins in CatBalls");
 
+            LeaderboardSelfTest.Run(Assert);
+
             bool monotonic = true;
             for (int i = 1; i < CatCatalog.MergeTierRadii.Length; i++)
                 if (CatCatalog.MergeTierRadii[i] <= CatCatalog.MergeTierRadii[i - 1]) monotonic = false;

@@ -24,6 +24,15 @@ namespace SatisfyRings.Core
         public int BoughtShakes;
         public int SecondChances;
         public string[] ProcessedOrders;
+
+        // Online ranking. Kept apart from BestEndlessScore, which may hold scores from older rules.
+        public int RankedRulesVersion;
+        public int RankedBestScore;
+        public int RankedSubmittedScore;
+        public bool LeaderboardJoined;
+        public string LeaderboardName = "";
+        public bool LeaderboardNameSent;
+        public string LeaderboardSessionToken = "";
     }
 
     /// <summary>
@@ -213,8 +222,16 @@ namespace SatisfyRings.Core
             bool haptics = previous.HapticsEnabled;
             string language = previous.Language;
 
+            // The online score is deleted from the leaderboard screen, so keep its state here.
             _data = CreateDefaultSave();
             BoostWallet.CopyPurchases(previous, _data);
+            _data.RankedRulesVersion = previous.RankedRulesVersion;
+            _data.RankedBestScore = previous.RankedBestScore;
+            _data.RankedSubmittedScore = previous.RankedSubmittedScore;
+            _data.LeaderboardJoined = previous.LeaderboardJoined;
+            _data.LeaderboardName = previous.LeaderboardName;
+            _data.LeaderboardNameSent = previous.LeaderboardNameSent;
+            _data.LeaderboardSessionToken = previous.LeaderboardSessionToken;
             _data.Muted = muted;
             _data.MusicEnabled = music;
             _data.HapticsEnabled = haptics;

@@ -9,6 +9,17 @@ namespace SatisfyRings.Core
     /// </summary>
     public class GameBootstrap : MonoBehaviour
     {
+        /// <summary>
+        /// Null hides the leaderboard: the project is not linked in Project Settings > Services.
+        /// </summary>
+        private static ILeaderboardBackend CreateLeaderboardBackend()
+        {
+            string projectId = Application.cloudProjectId;
+            return string.IsNullOrEmpty(projectId)
+                ? null
+                : new UnityLeaderboardBackend(projectId, () => SaveService.Data, SaveService.MarkDirty);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
@@ -49,6 +60,7 @@ namespace SatisfyRings.Core
             BuildWorldBackdrop(cam);
 
             var gm = new GameObject("GameManager").AddComponent<GameManager>();
+            gm.BindLeaderboard(new LeaderboardService(CreateLeaderboardBackend(), () => SaveService.Data, SaveService.MarkDirty));
             var audio = new GameObject("ProceduralAudio").AddComponent<ProceduralAudio>();
             audio.Muted = SaveService.Data.Muted;
             audio.MusicEnabled = SaveService.Data.MusicEnabled;
