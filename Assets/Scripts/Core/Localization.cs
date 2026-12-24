@@ -162,15 +162,6 @@ namespace SatisfyRings.Core
         public static string ScoreLine(int score) => L(
             $"Score: {score}", $"Punkte: {score}", $"Score : {score}", $"Puntos: {score}", $"Punti: {score}", $"Pontos: {score}", $"Очки: {score}");
 
-        public static string ComboLabel(int mult, bool isMax) => L(
-            $"COMBO x{mult}{(isMax ? " MAX" : "")}!",
-            $"COMBO x{mult}{(isMax ? " MAX" : "")}!",
-            $"COMBO x{mult}{(isMax ? " MAX" : "")} !",
-            $"¡COMBO x{mult}{(isMax ? " MÁX" : "")}!",
-            $"COMBO x{mult}{(isMax ? " MAX" : "")}!",
-            $"COMBO x{mult}{(isMax ? " MÁX" : "")}!",
-            $"КОМБО x{mult}{(isMax ? " МАКС" : "")}!");
-
         public static string BestLine(int best) => L(
             $"Best: {best}",
             $"Rekord: {best}",
@@ -252,15 +243,6 @@ namespace SatisfyRings.Core
             $"Ordine #{number}: Unisci {catName}",
             $"Pedido #{number}: Junte {catName}",
             $"Заказ #{number}: Собери «{catName}»");
-
-        public static string OrderReachCombo(int number, int combo) => L(
-            $"Order #{number}: Combo x{combo}",
-            $"Auftrag #{number}: Combo x{combo}",
-            $"Commande #{number} : Combo x{combo}",
-            $"Pedido #{number}: Combo x{combo}",
-            $"Ordine #{number}: Combo x{combo}",
-            $"Pedido #{number}: Combo x{combo}",
-            $"Заказ #{number}: Комбо x{combo}");
 
         public static string OrderGainScore(int number, int points) => L(
             $"Order #{number}: +{points} points",

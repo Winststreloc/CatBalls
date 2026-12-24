@@ -27,7 +27,6 @@ namespace SatisfyRings.Core
         public GameState State { get; private set; } = GameState.MainMenu;
         public bool IsPaused { get; private set; }
         public int Score { get; private set; }
-        public int Combo { get; private set; }
         public int CurrentLevelIndex { get; private set; } = -1;
         public bool IsLevelMode => CurrentLevelIndex >= 0;
         public LevelDef CurrentLevel => LevelCatalog.Get(CurrentLevelIndex);
@@ -105,7 +104,7 @@ namespace SatisfyRings.Core
 
         public event Action<GameState> OnStateChanged;
         public event Action<bool> OnPauseChanged;
-        public event Action<int, int> OnScoreChanged;   // score, combo
+        public event Action<int> OnScoreChanged;
         public event Action<int> OnNextCatChanged;      // next queued tier index (-1 = heavy mini cat)
         public event Action<string> OnToast;            // non-blocking celebratory toast
         public event Action OnSkillsChanged;            // paw coins / remove / shake charges changed
@@ -206,13 +205,12 @@ namespace SatisfyRings.Core
         {
             SetPaused(false);
             Score = 0;
-            Combo = 0;
             var level = CurrentLevel;
             ShakeCharges = level != null ? Mathf.Max(0, level.ShakeCharges) : 2;
             State = GameState.Playing;
 
             OnSkillsChanged?.Invoke();
-            OnScoreChanged?.Invoke(Score, Combo);
+            OnScoreChanged?.Invoke(Score);
             OnStateChanged?.Invoke(State);
         }
 
@@ -325,16 +323,15 @@ namespace SatisfyRings.Core
         {
             Score += bonusScore;
             UpdateBestScore();
-            OnScoreChanged?.Invoke(Score, Combo);
+            OnScoreChanged?.Invoke(Score);
         }
 
         public void GrantSupernovaBonus(int bonusScore)
         {
-            Combo++;
             Score += bonusScore;
             UpdateBestScore();
 
-            OnScoreChanged?.Invoke(Score, Combo);
+            OnScoreChanged?.Invoke(Score);
             ProceduralAudio.Instance?.PlayVictory();
             HapticService.Trigger(HapticStrength.Success);
             TelemetryService.TrackEvent("supernova_bonus", $"score={bonusScore}");
@@ -343,23 +340,13 @@ namespace SatisfyRings.Core
 
         public void NotifyCatMerged(int newTier)
         {
-            Combo++;
-            // Suika triangular scoring (10, 30, 60, 100, 150, 210, 280, 360, 450, 550)
-            int tierPoints = ((newTier * (newTier + 1)) / 2) * 10;
-            int mergeScore = tierPoints * Mathf.Min(3, Mathf.Max(1, Combo));
+            int mergeScore = CatCatalog.MergePoints(newTier);
             if (!IsLevelMode)
                 mergeScore += CompanionProgress.BonusPoints(mergeScore, GetCompanionLevel(ActiveCompanionIndex));
             Score += mergeScore;
             UpdateBestScore();
 
-            OnScoreChanged?.Invoke(Score, Combo);
-        }
-
-        public void ResetCombo()
-        {
-            if (Combo == 0) return;
-            Combo = 0;
-            OnScoreChanged?.Invoke(Score, Combo);
+            OnScoreChanged?.Invoke(Score);
         }
 
         public void NotifyNextCatChanged(int tier)

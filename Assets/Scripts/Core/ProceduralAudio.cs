@@ -53,6 +53,7 @@ namespace SatisfyRings.Core
         private const int SampleRate = 44100;
         private const float BaseAmbientVol = 0.12f;
         private const float BaseNoteHz = 261.63f;
+        private const float UnderBiggerCatVolume = 0.4f;
 
         private AudioSource _sfxSource;
         private AudioSource _popSource;
@@ -62,7 +63,6 @@ namespace SatisfyRings.Core
         private bool _muted;
         private bool _musicEnabled = true;
         private int _currentMemeTier = -1;
-        private float _memeStartedAt;
         private float _duckUntilTime;
 
         private AudioClip[] _memeTierClips;
@@ -136,7 +136,7 @@ namespace SatisfyRings.Core
                 _noteCache[i] = CreateSoftNoteClip($"Note_{i}", freq, 0.30f);
             }
 
-            _memeTierClips = new AudioClip[11];
+            _memeTierClips = new AudioClip[CatCatalog.MaxTier + 1];
             for (int t = 0; t < _memeTierClips.Length; t++)
                 _memeTierClips[t] = Resources.Load<AudioClip>($"Audio/Memes/tier_{t}");
 
@@ -156,49 +156,48 @@ namespace SatisfyRings.Core
             _popSource.PlayOneShot(_dropPopClip, Mathf.Clamp(intensity, 0.35f, 1f) * 0.82f);
         }
 
-        /// <summary>Plays the authentic viral meme sound of the merged cat tier (0..10).</summary>
-        public void PlayCatMeme(int tier, int combo = 1)
+        /// <summary>
+        /// Plays the meme sound of the merged cat tier (0..10). A bigger cat cuts off a smaller one;
+        /// a smaller cat merging while a bigger one is still sounding plays quietly underneath it.
+        /// </summary>
+        public void PlayCatMeme(int tier)
         {
             if (Muted || _memeVoiceSource == null) return;
 
-            int idx = Mathf.Clamp(tier, 0, _memeTierClips != null ? _memeTierClips.Length - 1 : 0);
-            AudioClip clip = _memeTierClips != null ? _memeTierClips[idx] : null;
-            if (clip == null)
+            int idx = Mathf.Clamp(tier, 0, CatCatalog.MaxTier);
+            AudioClip clip = _memeTierClips[idx];
+            if (clip != null && _memeVoiceSource.isPlaying && idx < _currentMemeTier)
             {
-                PlayMergeChime(tier + combo);
+                _sfxSource.PlayOneShot(clip, CatCatalog.MergeTierVolumes[idx] * UnderBiggerCatVolume);
                 return;
             }
 
-            float now = Time.unscaledTime;
-            // In fast chain reactions, let higher tiers or fresh beats cleanly replace an ongoing lower-tier meme voice
-            if (_memeVoiceSource.isPlaying && idx < _currentMemeTier && (now - _memeStartedAt) < 0.45f)
+            PlayCatPreview(idx);
+        }
+
+        /// <summary>Plays a cat tier's sound right away, replacing whichever cat is sounding.</summary>
+        public void PlayCatPreview(int tier)
+        {
+            if (Muted || _memeVoiceSource == null) return;
+
+            int idx = Mathf.Clamp(tier, 0, CatCatalog.MaxTier);
+            AudioClip clip = _memeTierClips[idx];
+            if (clip == null)
             {
-                PlayComboSparkle(combo);
+                if (_noteCache.TryGetValue(idx, out var note))
+                    _sfxSource.PlayOneShot(note, CatCatalog.MergeTierVolumes[idx]);
                 return;
             }
 
             _memeVoiceSource.Stop();
-            _memeVoiceSource.pitch = combo >= 3 && idx <= 4 ? 1.04f : 1.00f;
+            _memeVoiceSource.pitch = 1f;
             _memeVoiceSource.clip = clip;
-            _memeVoiceSource.volume = idx >= 7 ? 0.92f : 0.84f;
+            _memeVoiceSource.volume = CatCatalog.MergeTierVolumes[idx];
             _memeVoiceSource.Play();
-
             _currentMemeTier = idx;
-            _memeStartedAt = now;
 
             if (idx >= 5)
-                _duckUntilTime = Mathf.Max(_duckUntilTime, now + Mathf.Min(2.4f, clip.length));
-
-            if (combo >= 2)
-                PlayComboSparkle(combo);
-        }
-
-        private void PlayComboSparkle(int combo)
-        {
-            if (Muted || _sfxSource == null) return;
-            int noteIdx = Mathf.Clamp(4 + combo * 2, 0, ScaleOffsets.Length - 1);
-            if (_noteCache.TryGetValue(noteIdx, out var chime))
-                _sfxSource.PlayOneShot(chime, 0.24f);
+                _duckUntilTime = Mathf.Max(_duckUntilTime, Time.unscaledTime + Mathf.Min(2.4f, clip.length));
         }
 
         /// <summary>Doge BONK meme sound when removing a cat with УБРАТЬ / REMOVE.</summary>
@@ -217,7 +216,7 @@ namespace SatisfyRings.Core
 
         public void PlayMergeChime(int step)
         {
-            PlayCatMeme(Mathf.Clamp(step, 0, 10), 1);
+            PlayCatMeme(step);
         }
 
         public void PlayAnimalChime()
@@ -237,7 +236,6 @@ namespace SatisfyRings.Core
             _memeVoiceSource.volume = 0.86f;
             _memeVoiceSource.Play();
             _currentMemeTier = 10;
-            _memeStartedAt = Time.unscaledTime;
             _duckUntilTime = Time.unscaledTime + Mathf.Min(3.1f, _failClip.length);
         }
 
@@ -261,7 +259,6 @@ namespace SatisfyRings.Core
                 _memeVoiceSource.volume = 0.88f;
                 _memeVoiceSource.Play();
                 _currentMemeTier = 10;
-                _memeStartedAt = Time.unscaledTime;
                 _duckUntilTime = Time.unscaledTime + Mathf.Min(2.5f, _victoryClip.length);
                 return;
             }

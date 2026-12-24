@@ -10,7 +10,7 @@
 - `Assets/Scenes/Main.unity` is minimal. `GameBootstrap` uses `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]` to load the save, then spawns `GameManager`, `ProceduralAudio`, `CatMergeGame`, `GameUI` and the camera backdrop, and calls `gm.OpenMainMenu()`.
 - Do not expect prefabs or hand-authored UI in the scene. UI is built in code in `GameUI.cs` and `GameUI.Companions.cs` with legacy `UnityEngine.UI` (`com.unity.ugui` 2.7.0), the Rubik font and sprites from `Assets/Resources/Art/UI/`.
 - Merge-tier cats are pictures: `ProceduralSprites` loads `Resources/Art/MemeCats/tier_0..10.png` and falls back to the procedural `CatArt`. The tier pictures therefore have no facial expressions. Companions are drawn by `CatArt` and `KittenPuppet`; the menu also uses the 3D model in `Art/MenuKitten/`.
-- Despite its name, `ProceduralAudio` plays recorded clips from `Resources/Audio/Memes/`, and synthesizes only the combo chimes and most fallbacks.
+- Despite its name, `ProceduralAudio` plays recorded clips from `Resources/Audio/Memes/`, and synthesizes only most fallbacks.
 - `GameManager` owns state (`GameState`), score, paw coins, skill charges and level results. `SaveService` owns persistence. `CatMergeGame` runs the arena, physics and merges; `CatOrb` is the cat component.
 - Catalogs: `CatData.cs` holds the tiers, radii and companions; `LevelCatalog.cs` the levels; `CompanionProgress.cs` unlock and upgrade costs and bonuses; `Localization.cs` all text in EN, DE, FR, ES, IT, PT and RU.
 - `TelemetryService` keeps the last 50 errors and events in memory and sends nothing. Its two TODOs (crash reporting, analytics) need the owner's decision; do not add an SDK without asking. `PrivacyPolicyUrl` is still a placeholder.

@@ -112,6 +112,13 @@ namespace SatisfyRings.Editor
             float topDiam = CatCatalog.MergeTierRadii[CatCatalog.MaxTier] * 2f;
             Assert(topDiam < 6.84f - 1.0f, "Arena fits Super-Cat with breathing room");
 
+            int[] expectedPoints = { 10, 30, 60, 90, 120, 150, 180, 210, 240, 270 };
+            bool pointsMatch = expectedPoints.Length == CatCatalog.MaxTier;
+            for (int t = 1; t <= CatCatalog.MaxTier && pointsMatch; t++)
+                pointsMatch = CatCatalog.MergePoints(t) == expectedPoints[t - 1];
+            Assert(pointsMatch, "Merge points go 10, 30, 60, 90, 120, then +30 per tier");
+            Assert(CatCatalog.MergeTierVolumes.Length == CatCatalog.MergeTierCats.Length, "Each merge tier has a sound volume");
+
             // Tutorial level catalog invariants
             Assert(LevelCatalog.Count == 12, $"Tutorial levels == 12 (got {LevelCatalog.Count})");
             var levelIds = new HashSet<string>();

@@ -99,8 +99,6 @@ namespace SatisfyRings.UI
         private Text _scoreText;
         private Text _hudBestText;
         private Text _timerText;
-        private Text _comboText;
-        private GameObject _comboBadgeObj;
         private Text _gameOverScoreBigText;
         private Text _gameOverRecordBadgeText;
         private GameObject _gameOverRecordBadge;
@@ -141,7 +139,7 @@ namespace SatisfyRings.UI
             Localization.OnLanguageChanged += HandleLanguageChanged;
 
             HandleStateChanged(_gm.State);
-            HandleScoreChanged(_gm.Score, _gm.Combo);
+            HandleScoreChanged(_gm.Score);
             RefreshSettingsLabels();
             RefreshSkillLabels();
         }
@@ -403,7 +401,7 @@ namespace SatisfyRings.UI
                 _menuHeroTier = (_menuHeroTier + 1) % CatCatalog.MergeTierCats.Length;
                 _menuHeroImg.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[_menuHeroTier]);
                 heroSpring.Punch();
-                ProceduralAudio.Instance?.PlayCatMeme(_menuHeroTier);
+                ProceduralAudio.Instance?.PlayCatPreview(_menuHeroTier);
                 HapticService.Trigger(HapticStrength.Light);
             });
 
@@ -551,7 +549,7 @@ namespace SatisfyRings.UI
             tmrRt.offsetMin = new Vector2(72f, 0f);
             tmrRt.offsetMax = new Vector2(-18f, 0f);
 
-            // ================= 2. DROP ZONE OVERLAYS: Top-Right "ДАЛЕЕ [🐱]", Wavy Danger Label, XP Level Bar, Gold Combo Badge =================
+            // ================= 2. DROP ZONE OVERLAYS: Top-Right "ДАЛЕЕ [🐱]", Wavy Danger Label, XP Level Bar =================
             var nextTopBadge = CreateDesignPillSurface(_hudPanel.transform, "pill_hud_dark", 108f);
             var ntbRt = nextTopBadge.GetComponent<RectTransform>();
             ntbRt.anchorMin = new Vector2(1f, 1f);
@@ -656,30 +654,6 @@ namespace SatisfyRings.UI
             lsRt.pivot = new Vector2(0f, 0.5f);
             lsRt.anchoredPosition = new Vector2(-2f, 36f);
             lsRt.sizeDelta = new Vector2(84f, 84f);
-
-            // Gold-Rimmed "★ КОМБО x3" Pill Badge (exact UI ACCENTS & BADGES component!)
-            _comboBadgeObj = CreateDesignPillSurface(_hudPanel.transform, "pill_badge_gold", 84f);
-            CenterWidthTop(_comboBadgeObj.transform, 380f, CatMergeGame.TopHudCanvasHeight + 132f, 84f);
-            var cmbStar = new GameObject("ComboStar");
-            cmbStar.transform.SetParent(_comboBadgeObj.transform, false);
-            var cmbStarImg = cmbStar.AddComponent<Image>();
-            cmbStarImg.sprite = ProceduralSprites.GetUiSprite("star_gold_3d");
-            cmbStarImg.preserveAspect = true;
-            cmbStarImg.raycastTarget = false;
-            var csRt = cmbStar.GetComponent<RectTransform>();
-            csRt.anchorMin = new Vector2(0f, 0.5f);
-            csRt.anchorMax = new Vector2(0f, 0.5f);
-            csRt.pivot = new Vector2(0f, 0.5f);
-            csRt.anchoredPosition = new Vector2(18f, 2f);
-            csRt.sizeDelta = new Vector2(52f, 52f);
-
-            _comboText = CreateText(_comboBadgeObj.transform, "", 40, FontStyle.Bold, new Color(1.00f, 0.84f, 0.36f, 1f));
-            var ctRt = _comboText.rectTransform;
-            ctRt.anchorMin = new Vector2(0f, 0f);
-            ctRt.anchorMax = new Vector2(1f, 1f);
-            ctRt.offsetMin = new Vector2(72f, 4f);
-            ctRt.offsetMax = new Vector2(-18f, 0f);
-            _comboBadgeObj.SetActive(false);
 
             _toastText = CreateText(_hudPanel.transform, "", 46, FontStyle.Bold, MintAccent);
             AnchorTopCentered(_toastText.rectTransform, 940f, CatMergeGame.TopHudCanvasHeight + 226f, 64f);
@@ -1277,7 +1251,7 @@ namespace SatisfyRings.UI
             _showLevelsOnMenu = keepLevelsOpen;
 
             HandleStateChanged(_gm.State);
-            HandleScoreChanged(_gm.Score, _gm.Combo);
+            HandleScoreChanged(_gm.Score);
             RefreshSettingsLabels();
             RefreshSkillLabels();
             if (_mergeGame != null && _gm.State == GameState.Playing)
@@ -1515,7 +1489,7 @@ namespace SatisfyRings.UI
             }
         }
 
-        private void HandleScoreChanged(int score, int combo)
+        private void HandleScoreChanged(int score)
         {
             if (_onboardingBanner != null)
                 _onboardingBanner.SetActive(_gm.State == GameState.Playing && !_gm.OnboardingCompleted);
@@ -1525,13 +1499,6 @@ namespace SatisfyRings.UI
                 _hudBestText.text = _gm.BestScore.ToString();
             if (_menuBestText != null)
                 _menuBestText.text = Localization.BestLine(_gm.BestScore);
-            if (_comboText != null)
-            {
-                int mult = Mathf.Min(3, Mathf.Max(1, combo));
-                bool showCombo = combo > 1;
-                if (_comboBadgeObj != null) _comboBadgeObj.SetActive(showCombo);
-                _comboText.text = showCombo ? (Localization.IsRussian ? $"КОМБО x{mult}" : $"COMBO x{mult}") : "";
-            }
         }
 
         private void UpdateEvolutionRings(int targetTier)
