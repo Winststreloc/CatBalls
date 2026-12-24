@@ -32,6 +32,11 @@ namespace SatisfyRings.Core
         public bool IsLevelMode => CurrentLevelIndex >= 0;
         public LevelDef CurrentLevel => LevelCatalog.Get(CurrentLevelIndex);
 
+        /// <summary>Set by GameBootstrap before the first screen opens.</summary>
+        public LeaderboardService Leaderboard { get; private set; }
+
+        public void BindLeaderboard(LeaderboardService leaderboard) => Leaderboard = leaderboard;
+
         public int BestScore => SaveService.Data.BestEndlessScore;
         public bool OnboardingCompleted => SaveService.Data.OnboardingCompleted;
         public int ActiveCompanionIndex => CompanionProgress.ActiveIndex(SaveService.Data);
@@ -178,6 +183,7 @@ namespace SatisfyRings.Core
             SetPaused(false);
             State = GameState.MainMenu;
             SaveService.FlushImmediate();
+            Leaderboard?.Sync();
             OnStateChanged?.Invoke(State);
         }
 
@@ -316,7 +322,9 @@ namespace SatisfyRings.Core
 
         private void UpdateBestScore()
         {
-            if (IsLevelMode || Score <= SaveService.Data.BestEndlessScore) return;
+            if (IsLevelMode) return;
+            Leaderboard?.RecordScore(Score);
+            if (Score <= SaveService.Data.BestEndlessScore) return;
             SaveService.Data.BestEndlessScore = Score;
             SaveService.MarkDirty();
         }
@@ -385,6 +393,7 @@ namespace SatisfyRings.Core
             SaveService.FlushImmediate();
 
             State = GameState.GameOver;
+            if (!IsLevelMode) Leaderboard?.Sync();
             ProceduralAudio.Instance?.PlayFail();
             HapticService.Trigger(HapticStrength.Error);
             TelemetryService.TrackEvent("game_over", $"score={Score},level={CurrentLevelIndex + 1}");

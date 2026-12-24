@@ -129,6 +129,7 @@ namespace SatisfyRings.UI
             BuildLevelSelectPanel();
             BuildLevelCompletePanel();
             BuildCompanionPopup();
+            BuildLeaderboardPopup();
             RebuildLevelGrid();
 
             _gm.OnStateChanged += HandleStateChanged;
@@ -424,6 +425,7 @@ namespace SatisfyRings.UI
             AddFlexibleWidth(tutBtn.gameObject, 1f);
             var compBtn = CreateChunkyButton(secondaryRow, Localization.MyCompanions, MintAccent, CaramelBorder, Color.white, 140f, OpenCompanionPopup);
             AddFlexibleWidth(compBtn.gameObject, 1f);
+            BuildLeaderboardButton(menuBox);
 
             CreateSpacer(menuBox, 0.3f, 12f);
 
@@ -1273,6 +1275,7 @@ namespace SatisfyRings.UI
             BuildLevelSelectPanel();
             BuildLevelCompletePanel();
             BuildCompanionPopup();
+            BuildLeaderboardPopup();
             RebuildLevelGrid();
             _showLevelsOnMenu = keepLevelsOpen;
 
@@ -1451,6 +1454,8 @@ namespace SatisfyRings.UI
         {
             if (state != GameState.MainMenu && _companionPopup != null)
                 _companionPopup.SetActive(false);
+            if (state != GameState.MainMenu && _leaderboardPopup != null)
+                _leaderboardPopup.SetActive(false);
             if (_mainMenuPanel != null) _mainMenuPanel.SetActive(state == GameState.MainMenu && !_showLevelsOnMenu);
             if (_levelSelectPanel != null) _levelSelectPanel.SetActive(state == GameState.MainMenu && _showLevelsOnMenu);
             if (_hudPanel != null) _hudPanel.SetActive(state == GameState.Playing);

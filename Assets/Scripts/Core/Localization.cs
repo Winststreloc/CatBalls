@@ -128,6 +128,43 @@ namespace SatisfyRings.Core
         public static string Selected => L("✓ ACTIVE", "✓ AKTIV", "✓ ACTIF", "✓ ACTIVO", "✓ ATTIVO", "✓ ATIVO", "✓ ВЫБРАН");
         public static string Select => L("SELECT", "WÄHLEN", "CHOISIR", "ELEGIR", "SCEGLI", "ESCOLHER", "ВЫБРАТЬ");
         public static string Max => L("MAX", "MAX", "MAX", "MÁX", "MAX", "MÁX", "МАКС");
+        // --- Leaderboard ---
+        public static string Leaderboard => L("LEADERBOARD", "BESTENLISTE", "CLASSEMENT", "CLASIFICACIÓN", "CLASSIFICA", "CLASSIFICAÇÃO", "ТАБЛИЦА ЛИДЕРОВ");
+        public static string LeaderboardJoin => L("JOIN", "MITMACHEN", "PARTICIPER", "PARTICIPAR", "PARTECIPA", "PARTICIPAR", "УЧАСТВОВАТЬ");
+        public static string LeaderboardJoinInfo => L(
+            "Compare your Endless best with other players. They will see your score and a random cat nickname.",
+            "Vergleiche deinen Endlos-Rekord mit anderen. Sie sehen deine Punkte und einen zufälligen Katzennamen.",
+            "Compare ton record du mode infini avec les autres. Ils verront ton score et un pseudo de chat aléatoire.",
+            "Compara tu récord del modo infinito con otros jugadores. Verán tus puntos y un apodo gatuno aleatorio.",
+            "Confronta il tuo record infinito con gli altri. Vedranno i tuoi punti e un nome da gatto casuale.",
+            "Compare seu recorde do modo infinito com outros jogadores. Eles verão seus pontos e um apelido de gato aleatório.",
+            "Сравните свой рекорд бесконечного режима с другими игроками. Они увидят ваши очки и случайное кошачье имя.");
+        public static string LeaderboardLoading => L("Loading…", "Lädt…", "Chargement…", "Cargando…", "Caricamento…", "Carregando…", "Загрузка…");
+        public static string LeaderboardOffline => L(
+            "Can't reach the leaderboard. Check your internet and try again.",
+            "Bestenliste nicht erreichbar. Prüfe dein Internet und versuche es erneut.",
+            "Classement inaccessible. Vérifie ta connexion et réessaie.",
+            "No se puede abrir la clasificación. Revisa tu conexión e inténtalo de nuevo.",
+            "Classifica non raggiungibile. Controlla la connessione e riprova.",
+            "Não foi possível abrir a classificação. Verifique a internet e tente de novo.",
+            "Не удалось открыть таблицу. Проверьте интернет и попробуйте снова.");
+        public static string LeaderboardEmpty => L(
+            "No scores yet. Play Endless to be the first!",
+            "Noch keine Punkte. Spiel Endlos und sei Erster!",
+            "Aucun score. Joue en mode infini pour être en tête !",
+            "Aún no hay puntos. ¡Juega al modo infinito y sé el primero!",
+            "Ancora nessun punteggio. Gioca all'infinito e sii il primo!",
+            "Ainda não há pontos. Jogue o modo infinito e seja o primeiro!",
+            "Пока нет результатов. Сыграйте в бесконечном режиме и станьте первым!");
+        public static string LeaderboardDelete => L(
+            "Delete my online score", "Meine Online-Punkte löschen", "Supprimer mon score en ligne", "Borrar mis puntos en línea",
+            "Elimina il mio punteggio online", "Apagar meus pontos online", "Удалить мой результат из сети");
+        public static string LeaderboardDeleteConfirm => L(
+            "Tap again to delete", "Zum Löschen erneut tippen", "Touche encore pour supprimer", "Toca otra vez para borrar",
+            "Tocca di nuovo per eliminare", "Toque de novo para apagar", "Нажмите ещё раз для удаления");
+        public static string LeaderboardYou(string name) => L(
+            $"{name} (you)", $"{name} (du)", $"{name} (toi)", $"{name} (tú)", $"{name} (tu)", $"{name} (você)", $"{name} (вы)");
+
         public static string ScoreLabel => L("Score", "Punkte", "Score", "Puntos", "Punti", "Pontos", "Очки");
         public static string BestLabel => L("Best", "Rekord", "Record", "Récord", "Record", "Recorde", "Рекорд");
         public static string OrdersLabel => L("Orders", "Aufträge", "Commandes", "Pedidos", "Ordini", "Pedidos", "Заказов");
