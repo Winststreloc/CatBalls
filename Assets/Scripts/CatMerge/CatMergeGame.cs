@@ -201,7 +201,7 @@ namespace SatisfyRings.CatMerge
                 fillObj.transform.localScale = new Vector3((halfW * 1.92f) / 1.28f, (shoulderBottom - bottom + 0.15f) / 1.28f, 1f);
                 var fillSr = fillObj.AddComponent<SpriteRenderer>();
                 fillSr.sprite = ProceduralSprites.RoundedRect;
-                fillSr.color = new Color(0.96f, 0.98f, 1.0f, 0.30f);
+                fillSr.color = new Color(0.11f, 0.13f, 0.19f, 0.68f);
                 fillSr.sortingOrder = 0;
 
                 var segs = new List<(Vector2, Vector2)>
@@ -338,8 +338,8 @@ namespace SatisfyRings.CatMerge
             _aimLine.startWidth = 0.045f;
             _aimLine.endWidth = 0.03f;
             _aimLine.sharedMaterial = ProceduralSprites.DefaultSpriteMaterial;
-            _aimLine.startColor = new Color(0.55f, 0.38f, 0.28f, 0.38f);
-            _aimLine.endColor = new Color(0.55f, 0.38f, 0.28f, 0.03f);
+            _aimLine.startColor = new Color(0.86f, 0.90f, 0.98f, 0.46f);
+            _aimLine.endColor = new Color(0.86f, 0.90f, 0.98f, 0.04f);
             _aimLine.sortingOrder = 1;
             UpdatePreviewPosition();
         }

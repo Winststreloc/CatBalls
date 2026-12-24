@@ -198,11 +198,11 @@ namespace SatisfyRings.Core
             float cornerR = 0.48f;
             float rimThick = 0.16f;
 
-            Color glassFill = new Color(1.00f, 0.99f, 0.96f, 0.42f);
-            Color glassEdgeTint = new Color(0.84f, 0.93f, 0.98f, 0.68f);
-            Color rimColor = new Color(0.76f, 0.88f, 0.95f, 0.92f);
-            Color outlineColor = new Color(0.42f, 0.50f, 0.58f, 0.88f);
-            Color highlightColor = new Color(1.00f, 1.00f, 1.00f, 0.68f);
+            Color glassFill = new Color(0.10f, 0.12f, 0.17f, 0.72f);
+            Color glassEdgeTint = new Color(0.28f, 0.35f, 0.48f, 0.82f);
+            Color rimColor = new Color(0.42f, 0.50f, 0.64f, 0.94f);
+            Color outlineColor = new Color(0.04f, 0.05f, 0.08f, 0.96f);
+            Color highlightColor = new Color(0.84f, 0.91f, 1.00f, 0.36f);
 
             for (int py = 0; py < texH; py++)
             {

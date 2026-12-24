@@ -16,15 +16,16 @@ namespace SatisfyRings.UI
     /// </summary>
     public partial class GameUI : MonoBehaviour
     {
-        // Warm storybook color palette (no dark AI-dashboard look!)
-        private static readonly Color CreamCard = new Color(1.00f, 0.97f, 0.92f, 0.96f);
-        private static readonly Color CreamSoft = new Color(0.98f, 0.92f, 0.84f, 0.96f);
-        private static readonly Color CocoaText = new Color(0.32f, 0.21f, 0.16f, 1f);
-        private static readonly Color CocoaMuted = new Color(0.54f, 0.40f, 0.32f, 1f);
-        private static readonly Color CoralPrimary = new Color(1.00f, 0.55f, 0.45f, 1f);
-        private static readonly Color MintAccent = new Color(0.52f, 0.85f, 0.68f, 1f);
-        private static readonly Color HoneyGold = new Color(1.00f, 0.84f, 0.36f, 1f);
-        private static readonly Color CaramelBorder = new Color(0.84f, 0.66f, 0.52f, 1f);
+        // Serious sleek dark-slate meme arcade palette
+        private static readonly Color CreamCard = new Color(0.11f, 0.13f, 0.18f, 0.96f);
+        private static readonly Color CreamSoft = new Color(0.16f, 0.19f, 0.26f, 0.96f);
+        private static readonly Color CocoaText = new Color(0.95f, 0.96f, 0.98f, 1f);
+        private static readonly Color CocoaMuted = new Color(0.58f, 0.64f, 0.75f, 1f);
+        private static readonly Color CoralPrimary = new Color(0.23f, 0.51f, 0.96f, 1f);
+        private static readonly Color MintAccent = new Color(0.07f, 0.72f, 0.51f, 1f);
+        private static readonly Color HoneyGold = new Color(0.96f, 0.62f, 0.06f, 1f);
+        private static readonly Color CaramelBorder = new Color(0.22f, 0.27f, 0.36f, 1f);
+        private static readonly Color DarkInk = new Color(0.07f, 0.09f, 0.13f, 1f);
         private const float ButtonGap = 32f;
         private const float ControlWidth = 1000f;
 
@@ -303,13 +304,13 @@ namespace SatisfyRings.UI
             });
 
             // Primary Play button (endless mode)
-            CreateChunkyButton(menuBox, Localization.Play, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 176f, () =>
+            CreateChunkyButton(menuBox, Localization.Play, CoralPrimary, new Color(0.14f, 0.33f, 0.72f, 1f), Color.white, 176f, () =>
             {
                 _showLevelsOnMenu = false;
                 _gm.StartGame();
             });
             // Tutorial levels button (optional, both modes available from the start)
-            CreateChunkyButton(menuBox, Localization.Tutorial, MintAccent, new Color(0.36f, 0.68f, 0.52f, 1f), CocoaText, 156f, OpenLevelSelect);
+            CreateChunkyButton(menuBox, Localization.Tutorial, MintAccent, new Color(0.04f, 0.48f, 0.34f, 1f), Color.white, 156f, OpenLevelSelect);
 
             CreateChunkyButton(menuBox, Localization.MyCompanions, CreamCard, CaramelBorder, CocoaText, 148f, OpenCompanionPopup);
 
@@ -327,7 +328,7 @@ namespace SatisfyRings.UI
             else
             {
                 var bgImg = panel.AddComponent<Image>();
-                bgImg.color = new Color(0.98f, 0.93f, 0.87f, 1f);
+                bgImg.color = new Color(0.08f, 0.09f, 0.13f, 1f);
             }
         }
 
@@ -383,7 +384,7 @@ namespace SatisfyRings.UI
             AnchorTopCentered(_comboText.rectTransform, 940f, 293f, 70f);
 
             // Non-blocking toast banner
-            _toastText = CreateText(_hudPanel.transform, "", 44, FontStyle.Bold, new Color(0.18f, 0.62f, 0.42f, 1f));
+            _toastText = CreateText(_hudPanel.transform, "", 44, FontStyle.Bold, new Color(0.32f, 0.86f, 0.64f, 1f));
             AnchorTopCentered(_toastText.rectTransform, 940f, 365f, 62f);
 
             // Objective card (level goal + drops left)
@@ -421,12 +422,12 @@ namespace SatisfyRings.UI
             // Skill bar (remove + shake) pinned above the evolution strip
             var skillBar = CreateHBox(_hudPanel.transform, "SkillBar", ButtonGap, 132f);
             CenterWidthBottom(skillBar.gameObject, ControlWidth, 256f, 132f);
-            var removeBtn = CreateChunkyButton(skillBar, "", HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 132f, () => _mergeGame?.ToggleRemoveMode());
+            var removeBtn = CreateChunkyButton(skillBar, "", HoneyGold, new Color(0.68f, 0.40f, 0.02f, 1f), DarkInk, 132f, () => _mergeGame?.ToggleRemoveMode());
             AddFlexibleWidth(removeBtn.gameObject, 1f);
             _removeBtnImage = removeBtn.GetComponent<Image>();
             _removeBtnText = removeBtn.GetComponentInChildren<Text>();
 
-            var shakeBtn = CreateChunkyButton(skillBar, "", MintAccent, new Color(0.36f, 0.68f, 0.52f, 1f), CocoaText, 132f, () => _mergeGame?.UseShake());
+            var shakeBtn = CreateChunkyButton(skillBar, "", MintAccent, new Color(0.04f, 0.48f, 0.34f, 1f), Color.white, 132f, () => _mergeGame?.UseShake());
             AddFlexibleWidth(shakeBtn.gameObject, 1f);
             _shakeBtnText = shakeBtn.GetComponentInChildren<Text>();
 
@@ -435,7 +436,7 @@ namespace SatisfyRings.UI
             // First-run Onboarding Banner (sits above the skill bar, auto-hides after first drop)
             var onbCard = CreatePillCard(_hudPanel.transform, HoneyGold, 96f);
             CenterWidthBottom(onbCard, 940f, 414f, 96f);
-            var onbTxt = CreateText(onbCard.transform, Localization.OnboardingHint, 36, FontStyle.Bold, CocoaText);
+            var onbTxt = CreateText(onbCard.transform, Localization.OnboardingHint, 36, FontStyle.Bold, DarkInk);
             Stretch(onbTxt.rectTransform, 0.04f, 0f, 0.96f, 1f);
             _onboardingBanner = onbCard;
             _onboardingBanner.SetActive(false);
@@ -492,7 +493,7 @@ namespace SatisfyRings.UI
 
         private void BuildPausePopup()
         {
-            _pausePopup = CreateFullScreenPanel("PausePopup", new Color(0.24f, 0.16f, 0.12f, 0.62f));
+            _pausePopup = CreateFullScreenPanel("PausePopup", new Color(0.04f, 0.05f, 0.08f, 0.78f));
             var card = CreateCenteredCard(_pausePopup.transform, 800f, 960f);
 
             var box = CreateVBox(card.transform, "PauseBox", 28f, new RectOffset(38, 38, 36, 34));
@@ -502,9 +503,9 @@ namespace SatisfyRings.UI
             var title = CreateText(box, Localization.Pause, 60, FontStyle.Bold, CocoaText);
             AddLayoutHeight(title.gameObject, 84f);
 
-            CreateChunkyButton(box, Localization.Resume, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 128f, () => _gm.SetPaused(false));
-            CreateChunkyButton(box, Localization.Restart, HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 120f, () => _gm.RestartCurrent());
-            CreateChunkyButton(box, Localization.Settings, MintAccent, new Color(0.36f, 0.68f, 0.52f, 1f), CocoaText, 120f, OpenSettings);
+            CreateChunkyButton(box, Localization.Resume, CoralPrimary, new Color(0.14f, 0.33f, 0.72f, 1f), Color.white, 128f, () => _gm.SetPaused(false));
+            CreateChunkyButton(box, Localization.Restart, HoneyGold, new Color(0.68f, 0.40f, 0.02f, 1f), DarkInk, 120f, () => _gm.RestartCurrent());
+            CreateChunkyButton(box, Localization.Settings, MintAccent, new Color(0.04f, 0.48f, 0.34f, 1f), Color.white, 120f, OpenSettings);
             CreateChunkyButton(box, Localization.MainMenu, CreamSoft, CaramelBorder, CocoaText, 120f, () =>
             {
                 _showLevelsOnMenu = false;
@@ -516,7 +517,7 @@ namespace SatisfyRings.UI
 
         private void BuildSettingsPopup()
         {
-            _settingsPopup = CreateFullScreenPanel("SettingsPopup", new Color(0.24f, 0.16f, 0.12f, 0.62f));
+            _settingsPopup = CreateFullScreenPanel("SettingsPopup", new Color(0.04f, 0.05f, 0.08f, 0.78f));
             var card = CreateCenteredCard(_settingsPopup.transform, 1040f, 940f);
 
             var box = CreateVBox(card.transform, "SettingsBox", 26f, new RectOffset(34, 34, 28, 26));
@@ -553,14 +554,14 @@ namespace SatisfyRings.UI
             });
             _settingsHapticsText = hapBtn.GetComponentInChildren<Text>();
 
-            var langBtn = CreateChunkyButton(box, "", HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 116f, () =>
+            var langBtn = CreateChunkyButton(box, "", HoneyGold, new Color(0.68f, 0.40f, 0.02f, 1f), DarkInk, 116f, () =>
             {
                 Localization.ToggleLanguage();
             });
             _settingsLangText = langBtn.GetComponentInChildren<Text>();
 
             CreateChunkyButton(box, Localization.PrivacyPolicy, CreamSoft, CaramelBorder, CocoaText, 110f, TelemetryService.OpenPrivacyPolicy);
-            CreateChunkyButton(box, Localization.ResetProgress, new Color(0.96f, 0.62f, 0.62f, 1f), new Color(0.78f, 0.36f, 0.36f, 1f), CocoaText, 110f, () =>
+            CreateChunkyButton(box, Localization.ResetProgress, new Color(0.82f, 0.18f, 0.22f, 1f), new Color(0.55f, 0.10f, 0.14f, 1f), Color.white, 110f, () =>
             {
                 _resetConfirmPopup.SetActive(true);
             });
@@ -571,7 +572,7 @@ namespace SatisfyRings.UI
 
         private void BuildResetConfirmPopup()
         {
-            _resetConfirmPopup = CreateFullScreenPanel("ResetConfirmPopup", new Color(0.24f, 0.14f, 0.14f, 0.72f));
+            _resetConfirmPopup = CreateFullScreenPanel("ResetConfirmPopup", new Color(0.04f, 0.05f, 0.08f, 0.84f));
             var card = CreateCenteredCard(_resetConfirmPopup.transform, 420f, 880f);
 
             var box = CreateVBox(card.transform, "ConfirmBox", 20f, new RectOffset(36, 36, 36, 32));
@@ -587,7 +588,7 @@ namespace SatisfyRings.UI
             var row = CreateHBox(box, "ConfirmRow", ButtonGap, 104f);
             var cancelBtn = CreateChunkyButton(row, Localization.Cancel, CreamSoft, CaramelBorder, CocoaText, 104f, () => _resetConfirmPopup.SetActive(false));
             AddFlexibleWidth(cancelBtn.gameObject, 1f);
-            var okBtn = CreateChunkyButton(row, Localization.ResetConfirm, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 104f, () =>
+            var okBtn = CreateChunkyButton(row, Localization.ResetConfirm, new Color(0.82f, 0.18f, 0.22f, 1f), new Color(0.55f, 0.10f, 0.14f, 1f), Color.white, 104f, () =>
             {
                 _gm.ResetAllProgress();
                 _resetConfirmPopup.SetActive(false);
@@ -627,7 +628,7 @@ namespace SatisfyRings.UI
             _levelCoinsText.alignment = TextAnchor.MiddleLeft;
             Stretch(_levelCoinsText.rectTransform, 0.06f, 0f, 0.94f, 1f);
 
-            var shopBtn = CreateChunkyButton(info, "", HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 104f, TryBuyRemove);
+            var shopBtn = CreateChunkyButton(info, "", HoneyGold, new Color(0.68f, 0.40f, 0.02f, 1f), DarkInk, 104f, TryBuyRemove);
             AddLayoutWidth(shopBtn.gameObject, 600f);
             _shopRemoveText = shopBtn.GetComponentInChildren<Text>();
 
@@ -669,9 +670,9 @@ namespace SatisfyRings.UI
                 var cardImg = cardObj.AddComponent<Image>();
                 cardImg.sprite = ProceduralSprites.RoundedRect;
                 cardImg.type = Image.Type.Sliced;
-                cardImg.color = unlocked ? CreamCard : new Color(0.86f, 0.82f, 0.77f, 0.92f);
+                cardImg.color = unlocked ? CreamCard : new Color(0.08f, 0.09f, 0.13f, 0.90f);
                 var shadow = cardObj.AddComponent<Shadow>();
-                shadow.effectColor = new Color(0.55f, 0.38f, 0.28f, 0.25f);
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
                 shadow.effectDistance = new Vector2(0f, -6f);
 
                 var btn = cardObj.AddComponent<Button>();
@@ -700,7 +701,7 @@ namespace SatisfyRings.UI
                 nameTxt.rectTransform.offsetMin = Vector2.zero;
                 nameTxt.rectTransform.offsetMax = Vector2.zero;
 
-                var goalTxt = CreateText(cardObj.transform, def != null ? def.GoalText : "", 34, FontStyle.Normal, unlocked ? CocoaMuted : new Color(0.60f, 0.54f, 0.48f, 1f));
+                var goalTxt = CreateText(cardObj.transform, def != null ? def.GoalText : "", 34, FontStyle.Normal, unlocked ? CocoaMuted : new Color(0.36f, 0.40f, 0.48f, 1f));
                 goalTxt.resizeTextForBestFit = true;
                 goalTxt.resizeTextMinSize = 20;
                 goalTxt.resizeTextMaxSize = 34;
@@ -717,7 +718,7 @@ namespace SatisfyRings.UI
                         starObj.transform.SetParent(cardObj.transform, false);
                         var si = starObj.AddComponent<Image>();
                         si.sprite = ProceduralSprites.Star;
-                        si.color = s < stars ? new Color(1.0f, 0.78f, 0.20f, 1f) : new Color(0.76f, 0.68f, 0.58f, 0.40f);
+                        si.color = s < stars ? new Color(1.0f, 0.78f, 0.20f, 1f) : new Color(0.32f, 0.36f, 0.44f, 0.45f);
                         si.raycastTarget = false;
                         var rt = si.rectTransform;
                         rt.anchorMin = new Vector2(0.5f, 0f);
@@ -771,7 +772,7 @@ namespace SatisfyRings.UI
 
         private void BuildLevelCompletePanel()
         {
-            _levelCompletePanel = CreateFullScreenPanel("LevelCompletePanel", new Color(0.24f, 0.16f, 0.12f, 0.62f));
+            _levelCompletePanel = CreateFullScreenPanel("LevelCompletePanel", new Color(0.04f, 0.05f, 0.08f, 0.78f));
             var card = CreateCenteredCard(_levelCompletePanel.transform, 980f, 950f);
 
             var box = CreateVBox(card.transform, "LevelCompleteBox", 14f, new RectOffset(38, 38, 34, 34));
@@ -789,7 +790,7 @@ namespace SatisfyRings.UI
                 starObj.transform.SetParent(starsRow, false);
                 var si = starObj.AddComponent<Image>();
                 si.sprite = ProceduralSprites.Star;
-                si.color = new Color(0.76f, 0.68f, 0.58f, 0.40f);
+                si.color = new Color(0.32f, 0.36f, 0.44f, 0.45f);
                 si.raycastTarget = false;
                 var le = starObj.AddComponent<LayoutElement>();
                 le.preferredWidth = 108f;
@@ -806,10 +807,10 @@ namespace SatisfyRings.UI
             _lcSummary = CreateText(box, "", 42, FontStyle.Bold, CocoaMuted);
             AddLayoutHeight(_lcSummary.gameObject, 96f);
 
-            _lcCoins = CreateText(box, "", 44, FontStyle.Bold, new Color(0.16f, 0.58f, 0.38f, 1f));
+            _lcCoins = CreateText(box, "", 44, FontStyle.Bold, new Color(0.32f, 0.86f, 0.64f, 1f));
             AddLayoutHeight(_lcCoins.gameObject, 66f);
 
-            _lcNextButton = CreateChunkyButton(box, Localization.NextLevel, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 114f, () =>
+            _lcNextButton = CreateChunkyButton(box, Localization.NextLevel, CoralPrimary, new Color(0.14f, 0.33f, 0.72f, 1f), Color.white, 114f, () =>
             {
                 int next = _gm.CurrentLevelIndex + 1;
                 if (next < LevelCatalog.Count) _gm.StartLevel(next);
@@ -817,7 +818,7 @@ namespace SatisfyRings.UI
             _lcNextText = _lcNextButton.GetComponentInChildren<Text>();
             AddLayoutHeight(_lcNextButton.gameObject, 120f);
 
-            var retryLc = CreateChunkyButton(box, Localization.Retry, HoneyGold, new Color(0.84f, 0.64f, 0.20f, 1f), CocoaText, 110f, () => _gm.RestartCurrent());
+            var retryLc = CreateChunkyButton(box, Localization.Retry, HoneyGold, new Color(0.68f, 0.40f, 0.02f, 1f), DarkInk, 110f, () => _gm.RestartCurrent());
             AddLayoutHeight(retryLc.gameObject, 110f);
             var backLc = CreateChunkyButton(box, Localization.BackToLevels, CreamSoft, CaramelBorder, CocoaText, 110f, () =>
             {
@@ -836,7 +837,7 @@ namespace SatisfyRings.UI
                 for (int i = 0; i < _lcStars.Length; i++)
                 {
                     if (_lcStars[i] == null) continue;
-                    _lcStars[i].color = i < stars ? new Color(1.0f, 0.78f, 0.20f, 1f) : new Color(0.76f, 0.68f, 0.58f, 0.40f);
+                    _lcStars[i].color = i < stars ? new Color(1.0f, 0.78f, 0.20f, 1f) : new Color(0.32f, 0.36f, 0.44f, 0.45f);
                 }
             }
             var def = LevelCatalog.Get(levelIndex);
@@ -935,7 +936,7 @@ namespace SatisfyRings.UI
 
         private void BuildGameOverPanel()
         {
-            _gameOverPanel = CreateFullScreenPanel("GameOverPanel", new Color(0.24f, 0.14f, 0.14f, 0.62f));
+            _gameOverPanel = CreateFullScreenPanel("GameOverPanel", new Color(0.04f, 0.05f, 0.08f, 0.80f));
             var card = CreateCenteredCard(_gameOverPanel.transform, 720f, 990f);
 
             var box = CreateVBox(card.transform, "Box", 22f, new RectOffset(38, 38, 38, 36));
@@ -954,7 +955,7 @@ namespace SatisfyRings.UI
             _gameOverSummaryText.resizeTextMinSize = 30;
             _gameOverSummaryText.resizeTextMaxSize = 42;
 
-            CreateChunkyButton(box, Localization.PlayAgain, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 116f, () => _gm.RestartCurrent());
+            CreateChunkyButton(box, Localization.PlayAgain, CoralPrimary, new Color(0.14f, 0.33f, 0.72f, 1f), Color.white, 116f, () => _gm.RestartCurrent());
             var secondary = CreateChunkyButton(box, Localization.MainMenu, CreamSoft, CaramelBorder, CocoaText, 104f, () =>
             {
                 if (_gm.IsLevelMode) _showLevelsOnMenu = true;
@@ -970,7 +971,7 @@ namespace SatisfyRings.UI
 
         private void BuildCatInfoPopup()
         {
-            _catInfoPopup = CreateFullScreenPanel("CatInfoPopup", new Color(0.24f, 0.16f, 0.12f, 0.58f));
+            _catInfoPopup = CreateFullScreenPanel("CatInfoPopup", new Color(0.04f, 0.05f, 0.08f, 0.78f));
             var card = CreateCenteredCard(_catInfoPopup.transform, 860f, 1020f);
 
             var box = CreateVBox(card.transform, "CatInfoBox", 14f, new RectOffset(38, 38, 32, 30));
@@ -1003,7 +1004,7 @@ namespace SatisfyRings.UI
             _catInfoDesc.resizeTextMinSize = 26;
             _catInfoDesc.resizeTextMaxSize = 38;
 
-            CreateChunkyButton(box, Localization.Close, CoralPrimary, new Color(0.84f, 0.38f, 0.30f, 1f), Color.white, 108f, () => _catInfoPopup.SetActive(false));
+            CreateChunkyButton(box, Localization.Close, CoralPrimary, new Color(0.14f, 0.33f, 0.72f, 1f), Color.white, 108f, () => _catInfoPopup.SetActive(false));
 
             _catInfoPopup.SetActive(false);
         }
@@ -1238,7 +1239,7 @@ namespace SatisfyRings.UI
             img.color = color;
 
             var shadow = obj.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.55f, 0.38f, 0.28f, 0.24f);
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.46f);
             shadow.effectDistance = new Vector2(0f, -6f);
 
             AddLayoutHeight(obj, height);

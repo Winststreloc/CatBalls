@@ -19,7 +19,7 @@ namespace SatisfyRings.UI
 
         private void BuildCompanionPopup()
         {
-            _companionPopup = CreateFullScreenPanel("CompanionPopup", new Color(0.24f, 0.16f, 0.12f, 0.62f));
+            _companionPopup = CreateFullScreenPanel("CompanionPopup", new Color(0.04f, 0.05f, 0.08f, 0.80f));
             var card = CreateCenteredCard(_companionPopup.transform, 1250f, 940f);
             var box = CreateVBox(card.transform, "CompanionCard", 26f, new RectOffset(36, 36, 30, 30));
             Stretch(box, 0f, 0f, 1f, 1f);
@@ -49,14 +49,14 @@ namespace SatisfyRings.UI
             _companionStats = CreateText(box, "", 38, FontStyle.Bold, CocoaMuted);
             AddLayoutHeight(_companionStats.gameObject, 120f);
 
-            _companionSelect = CreateChunkyButton(box, "", MintAccent, CaramelBorder, CocoaText, 108f, () =>
+            _companionSelect = CreateChunkyButton(box, "", MintAccent, new Color(0.04f, 0.48f, 0.34f, 1f), Color.white, 108f, () =>
             {
                 if (!_gm.TrySelectCompanion(_browsedCompanion)) return;
                 RefreshPortraits();
                 RefreshCompanionPopup();
             });
             _companionSelectText = _companionSelect.GetComponentInChildren<Text>();
-            _companionUpgrade = CreateChunkyButton(box, "", HoneyGold, CaramelBorder, CocoaText, 108f, () =>
+            _companionUpgrade = CreateChunkyButton(box, "", HoneyGold, new Color(0.68f, 0.40f, 0.02f, 1f), DarkInk, 108f, () =>
             {
                 if (_gm.TryUpgradeCompanion(_browsedCompanion)) RefreshCompanionPopup();
             });
