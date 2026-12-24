@@ -227,13 +227,15 @@ namespace SatisfyRings.CatMerge
                 jarSr.sprite = ProceduralSprites.GetGlassJarSprite(halfW * 2f, h, out _, out _);
                 jarSr.sortingOrder = 1;
 
+                float wallThick = 0.26f;
+                float halfThick = wallThick * 0.5f;
                 var segs = new List<(Vector2, Vector2)>
                 {
-                    (new Vector2(-halfW, -halfH), new Vector2(halfW, -halfH)),
-                    (new Vector2(-halfW, -halfH), new Vector2(-halfW, halfH + 0.9f)),
-                    (new Vector2(halfW, -halfH), new Vector2(halfW, halfH + 0.9f))
+                    (new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, -halfH - halfThick)),
+                    (new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(-halfW - halfThick, halfH + 0.9f)),
+                    (new Vector2(halfW + halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, halfH + 0.9f))
                 };
-                BuildSegments("JarWall", segs, 0.26f, false);
+                BuildSegments("JarWall", segs, wallThick, false);
 
                 if (kind == JarKind.Divided)
                 {
@@ -407,9 +409,10 @@ namespace SatisfyRings.CatMerge
                 }
             }
 
+            float orbEdge = r * 0.96f;
             if (_level != null && _level.Jar == JarKind.NarrowNeck)
             {
-                float limit = NeckHalfWidth - r - 0.05f;
+                float limit = Mathf.Max(0.15f, NeckHalfWidth - 0.11f - orbEdge - 0.015f);
                 _aimX = Mathf.Clamp(_aimX, -limit, limit);
             }
             else
@@ -422,7 +425,7 @@ namespace SatisfyRings.CatMerge
                 }
                 float rad = rotZ * Mathf.Deg2Rad;
                 float openCenterX = -Mathf.Sin(rad) * (_jarHeight * 0.5f + 0.6f);
-                float halfSpan = Mathf.Max(0.5f, _jarHalfWidth * Mathf.Cos(rad) - r - 0.10f);
+                float halfSpan = Mathf.Max(0.4f, _jarHalfWidth * Mathf.Cos(rad) - orbEdge - 0.015f);
                 _aimX = Mathf.Clamp(_aimX, openCenterX - halfSpan, openCenterX + halfSpan);
             }
 
@@ -619,7 +622,7 @@ namespace SatisfyRings.CatMerge
             _mascot?.Toss();
             GameManager.Instance?.CompleteOnboarding();
 
-            float jitterX = Random.Range(-0.045f, 0.045f);
+            float jitterX = Random.Range(-0.012f, 0.012f);
             SpawnPhysicalCat(_currentTier, new Vector3(_aimX + jitterX, SpawnY, 0f), false);
             ProceduralAudio.Instance?.PlayBounce(0.55f);
             HapticService.Trigger(HapticStrength.Light);

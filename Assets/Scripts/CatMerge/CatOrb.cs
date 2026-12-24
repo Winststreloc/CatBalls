@@ -88,7 +88,7 @@ namespace SatisfyRings.CatMerge
 #endif
 
             var col = gameObject.AddComponent<CircleCollider2D>();
-            col.radius = 0.52f; // Fits outer ear tips so cats don't clip through jar glass!
+            col.radius = 0.48f; // Matches round cat head edge so cats sit flush against jar glass & each other
             col.sharedMaterial = SharedMaterial;
 
             transform.localScale = Vector3.one * _baseDiameter;
