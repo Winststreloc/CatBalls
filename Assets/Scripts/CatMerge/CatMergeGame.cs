@@ -60,7 +60,6 @@ namespace SatisfyRings.CatMerge
         private float _dropCooldownMax;
         private int _currentTier;
         private int _queuedTier;
-        private float _comboTimer;
         private int _highestTierReached;
 
         // Level session state
@@ -137,7 +136,6 @@ namespace SatisfyRings.CatMerge
             var gm = GameManager.Instance;
             _dropCooldownMax = BaseDropCooldown;
             _dropCooldown = 0f;
-            _comboTimer = 0f;
             _aimX = 0f;
             _highestTierReached = 0;
             _dropsUsed = 0;
@@ -565,12 +563,6 @@ namespace SatisfyRings.CatMerge
             _sessionTime += dt;
             if (_dropCooldown > 0f) _dropCooldown -= dt;
 
-            if (_comboTimer > 0f)
-            {
-                _comboTimer -= dt;
-                if (_comboTimer <= 0f) GameManager.Instance.ResetCombo();
-            }
-
             if (_previewOrb != null)
                 _previewOrb.SetActive(CanDropNow() || _dropCooldown > 0f);
 
@@ -872,13 +864,12 @@ namespace SatisfyRings.CatMerge
             SpawnPhysicalCat(newTier, mid, true);
             SpawnMergeStars(mid, CatCatalog.MergeTierCats[newTier].FurColor, newTier);
 
-            _comboTimer = 1.45f;
             _mascot?.Celebrate();
             if (newTier > _highestTierReached)
                 _highestTierReached = newTier;
 
             gm.NotifyCatMerged(newTier);
-            ProceduralAudio.Instance?.PlayCatMeme(newTier, gm.Combo);
+            ProceduralAudio.Instance?.PlayCatMeme(newTier);
 
             HapticService.Trigger(newTier >= 6 ? HapticStrength.Heavy : (newTier >= 3 ? HapticStrength.Medium : HapticStrength.Light));
             CameraJuice.Instance?.AddZoomPunch(0.07f + newTier * 0.016f);
