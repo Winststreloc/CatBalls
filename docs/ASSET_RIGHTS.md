@@ -27,7 +27,9 @@ For each file, record the source and licence, or replace the file.
 | `sfx_fail.wav` | Game over | Sad Meow song | Same copyright ID as `tier_8.wav` |
 | `sfx_victory.wav` | Level complete, Supernova | "Happy Happy Happy" | **Same "Super Simple Songs" tags as `tier_5.wav`** |
 
-If a file is missing, the game falls back to generated sound for the music, pop, fail, explosion and victory. Bonk and boing fall back to the pop. **Do not simply delete the tier sounds.** A missing one makes `ProceduralAudio.PlayCatMeme` try the next tiers, and if `tier_10.wav` is missing too, it calls itself without end and crashes the game. Replace those files, or fix that fallback first.
+`tier_3`, `tier_7`, `tier_8`, `tier_9` and `tier_10` were re-exported from the same recordings, only louder. Their source, tags and missing licences are unchanged.
+
+If a file is missing, the game falls back to generated sound for the music, pop, fail, explosion, victory and cat tiers. Bonk and boing fall back to the pop.
 
 ## Pictures, names and slogans
 
