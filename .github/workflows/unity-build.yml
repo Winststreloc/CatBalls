@@ -39,6 +39,8 @@ jobs:
           unityVersion: 6000.7.1f1
           targetPlatform: iOS
           buildsPath: build
+          # Use the version from ProjectSettings instead of a generated 0.0.x.
+          versioning: None
 
       - name: Compile Unsigned .ipa with Xcode
         run: |
