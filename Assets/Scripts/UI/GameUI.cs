@@ -84,7 +84,7 @@ namespace SatisfyRings.UI
         // Main menu
         private Text _menuBestText;
         private Image _menuHeroImg;
-        private int _menuHeroTier = 9;
+        private int _menuHeroTier = 10;
         private Text _menuMuteText;
 
         // HUD
@@ -474,12 +474,12 @@ namespace SatisfyRings.UI
 
         private void BuildEvolutionCards()
         {
-            // Single-row Apple Glass Dock for all 10 meme cats (112px tall)
-            var evoPill = CreatePillCard(_hudPanel.transform, CreamCard, 112f);
-            CenterWidthBottom(evoPill, ControlWidth, 14f, 112f);
-            var row = CreateHBox(evoPill.transform, "EvolutionDock", 8f, 94f);
+            // Single-row Apple Glass Dock for all 11 meme cats (108px tall)
+            var evoPill = CreatePillCard(_hudPanel.transform, CreamCard, 108f);
+            CenterWidthBottom(evoPill, ControlWidth, 14f, 108f);
+            var row = CreateHBox(evoPill.transform, "EvolutionDock", 6f, 90f);
             Stretch(row, 0f, 0f, 1f, 1f);
-            row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(14, 14, 9, 9);
+            row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(10, 10, 9, 9);
 
             _evolutionHighlightRings = new Image[CatCatalog.MergeTierCats.Length];
             for (int i = 0; i < CatCatalog.MergeTierCats.Length; i++)

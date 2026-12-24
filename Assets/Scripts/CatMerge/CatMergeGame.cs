@@ -14,18 +14,18 @@ namespace SatisfyRings.CatMerge
     /// </summary>
     public class CatMergeGame : MonoBehaviour
     {
-        private const float FloorY = -4.10f;
-        private const float BaseJarHalfWidth = 2.31f;
-        private const float BaseJarHeight = 5.50f;
-        private const float SpawnY = 2.52f;
-        private const float MascotY = 3.85f;
+        private const float FloorY = -5.95f;
+        private const float BaseJarHalfWidth = 3.92f;
+        private const float BaseJarHeight = 10.10f;
+        private const float SpawnY = 5.05f;
+        private const float MascotY = 6.20f;
         private const float OverflowGraceSeconds = 1.7f;
-        private const float GravityScale = 1.05f;
-        private const float HeavyGravityScale = 1.9f;
-        private const float HeavyRadius = 0.198f;
-        private const float BaseDropCooldown = 0.55f;
+        private const float GravityScale = 1.35f;
+        private const float HeavyGravityScale = 2.2f;
+        private const float HeavyRadius = 0.25f;
+        private const float BaseDropCooldown = 0.50f;
         private const float OutOfDropsGrace = 2.6f;
-        private const float NeckHalfWidth = 0.726f;
+        private const float NeckHalfWidth = 1.15f;
 
         private Transform _arenaRoot;
         private Transform _jarRoot;
@@ -144,12 +144,11 @@ namespace SatisfyRings.CatMerge
             _jarRoot = new GameObject("JarRoot").transform;
             _jarRoot.SetParent(_arenaRoot, false);
             _jarRoot.localPosition = new Vector3(0f, FloorY + _jarHeight * 0.5f, 0f);
-            _dangerLocalY = _jarHeight * 0.5f - 0.55f;
+            _dangerLocalY = _jarHeight * 0.5f - 0.35f;
             if (_level != null && _level.Jar == JarKind.Tilted)
                 _jarRoot.localRotation = Quaternion.Euler(0f, 0f, 17f);
 
             BuildJar();
-            BuildMascotCat(gm.ActiveCatSkin);
 
             _currentTier = RollNextTier();
             _queuedTier = RollNextTier();

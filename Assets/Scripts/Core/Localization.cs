@@ -326,7 +326,8 @@ namespace SatisfyRings.Core
             "tier_6" => L("Maine Coon", "Maine Coon", "Maine Coon", "Maine Coon", "Maine Coon", "Maine Coon", "Мейн-кун"),
             "tier_7" => L("Persian", "Perserkatze", "Persan", "Persa", "Persiano", "Persa", "Перс"),
             "tier_8" => L("Lion", "Löwe", "Lion", "León", "Leone", "Leão", "Лев"),
-            "tier_9" => L("Emperor", "Kaiser", "Empereur", "Emperador", "Imperatore", "Imperador", "Император"),
+            "tier_9" => L("Smudge", "Smudge", "Smudge", "Smudge", "Smudge", "Smudge", "Смадж"),
+            "tier_10" => L("Gigachad", "Gigachad", "Gigachad", "Gigachad", "Gigachad", "Gigachad", "Гигачад"),
             _ => id
         };
 
@@ -342,7 +343,8 @@ namespace SatisfyRings.Core
             "persian" or "tier_7" => L("A fluffy cloud with bright eyes.", "Eine flauschige Wolke mit leuchtenden Augen.", "Un nuage de poils aux yeux brillants.", "Una nube peluda de ojos brillantes.", "Una nuvola soffice dagli occhi luminosi.", "Uma nuvem de pelo com olhos brilhantes.", "Пушистое облачко с яркими глазами."),
             "meowdonalds" => L("A tabby in a takeaway bag — I'm lovin' it!", "Ein getigerter Kater im Mitnahmebeutel – ich liebe es!", "Un chat tigré dans un sac à emporter — j'adore !", "Un gato atigrado en una bolsa para llevar: ¡me encanta!", "Un gatto tigrato in un sacchetto da asporto: lo adoro!", "Um gato tigrado num saco de viagem — eu amo isso!", "Полосатый кот в пакете с едой — я это обожаю!"),
             "tier_8" => L("A golden mane and a sunny roar.", "Eine goldene Mähne und ein sonniges Brüllen.", "Une crinière dorée et un rugissement joyeux.", "Melena dorada y rugido alegre.", "Criniera dorata e ruggito allegro.", "Juba dourada e rugido alegre.", "Золотая грива и солнечный нрав."),
-            "tier_9" => L("Two Emperors make a Supernova!", "Zwei Kaiser ergeben eine Supernova!", "Deux empereurs déclenchent une supernova !", "¡Dos emperadores crean una supernova!", "Due imperatori creano una supernova!", "Dois imperadores criam uma supernova!", "Два Императора дают Сверхновую!"),
+            "tier_9" => L("Not amused by that salad.", "Nicht begeistert vom Salat.", "Pas convaincu par la salade.", "Nada convencido con la ensalada.", "Per niente convinto dall'insalata.", "Nada convencido com a salada.", "Максимально осуждает этот салат."),
+            "tier_10" => L("Two Gigachads trigger a Supernova!", "Zwei Gigachads lösen eine Supernova aus!", "Deux Gigachads déclenchent une supernova !", "¡Dos Gigachads crean una supernova!", "Due Gigachad scatenano una supernova!", "Dois Gigachads geram uma supernova!", "Два Гигачада вызывают Сверхновую!"),
             _ => ""
         };
 

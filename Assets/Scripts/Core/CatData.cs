@@ -45,7 +45,8 @@ namespace SatisfyRings.Core
             Cat("tier_6", 6, CatBreed.MaineCoon, CatRarity.Epic, 0xC28A61, 0x6B4029, 0xF5ADAD, 0xF5B82E),
             Cat("tier_7", 7, CatBreed.Persian, CatRarity.Legendary, 0xFFF2DB, 0xF5CCA3, 0xFFADBD, 0x47A3EB),
             Cat("tier_8", 8, CatBreed.Lion, CatRarity.Legendary, 0xF5C25C, 0x9E6129, 0xFAA38F, 0x5CAD57),
-            Cat("tier_9", 9, CatBreed.RoyalKing, CatRarity.Legendary, 0xFCF7EB, 0xE0AD38, 0xFFB8C7, 0xDB8F29)
+            Cat("tier_9", 9, CatBreed.Persian, CatRarity.Legendary, 0xBA84FF, 0x7E4AD4, 0xFFB8C7, 0xDB8F29),
+            Cat("tier_10", 10, CatBreed.RoyalKing, CatRarity.Legendary, 0xFCF7EB, 0xE0AD38, 0xFFB8C7, 0xDB8F29)
         };
 
         public static readonly CatSkin[] Skins =
@@ -59,8 +60,9 @@ namespace SatisfyRings.Core
             Cat("meowdonalds", 7, CatBreed.MeowDonalds, CatRarity.Legendary, 0x9F9488, 0x4A3A31, 0xE79B99, 0xD9A441)
         };
 
-        public static readonly float[] MergeTierRadii = { 0.242f, 0.308f, 0.374f, 0.451f, 0.539f, 0.627f, 0.726f, 0.825f, 0.924f, 1.023f };
-        public const int MaxTier = 9;
+        // Calibrated to full-width 11-tier reference proportions (inner width ~8.10u)
+        public static readonly float[] MergeTierRadii = { 0.27f, 0.35f, 0.45f, 0.57f, 0.72f, 0.90f, 1.10f, 1.32f, 1.52f, 1.72f, 1.91f };
+        public const int MaxTier = 10;
 
         private static CatSkin Cat(string id, int tier, CatBreed breed, CatRarity rarity, int fur, int accent, int ears, int eyes) => new CatSkin
         {
