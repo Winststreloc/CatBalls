@@ -14,18 +14,18 @@ namespace SatisfyRings.CatMerge
     /// </summary>
     public class CatMergeGame : MonoBehaviour
     {
-        private const float FloorY = -3.85f;
-        private const float BaseJarHalfWidth = 2.10f;
-        private const float BaseJarHeight = 5.00f;
-        private const float SpawnY = 2.35f;
-        private const float MascotY = 3.75f;
+        private const float FloorY = -4.10f;
+        private const float BaseJarHalfWidth = 2.31f;
+        private const float BaseJarHeight = 5.50f;
+        private const float SpawnY = 2.52f;
+        private const float MascotY = 3.85f;
         private const float OverflowGraceSeconds = 1.7f;
         private const float GravityScale = 1.05f;
         private const float HeavyGravityScale = 1.9f;
-        private const float HeavyRadius = 0.18f;
+        private const float HeavyRadius = 0.198f;
         private const float BaseDropCooldown = 0.55f;
         private const float OutOfDropsGrace = 2.6f;
-        private const float NeckHalfWidth = 0.66f;
+        private const float NeckHalfWidth = 0.726f;
 
         private Transform _arenaRoot;
         private Transform _jarRoot;

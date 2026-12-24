@@ -59,7 +59,7 @@ namespace SatisfyRings.Core
             Cat("meowdonalds", 7, CatBreed.MeowDonalds, CatRarity.Legendary, 0x9F9488, 0x4A3A31, 0xE79B99, 0xD9A441)
         };
 
-        public static readonly float[] MergeTierRadii = { 0.22f, 0.28f, 0.34f, 0.41f, 0.49f, 0.57f, 0.66f, 0.75f, 0.84f, 0.93f };
+        public static readonly float[] MergeTierRadii = { 0.242f, 0.308f, 0.374f, 0.451f, 0.539f, 0.627f, 0.726f, 0.825f, 0.924f, 1.023f };
         public const int MaxTier = 9;
 
         private static CatSkin Cat(string id, int tier, CatBreed breed, CatRarity rarity, int fur, int accent, int ears, int eyes) => new CatSkin
