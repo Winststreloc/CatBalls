@@ -7,8 +7,12 @@ namespace SatisfyRings.UI
     public partial class GameUI
     {
         private BoostStore _store;
+        private const float ShopHeight = 968f;
+        private const float ShopStatusHeight = 96f;
+
         private GameObject _shopPopup;
-        private Text _shopOwnedText;
+        private Transform _shopBody;
+        private Text[] _shopOwned;
         private Text _shopStatusText;
         private Button[] _shopBuyButtons;
         private Text[] _shopPriceTexts;
@@ -17,43 +21,62 @@ namespace SatisfyRings.UI
 
         private void BuildShopPopup()
         {
-            _shopPopup = CreateFullScreenPanel("ShopPopup", new Color(0.04f, 0.05f, 0.08f, 0.80f));
-            var card = CreateCenteredCard(_shopPopup.transform, 1330f, 980f);
-            var box = CreateVBox(card.transform, "ShopCard", 20f, new RectOffset(36, 36, 30, 30));
-            Stretch(box, 0f, 0f, 1f, 1f);
-            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            _shopPopup = Popup("ShopPopup", Localization.BoostShop, ShopHeight, () => _shopPopup.SetActive(false), out var body);
+            _shopBody = body;
 
-            var title = CreateText(box, Localization.BoostShop, 56, FontStyle.Bold, CocoaText);
-            AddLayoutHeight(title.gameObject, 76f);
-            _shopOwnedText = CreateText(box, "", 34, FontStyle.Bold, CocoaMuted);
-            FitText(_shopOwnedText, 24, 34);
-            AddLayoutHeight(_shopOwnedText.gameObject, 60f);
+            // What the player already has, with the same icons as in the game.
+            var owned = Row(body, "Owned", Gap, 88f);
+            _shopOwned = new[]
+            {
+                OwnedChip(owned, "remove", Coral),
+                OwnedChip(owned, "shake", Mint),
+                OwnedChip(owned, "restart", Amber)
+            };
 
             _shopBuyButtons = new Button[BoostCatalog.Packs.Length];
             _shopPriceTexts = new Text[BoostCatalog.Packs.Length];
             for (int i = 0; i < BoostCatalog.Packs.Length; i++)
             {
                 var pack = BoostCatalog.Packs[i];
-                var row = CreateHBox(box, $"Pack_{pack.ProductId}", 20f, 190f);
-                var label = CreateText(row, $"{Localization.PackName(pack)}\n<size=32>{Localization.PackDescription(pack)}</size>", 42, FontStyle.Bold, CocoaText);
-                label.supportRichText = true;
-                label.alignment = TextAnchor.MiddleLeft;
-                FitText(label, 24, 42);
-                AddFlexibleWidth(label.gameObject, 1f);
-                AddLayoutHeight(label.gameObject, 190f);
+                var (icon, tint) = PackIcon(pack);
+                var row = Box(body, $"Pack_{pack.ProductId}", Raised).transform;
+                FixedHeight(row, 196f);
+                Dock(Icon(row, icon, 88f, tint), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(88f, 88f));
+                var name = Label(row, Localization.PackName(pack), 44, TextMain, true, TextAnchor.LowerLeft);
+                Dock(name.rectTransform, new Vector2(0f, 1f), new Vector2(156f, -22f), new Vector2(460f, 60f));
+                var desc = Label(row, Localization.PackDescription(pack), 34, TextMuted, false, TextAnchor.UpperLeft);
+                Dock(desc.rectTransform, new Vector2(0f, 1f), new Vector2(156f, -88f), new Vector2(460f, 88f));
 
                 string productId = pack.ProductId;
-                _shopBuyButtons[i] = CreateChunkyButton(row, "", HoneyGold, CaramelBorder, Color.white, 116f, () => _store.Buy(productId));
-                AddLayoutWidth(_shopBuyButtons[i].gameObject, 290f);
-                _shopPriceTexts[i] = _shopBuyButtons[i].GetComponentInChildren<Text>();
+                _shopBuyButtons[i] = TextButton(row, "", ButtonStyle.Primary, 120f, () => _store.Buy(productId), out _shopPriceTexts[i]);
+                Dock(_shopBuyButtons[i], new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(236f, 120f));
+                Inset(_shopPriceTexts[i].rectTransform, 16f, ButtonLip, 16f, 0f);
             }
 
-            _shopStatusText = CreateText(box, "", 36, FontStyle.Bold, MintAccent);
-            FitText(_shopStatusText, 24, 36);
-            AddLayoutHeight(_shopStatusText.gameObject, 84f);
-            CreateChunkyButton(box, Localization.Close, CreamSoft, CaramelBorder, CocoaText, 100f, () => _shopPopup.SetActive(false));
-            _shopPopup.SetActive(false);
+            _shopStatusText = Label(body, "", 38, TextMuted, false);
+            FixedHeight(_shopStatusText, ShopStatusHeight);
         }
+
+        private static Text OwnedChip(Transform row, string icon, Color tint)
+        {
+            var chip = Box(row, $"Owned_{icon}", Well);
+            FixedHeight(chip, 88f);
+            StretchWidth(chip);
+            var content = Row(chip.transform, "Row", 16f, 88f);
+            Fill((RectTransform)content);
+            Icon(content, icon, 48f, tint);
+            var count = Label(content, "", 44, TextMain);
+            KeepNaturalWidth(count, 60f);
+            return count;
+        }
+
+        private static (string icon, Color tint) PackIcon(BoostPack pack) => pack.ProductId switch
+        {
+            BoostCatalog.RemovePackId => ("remove", Coral),
+            BoostCatalog.ShakePackId => ("shake", Mint),
+            BoostCatalog.SecondChancePackId => ("restart", Amber),
+            _ => ("boost", Color.white)
+        };
 
         private void OpenShop()
         {
@@ -64,49 +87,41 @@ namespace SatisfyRings.UI
 
         private void RefreshShop()
         {
-            if (_shopPopup == null || !_shopPopup.activeSelf) return;
-            _shopOwnedText.text = Localization.BoostsOwned(_gm.RemoveCharges, _gm.BoughtShakes, _gm.SecondChances);
-            _shopStatusText.text = Localization.StoreStatus(_store.Status);
+            if (!_shopPopup.activeSelf) return;
+            _shopOwned[0].text = _gm.RemoveCharges.ToString();
+            _shopOwned[1].text = _gm.BoughtShakes.ToString();
+            _shopOwned[2].text = _gm.SecondChances.ToString();
+            string status = Localization.StoreStatus(_store.Status);
+            _shopStatusText.text = status;
+            _shopStatusText.gameObject.SetActive(status.Length > 0);
+            FitPopup(_shopBody, status.Length > 0 ? ShopHeight + Gap + ShopStatusHeight : ShopHeight);
             for (int i = 0; i < BoostCatalog.Packs.Length; i++)
             {
                 string productId = BoostCatalog.Packs[i].ProductId;
-                _shopPriceTexts[i].text = _store.PriceOf(productId) ?? "…";
-                _shopBuyButtons[i].interactable = _store.CanBuy(productId);
+                SetButton(_shopBuyButtons[i], _shopPriceTexts[i], ButtonStyle.Primary, _store.CanBuy(productId), _store.PriceOf(productId) ?? "…");
             }
         }
 
         private void BuildSecondChancePopup()
         {
-            _secondChancePopup = CreateFullScreenPanel("SecondChancePopup", new Color(0.04f, 0.05f, 0.08f, 0.72f));
-            var card = CreateCenteredCard(_secondChancePopup.transform, 640f, 900f);
-            var box = CreateVBox(card.transform, "SecondChanceCard", 24f, new RectOffset(38, 38, 34, 34));
-            Stretch(box, 0f, 0f, 1f, 1f);
-            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-
-            var title = CreateText(box, Localization.SecondChance, 56, FontStyle.Bold, CocoaText);
-            AddLayoutHeight(title.gameObject, 80f);
-            var hint = CreateText(box, Localization.SecondChanceHint, 38, FontStyle.Normal, CocoaMuted);
-            FitText(hint, 26, 38);
-            AddLayoutHeight(hint.gameObject, 130f);
-            var use = CreateChunkyButton(box, "", HoneyGold, CaramelBorder, Color.white, 130f, () => _mergeGame.AcceptSecondChance());
-            _secondChanceUseText = use.GetComponentInChildren<Text>();
-            CreateChunkyButton(box, Localization.EndGame, CreamSoft, CaramelBorder, CocoaText, 112f, () => _mergeGame.DeclineSecondChance());
+            var root = Scrim("SecondChancePopup", 0.76f);
+            _secondChancePopup = root.gameObject;
+            var card = CenterCard(root, ContentWidth, 720f);
+            var title = Label(card, Localization.SecondChance, 72, TextMain);
+            Dock(title.rectTransform, Top, new Vector2(0f, -56f), new Vector2(880f, 96f));
+            var hint = Label(card, Localization.SecondChanceHint, 44, TextMuted, false);
+            Dock(hint.rectTransform, Top, new Vector2(0f, -168f), new Vector2(840f, 160f));
+            var use = TextButton(card, "", ButtonStyle.Primary, 152f, () => _mergeGame.AcceptSecondChance(), out _secondChanceUseText);
+            Dock(use, Bottom, new Vector2(0f, 208f), new Vector2(904f, 152f));
+            var end = TextButton(card, Localization.EndGame, ButtonStyle.Neutral, 136f, () => _mergeGame.DeclineSecondChance());
+            Dock(end, Bottom, new Vector2(0f, 48f), new Vector2(904f, 136f));
             _secondChancePopup.SetActive(false);
         }
 
         private void RefreshSecondChancePopup()
         {
-            if (_secondChancePopup == null) return;
             _secondChanceUseText.text = Localization.UseSecondChance(_gm.SecondChances);
             _secondChancePopup.SetActive(_gm.SecondChanceOffered);
-        }
-
-        private static void FitText(Text text, int min, int max)
-        {
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = min;
-            text.resizeTextMaxSize = max;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
         }
     }
 }

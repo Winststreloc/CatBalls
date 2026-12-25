@@ -19,50 +19,35 @@ namespace SatisfyRings.UI
 
         private void BuildCompanionPopup()
         {
-            _companionPopup = CreateFullScreenPanel("CompanionPopup", new Color(0.04f, 0.05f, 0.08f, 0.80f));
-            var card = CreateCenteredCard(_companionPopup.transform, 1250f, 940f);
-            var box = CreateVBox(card.transform, "CompanionCard", 26f, new RectOffset(36, 36, 30, 30));
-            Stretch(box, 0f, 0f, 1f, 1f);
-            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            var title = CreateText(box, Localization.MyCompanions, 56, FontStyle.Bold, CocoaText);
-            AddLayoutHeight(title.gameObject, 80f);
-            _companionBalance = CreateText(box, "", 42, FontStyle.Bold, CocoaMuted);
-            AddLayoutHeight(_companionBalance.gameObject, 60f);
+            _companionPopup = Popup("CompanionPopup", Localization.MyCompanions, 1076f, () => _companionPopup.SetActive(false), out var body);
 
-            var carousel = CreateHBox(box, "CompanionCarousel", 24f, 320f);
-            var row = carousel.GetComponent<HorizontalLayoutGroup>();
-            row.childAlignment = TextAnchor.MiddleCenter;
-            var previous = CreateChunkyButton(carousel, "‹", CreamSoft, CaramelBorder, CocoaText, 112f, () => BrowseCompanion(-1));
-            AddLayoutWidth(previous.gameObject, 132f);
-            var portrait = new GameObject("CompanionPreview");
-            portrait.transform.SetParent(carousel, false);
-            _companionPortrait = portrait.AddComponent<Image>();
-            _companionPortrait.preserveAspect = true;
-            _companionPortrait.raycastTarget = false;
-            AddFlexibleWidth(portrait, 1f);
-            AddLayoutHeight(portrait, 320f);
-            var next = CreateChunkyButton(carousel, "›", CreamSoft, CaramelBorder, CocoaText, 112f, () => BrowseCompanion(1));
-            AddLayoutWidth(next.gameObject, 132f);
+            var stage = Box(body, "Stage", Raised, 56);
+            FixedHeight(stage, 440f);
+            _companionPortrait = Picture(stage.transform, "Kitten", null, Color.white);
+            Dock(_companionPortrait.rectTransform, Middle, Vector2.zero, new Vector2(380f, 380f));
+            Dock(IconButton(stage.transform, "back", ButtonStyle.Neutral, 112f, 112f, 52f, () => BrowseCompanion(-1)),
+                new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(112f, 112f));
+            Dock(IconButton(stage.transform, "next", ButtonStyle.Neutral, 112f, 112f, 52f, () => BrowseCompanion(1)),
+                new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(112f, 112f));
 
-            _companionName = CreateText(box, "", 53, FontStyle.Bold, CocoaText);
-            AddLayoutHeight(_companionName.gameObject, 76f);
-            _companionStats = CreateText(box, "", 38, FontStyle.Bold, CocoaMuted);
-            AddLayoutHeight(_companionStats.gameObject, 120f);
+            _companionName = Label(body, "", 60, TextMain);
+            FixedHeight(_companionName, 80f);
+            _companionStats = Label(body, "", 42, TextMuted, false);
+            FixedHeight(_companionStats, 112f);
 
-            _companionSelect = CreateChunkyButton(box, "", MintAccent, new Color(0.04f, 0.48f, 0.34f, 1f), Color.white, 108f, () =>
+            var balance = Row(body, "Balance", 12f, 60f);
+            Icon(balance, "paw", 44f, Amber);
+            _companionBalance = Label(balance, "", 46, TextMain);
+            KeepNaturalWidth(_companionBalance, 60f);
+
+            _companionSelect = TextButton(body, "", ButtonStyle.Primary, 132f, () =>
             {
-                if (!_gm.TrySelectCompanion(_browsedCompanion)) return;
-                RefreshPortraits();
-                RefreshCompanionPopup();
-            });
-            _companionSelectText = _companionSelect.GetComponentInChildren<Text>();
-            _companionUpgrade = CreateChunkyButton(box, "", HoneyGold, new Color(0.68f, 0.40f, 0.02f, 1f), DarkInk, 108f, () =>
+                if (_gm.TrySelectCompanion(_browsedCompanion)) RefreshCompanionPopup();
+            }, out _companionSelectText);
+            _companionUpgrade = TextButton(body, "", ButtonStyle.Neutral, 132f, () =>
             {
                 if (_gm.TryUpgradeCompanion(_browsedCompanion)) RefreshCompanionPopup();
-            });
-            _companionUpgradeText = _companionUpgrade.GetComponentInChildren<Text>();
-            CreateChunkyButton(box, Localization.Close, CreamSoft, CaramelBorder, CocoaText, 92f, () => _companionPopup.SetActive(false));
-            _companionPopup.SetActive(false);
+            }, out _companionUpgradeText);
         }
 
         private void OpenCompanionPopup()
@@ -90,20 +75,27 @@ namespace SatisfyRings.UI
             var companion = CatCatalog.Skins[index];
             _companionPortrait.sprite = ProceduralSprites.GetCatSprite(companion);
             _companionName.text = $"{companion.LocalizedName}  ·  {index + 1}/{CatCatalog.Skins.Length}";
-            _companionBalance.text = Localization.PawCoinsLabel(coins);
+            _companionBalance.text = coins.ToString();
             _companionStats.text = unlocked
                 ? Localization.CompanionStats(level, CompanionProgress.ScoreBonusPercent(level))
                 : companion.LocalizedDescription;
 
             int unlockCost = CompanionProgress.UnlockCost(index);
-            _companionSelect.interactable = unlocked ? !selected : coins >= unlockCost;
-            _companionSelectText.text = !unlocked ? Localization.UnlockCompanion(unlockCost)
-                : selected ? Localization.Selected : Localization.Select;
+            SetButton(_companionSelect, _companionSelectText, ButtonStyle.Primary, unlocked ? !selected : coins >= unlockCost,
+                !unlocked ? Localization.UnlockCompanion(unlockCost) : selected ? Localization.Selected : Localization.Select);
 
             int upgradeCost = CompanionProgress.UpgradeCost(level);
             _companionUpgrade.gameObject.SetActive(unlocked);
-            _companionUpgrade.interactable = !maxed && coins >= upgradeCost;
-            _companionUpgradeText.text = maxed ? Localization.Max : Localization.UpgradeCompanion(upgradeCost);
+            SetButton(_companionUpgrade, _companionUpgradeText, ButtonStyle.Neutral, !maxed && coins >= upgradeCost,
+                maxed ? Localization.Max : Localization.UpgradeCompanion(upgradeCost));
+        }
+
+        /// <summary>Sets a button's label and availability; the label stays readable on the dark disabled face.</summary>
+        private static void SetButton(Button button, Text text, ButtonStyle style, bool enabled, string label)
+        {
+            button.interactable = enabled;
+            text.text = label;
+            text.color = enabled ? OnButton(style) : TextMuted;
         }
     }
 }

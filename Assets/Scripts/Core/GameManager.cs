@@ -401,11 +401,13 @@ namespace SatisfyRings.Core
             return SaveService.FlushImmediate();
         }
 
+        public bool CanBuyRemoveCharge => PawCoins >= SaveService.RemoveCostPawCoins
+            && SaveService.Data.RemoveCharges < SaveService.MaxRemoveCharges;
+
         public bool BuyRemoveCharge()
         {
+            if (!CanBuyRemoveCharge) return false;
             var data = SaveService.Data;
-            if (data.PawCoins < SaveService.RemoveCostPawCoins) return false;
-            if (data.RemoveCharges >= SaveService.MaxRemoveCharges) return false;
             data.PawCoins -= SaveService.RemoveCostPawCoins;
             data.RemoveCharges++;
             SaveService.MarkDirty();

@@ -292,14 +292,14 @@ namespace SatisfyRings.CatMerge
             }
             else
             {
-                // Card Dark Navy (#2F3E75) Play Zone bottom border flush with Booster Deck
+                // Bottom edge of the play zone, flush with the HUD deck
                 var floorBar = new GameObject("FloorTrayLine");
                 floorBar.transform.SetParent(_jarRoot, false);
                 floorBar.transform.localPosition = new Vector3(0f, -halfH - 0.02f, 0f);
                 floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.045f / 1.28f, 1f);
                 var floorSr = floorBar.AddComponent<SpriteRenderer>();
                 floorSr.sprite = ProceduralSprites.RoundedRect;
-                floorSr.color = new Color(0.22f, 0.29f, 0.56f, 0.95f);
+                floorSr.color = new Color(0.20f, 0.22f, 0.54f, 1f);
                 floorSr.sortingOrder = 3;
 
                 float wallThick = WallThickness;
@@ -332,10 +332,10 @@ namespace SatisfyRings.CatMerge
                 }
             }
 
-            // Continuous Wavy Coral Danger Line + downward red danger glow (exact CORE GAME SCREEN!)
+            // Dashed coral danger line with a soft glow below it
             var lineObj = new GameObject("DangerLine");
             lineObj.transform.SetParent(_jarRoot, false);
-            var dangerSpr = ProceduralSprites.GetUiSprite("danger_pulse_line");
+            var dangerSpr = ProceduralSprites.GetUiSprite("danger_line");
             float sprW = dangerSpr != null ? dangerSpr.bounds.size.x : 10.24f;
             lineObj.transform.localPosition = new Vector3(0f, _dangerLocalY - 0.48f, 0f);
             lineObj.transform.localScale = new Vector3((halfW * 2.02f) / Mathf.Max(0.1f, sprW), 0.92f, 1f);

@@ -8,7 +8,7 @@
 
 ## How the game is wired
 - `Assets/Scenes/Main.unity` is minimal. `GameBootstrap` uses `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]` to load the save, then spawns `GameManager`, `ProceduralAudio`, `CatMergeGame`, `GameUI` and the camera backdrop, and calls `gm.OpenMainMenu()`.
-- Do not expect prefabs or hand-authored UI in the scene. UI is built in code in `GameUI.cs` and `GameUI.Companions.cs` with legacy `UnityEngine.UI` (`com.unity.ugui` 2.7.0), the Rubik font and sprites from `Assets/Resources/Art/UI/`.
+- Do not expect prefabs or hand-authored UI in the scene. UI is built in code with legacy `UnityEngine.UI` (`com.unity.ugui` 2.7.0), the Rubik font and sprites from `Assets/Resources/Art/UI/`. `GameUI.cs` switches screens, each screen has its own `GameUI.*.cs` file, and `GameUI.Kit.cs` holds the colours and shared building blocks.
 - Merge-tier cats are pictures: `ProceduralSprites` loads `Resources/Art/MemeCats/tier_0..10.png` and falls back to the procedural `CatArt`. The tier pictures therefore have no facial expressions. Companions are drawn by `CatArt` and `KittenPuppet`; the menu also uses the 3D model in `Art/MenuKitten/`.
 - Despite its name, `ProceduralAudio` plays recorded clips from `Resources/Audio/Memes/`, and synthesizes only most fallbacks.
 - `GameManager` owns state (`GameState`), score, paw coins, skill charges and level results. `SaveService` owns persistence. `CatMergeGame` runs the arena, physics and merges; `CatOrb` is the cat component.
@@ -20,8 +20,10 @@
 - Legacy Input Manager is active (`activeInputHandler: 0`); input is read via `UnityEngine.Input`, not the new Input System.
 - iOS haptics: native functions `_SR_TriggerImpact` / `_SR_TriggerNotification` in `Assets/Plugins/iOS/HapticsBridge.mm`, called under `UNITY_IOS && !UNITY_EDITOR` in `HapticService.cs`. Android uses `VibrationEffect` via `AndroidJavaObject` and swallows errors. Unity adds the `VIBRATE` permission only because the script also references `Handheld.Vibrate`, so keep that call; editor is a no-op.
 - Endless mode has no visible jar: the arena fills the screen width and ends at the danger line. `JarKind` shapes (narrow neck, tilted, divided, sway) exist only in tutorial levels.
-- Every player-facing string needs all 7 languages through `Localization.L(...)`. A few HUD strings in `GameUI.cs` are still only Russian/English.
-- Keep the Deep Indigo palette defined at the top of `GameUI.cs`. The colour names (`CreamCard`, `CocoaText`, `CoralPrimary`) are left over from an older palette and do not describe the colours.
+- Every player-facing string needs all 7 languages through `Localization.L(...)`, in sentence case. Rubik has no ✓, ★, ♪ or ✕: use an icon sprite instead.
+- Use the indigo palette and factories in `GameUI.Kit.cs`. Amber marks the one main action of a screen; Coral is for danger and Remove, Mint for Shake. UI art is drawn at twice the canvas size.
+- `Rubik-Medium.ttf` and `Rubik-Bold.ttf` are static cuts on purpose: Unity shows a variable font at its lightest weight with a fake bold.
+- `TopHudCanvasHeight` and `BottomPanelCanvasHeight` in `CatMergeGame` also set the size of the play area. Changing them changes how hard endless mode is, so it needs a new `LeaderboardService.ScoreRulesVersion`.
 - `CatBalls → Setup Mobile Settings (iOS & Android)` rewrites version, build number, Bundle ID, icons and the scene list from constants in `SatisfyRingsSetup.cs`. When you bump the version or build number, change it there as well as in `ProjectSettings.asset`. The build number must grow with every store upload.
 
 ## Game-dev rules to enforce (game-dev analogue of DDD: data-driven rules + simulation separated from presentation)
@@ -39,7 +41,6 @@
 - `ProceduralAudio.PlayCatMeme` and `PlayMergeChime` call each other when a tier clip is missing; without `tier_10.wav` this never ends and crashes the game.
 - Some reward numbers are hardcoded: the endless coin reward in `GameManager.TriggerGameOver` and the Supernova bonus in `CatMergeGame`.
 - `CatMergeGame` creates and destroys a `GameObject` per cat instead of pooling them (merge stars are pooled), and logs to the console on skill use.
-- `GameUI.cs` is a single ~1970-line builder for most screens; split by screen when editing heavily.
 - Unused code: order and upgrade strings in `Localization.cs`, `CatMergeGame.BuildMascotCat`, `GameBootstrap.SetupStudio3DLighting`, `LevelDef.TenCatChain`.
 
 ## Verification
