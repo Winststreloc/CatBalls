@@ -40,7 +40,7 @@ namespace SatisfyRings.Core
         /// Raise this whenever a released change makes endless scores easier or harder to earn,
         /// and create the matching new board, so old and new scores are never ranked together.
         /// </summary>
-        public const int ScoreRulesVersion = 2;
+        public const int ScoreRulesVersion = 1;
         public const int TopCount = 10;
 
         private readonly ILeaderboardBackend _backend;
