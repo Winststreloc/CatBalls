@@ -51,4 +51,5 @@
 
 ## Release
 - Open release questions: `docs/RELEASE_CHECKLIST.md`. Asset sources: `docs/ASSET_RIGHTS.md`; add a source and licence there for every new sound or picture.
+- `store/app-store.json` is what the App Store data workflow sends to Apple. Keep it in step with `docs/STORE_LISTING.md` and `docs/IN_APP_PURCHASES.md`.
 - Keep `docs/STORE_LISTING.md` and `docs/PRIVACY_POLICY.md` in step with the game and with any SDK you add.

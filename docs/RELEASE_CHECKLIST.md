@@ -82,6 +82,7 @@ Test uploads (Google Play internal testing and TestFlight) can start before ever
   | `ASC_KEY_P8` | the whole text of the `.p8` file, including the BEGIN and END lines |
 
 - [ ] Run **Actions → CatBalls iOS upload to TestFlight**. It signs and uploads the build but does not submit it for review.
-- [ ] Fill in the privacy details, age rating and support URL.
+- [x] Listing text (English and Russian), category, age rating and the four boosts, filled in from `store/app-store.json` by **Actions → CatBalls App Store data**. The job fills only empty fields, so change a filled one in App Store Connect. It never submits for review.
+- [ ] Fill in the privacy details (Apple has no API for them), privacy policy link, support URL, copyright, content rights and review contact.
 - [x] **Encryption question.** From build 8 on, `IosExportCompliance.cs` answers it with "no non-exempt encryption". The game only makes HTTPS requests, and [Unity says](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/iphone/ios-building-and-delivering/ios-encryption-export-regulations) its iOS player uses no non-exempt encryption. Review this before adding a package or code that encrypts data itself.
-- [ ] Add the listing text and iPhone screenshots. The project also targets iPad, so iPad screenshots are needed too, unless you limit it to iPhone.
+- [ ] Add iPhone screenshots. The project also targets iPad, so iPad screenshots are needed too, unless you limit it to iPhone.

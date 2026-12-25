@@ -303,8 +303,9 @@ def sync_purchases(sync, app, want):
         else:
             sync.change(f"price ${product['priceUSD']}", lambda: set_price(iap, product["priceUSD"]))
 
-        if find(f"{path}/appStoreReviewScreenshot"):
-            print("  kept       review screenshot")
+        picture = find(f"{path}/appStoreReviewScreenshot")
+        if picture:
+            print("  kept       review screenshot,", (picture["data"]["attributes"].get("assetDeliveryState") or {}).get("state"))
         else:
             sync.change("review screenshot", lambda: upload_review_screenshot(iap, STORE / want["purchaseReviewScreenshot"]))
 
