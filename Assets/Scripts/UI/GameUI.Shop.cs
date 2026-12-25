@@ -7,12 +7,14 @@ namespace SatisfyRings.UI
     public partial class GameUI
     {
         private BoostStore _store;
-        private const float ShopHeight = 968f;
+        private const float ShopHeight = 1100f;
         private const float ShopStatusHeight = 96f;
 
         private GameObject _shopPopup;
         private Transform _shopBody;
         private Text[] _shopOwned;
+        private Button _shopPawButton;
+        private Text _shopPawText;
         private Text _shopStatusText;
         private Button[] _shopBuyButtons;
         private Text[] _shopPriceTexts;
@@ -24,14 +26,17 @@ namespace SatisfyRings.UI
             _shopPopup = Popup("ShopPopup", Localization.BoostShop, ShopHeight, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[5]), Localization.MemeTreat, () => _shopPopup.SetActive(false), out var body);
             _shopBody = body;
 
-            // What the player already has, with the same icons as in the game.
+            // What the player already has, with the same icons as in the game, and the paws to spend.
             var owned = Row(body, "Owned", Gap, 88f);
             _shopOwned = new[]
             {
                 OwnedChip(owned, "remove", Coral),
                 OwnedChip(owned, "shake", Mint),
-                OwnedChip(owned, "restart", Amber)
+                OwnedChip(owned, "restart", Amber),
+                OwnedChip(owned, "paw", Amber)
             };
+
+            _shopPawButton = TextButton(body, "", ButtonStyle.Neutral, 108f, () => _gm.BuyRemoveCharge(), out _shopPawText);
 
             _shopBuyButtons = new Button[BoostCatalog.Packs.Length];
             _shopPriceTexts = new Text[BoostCatalog.Packs.Length];
@@ -91,6 +96,8 @@ namespace SatisfyRings.UI
             _shopOwned[0].text = _gm.RemoveCharges.ToString();
             _shopOwned[1].text = _gm.BoughtShakes.ToString();
             _shopOwned[2].text = _gm.SecondChances.ToString();
+            _shopOwned[3].text = _gm.PawCoins.ToString();
+            SetButton(_shopPawButton, _shopPawText, ButtonStyle.Neutral, _gm.CanBuyRemoveCharge, Localization.BuyRemove(SaveService.RemoveCostPawCoins));
             string status = Localization.StoreStatus(_store.Status);
             _shopStatusText.text = status;
             _shopStatusText.gameObject.SetActive(status.Length > 0);

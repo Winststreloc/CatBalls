@@ -8,9 +8,8 @@ using UnityEngine.EventSystems;
 namespace SatisfyRings.CatMerge
 {
     /// <summary>
-    /// Cozy Cat Drop-Merge gameplay: endless mode plus tutorial levels with goals,
-    /// limited drops, special flasks (narrow neck, tilted, divided, swaying),
-    /// heavy mini cats, removal skill and shake skill.
+    /// Cozy Cat Drop-Merge gameplay: the endless arena, merges, overflow, and the
+    /// Remove and Shake skills.
     /// </summary>
     public class CatMergeGame : MonoBehaviour
     {
@@ -24,15 +23,9 @@ namespace SatisfyRings.CatMerge
         private const float MascotY = 6.80f;
         private const float OverflowGraceSeconds = 1.7f;
         private const float GravityScale = 1.40f;
-        private const float HeavyGravityScale = 2.25f;
-        private const float HeavyRadius = 0.25f;
         private const float BaseDropCooldown = 0.48f;
-        private const float OutOfDropsGrace = 2.6f;
-        private const float NeckHalfWidth = 1.15f;
         private const int AimDotCount = 22;
-        private const float TiltAngle = 17f;
         private const float WallThickness = 0.26f;
-        private const float WallGlowWidth = 0.30f;
 
         private Transform _arenaRoot;
         private Transform _jarRoot;
@@ -62,13 +55,8 @@ namespace SatisfyRings.CatMerge
         private int _queuedTier;
         private int _highestTierReached;
 
-        // Level session state
-        private bool _isLevel;
-        private LevelDef _level;
-        private int _dropsUsed;
-        private bool _levelEnded;
-        private float _outOfDropsTimer;
-        private bool _waitingOutOfDrops;
+        // Session state
+        private bool _gameEnded;
         private bool _removeMode;
         private Vector3 _overflowCenter;
         private float _jarHalfWidth = BaseJarHalfWidth;
@@ -76,17 +64,12 @@ namespace SatisfyRings.CatMerge
         private float _floorY = BaseFloorY;
         private float _spawnY = BaseSpawnY;
         private float _dangerLocalY;
-        private float _swayTime;
         private float _spawnClampHalf = 1.75f;
 
         public float DangerWorldY => _jarRoot != null ? _jarRoot.TransformPoint(new Vector3(0f, _dangerLocalY, 0f)).y : (_floorY + _jarHeight - 0.58f);
 
         public int HighestTierReached => _highestTierReached;
-        public bool IsLevelMode => _isLevel;
-        public LevelDef CurrentLevelDef => _level;
-        public int DropsUsed => _dropsUsed;
         public int QueuedTier => _queuedTier;
-        public int DropsLeft => _isLevel && _level != null ? Mathf.Max(0, _level.MaxDrops - _dropsUsed) : -1;
         public float SessionSeconds => _sessionTime;
         public bool RemoveModeActive => _removeMode;
         public bool CanRemoveNow => _removeMode && _active;
@@ -125,7 +108,7 @@ namespace SatisfyRings.CatMerge
         {
             if (state == GameState.Playing)
                 StartSession();
-            else if (state == GameState.MainMenu || state == GameState.GameOver || state == GameState.LevelComplete)
+            else if (state == GameState.MainMenu || state == GameState.GameOver)
                 Cleanup();
         }
 
@@ -139,20 +122,13 @@ namespace SatisfyRings.CatMerge
             _dropCooldown = 0f;
             _aimX = 0f;
             _highestTierReached = 0;
-            _dropsUsed = 0;
-            _levelEnded = false;
-            _waitingOutOfDrops = false;
-            _outOfDropsTimer = 0f;
+            _gameEnded = false;
             _removeMode = false;
-            _swayTime = 0f;
             _sessionTime = 0f;
 
-            _isLevel = gm.CurrentLevelIndex >= 0;
-            _level = _isLevel ? gm.CurrentLevel : null;
-            float scale = _level != null ? Mathf.Max(0.7f, _level.JarScale) : 1f;
             if (_mainCam == null) _mainCam = Camera.main;
             float camHalfW = _mainCam != null ? _mainCam.orthographicSize * _mainCam.aspect : BaseJarHalfWidth;
-            _jarHalfWidth = Mathf.Max(2.6f, (camHalfW - 0.04f) * scale);
+            _jarHalfWidth = Mathf.Max(2.6f, camHalfW - 0.04f);
 
             // Sync Play Zone floor & top spawn directly to SafeArea + HUD heights so there is ZERO dead gap on any phone!
             if (_mainCam != null && _mainCam.pixelWidth > 0 && _mainCam.pixelHeight > 0)
@@ -166,17 +142,15 @@ namespace SatisfyRings.CatMerge
                 _floorY = _mainCam.ScreenToWorldPoint(new Vector3(0f, floorScreenY, 0f)).y;
                 float topWorldY = _mainCam.ScreenToWorldPoint(new Vector3(0f, topHudBottomScreenY, 0f)).y;
                 _spawnY = topWorldY - 1.50f;
-                float availableH = Mathf.Max(6.5f, (_spawnY - 0.04f) - _floorY);
-                _jarHeight = availableH * scale;
+                _jarHeight = Mathf.Max(6.5f, (_spawnY - 0.04f) - _floorY);
             }
             else
             {
                 _floorY = BaseFloorY;
                 _spawnY = BaseSpawnY;
-                _jarHeight = BaseJarHeight * scale;
+                _jarHeight = BaseJarHeight;
             }
             float jarCenterY = _floorY + _jarHeight * 0.5f;
-            FitSpecialJar();
             _spawnClampHalf = _jarHalfWidth - 0.2f;
 
             _arenaRoot = new GameObject("CatMergeArena").transform;
@@ -184,8 +158,6 @@ namespace SatisfyRings.CatMerge
             _jarRoot.SetParent(_arenaRoot, false);
             _jarRoot.localPosition = new Vector3(0f, jarCenterY, 0f);
             _dangerLocalY = _jarHeight * 0.5f - 0.56f;
-            if (_level != null && _level.Jar == JarKind.Tilted)
-                _jarRoot.localRotation = Quaternion.Euler(0f, 0f, TiltAngle);
 
             BuildJar();
 
@@ -194,40 +166,6 @@ namespace SatisfyRings.CatMerge
             BuildPreview();
 
             gm.NotifyNextCatChanged(_queuedTier);
-        }
-
-        /// <summary>Shrinks jars with visible walls so the walls stay inside the full-width play zone.</summary>
-        private void FitSpecialJar()
-        {
-            if (_level == null) return;
-
-            if (_level.Jar == JarKind.NarrowNeck)
-            {
-                _jarHalfWidth -= WallGlowWidth * 0.5f;
-            }
-            else if (_level.Jar == JarKind.Tilted || _level.Jar == JarKind.Sway)
-            {
-                float angle = _level.Jar == JarKind.Tilted ? TiltAngle : _level.SwayAngle;
-                float wallExtent = (WallThickness + WallGlowWidth) * 0.5f;
-                Vector2 half = FitRotatedBox(_jarHalfWidth, _jarHeight * 0.5f, angle);
-                _jarHalfWidth = half.x - wallExtent;
-                _jarHeight = (half.y - wallExtent) * 2f;
-            }
-        }
-
-        /// <summary>
-        /// Half-size of a box that, rotated by the angle, still fits inside maxHalfW x maxHalfH.
-        /// Never wider than tall, so short screens don't get a shallow jar.
-        /// </summary>
-        public static Vector2 FitRotatedBox(float maxHalfW, float maxHalfH, float angleDeg)
-        {
-            float rad = Mathf.Abs(angleDeg) * Mathf.Deg2Rad;
-            float cos = Mathf.Cos(rad);
-            float sin = Mathf.Sin(rad);
-            // Largest box touching both limits: w*cos + h*sin = maxHalfW, w*sin + h*cos = maxHalfH.
-            float w = (maxHalfW * cos - maxHalfH * sin) / (cos * cos - sin * sin);
-            w = Mathf.Min(w, maxHalfH / (cos + sin));
-            return new Vector2(w, (maxHalfH - w * sin) / cos);
         }
 
         public void Cleanup()
@@ -257,80 +195,22 @@ namespace SatisfyRings.CatMerge
             float halfW = _jarHalfWidth;
             float h = _jarHeight;
             float halfH = h * 0.5f;
-            JarKind kind = _level != null ? _level.Jar : JarKind.Classic;
 
-            if (kind == JarKind.NarrowNeck)
-            {
-                float bottom = -halfH;
-                float shoulderBottom = 0.20f;
-                float shoulderTop = 1.45f;
-                float neckHalf = NeckHalfWidth;
-                float neckTop = halfH + 1.2f;
+            // Bottom edge of the play zone, flush with the HUD deck
+            var floorBar = new GameObject("FloorTrayLine");
+            floorBar.transform.SetParent(_jarRoot, false);
+            floorBar.transform.localPosition = new Vector3(0f, -halfH - 0.02f, 0f);
+            floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.045f / 1.28f, 1f);
+            var floorSr = floorBar.AddComponent<SpriteRenderer>();
+            floorSr.sprite = ProceduralSprites.RoundedRect;
+            floorSr.color = new Color(0.09f, 0.07f, 0.12f, 1f);
+            floorSr.sortingOrder = 3;
 
-                // Soft milky glass fill behind the lower chamber
-                var fillObj = new GameObject("NarrowGlassFill");
-                fillObj.transform.SetParent(_jarRoot, false);
-                fillObj.transform.localPosition = new Vector3(0f, (bottom + shoulderBottom) * 0.5f, 0f);
-                fillObj.transform.localScale = new Vector3((halfW * 1.92f) / 1.28f, (shoulderBottom - bottom + 0.15f) / 1.28f, 1f);
-                var fillSr = fillObj.AddComponent<SpriteRenderer>();
-                fillSr.sprite = ProceduralSprites.RoundedRect;
-                fillSr.color = new Color(1f, 1f, 1f, 0.3f);
-                fillSr.sortingOrder = 0;
-
-                var segs = new List<(Vector2, Vector2)>
-                {
-                    (new Vector2(-halfW, bottom), new Vector2(halfW, bottom)),
-                    (new Vector2(-halfW, bottom), new Vector2(-halfW, shoulderBottom)),
-                    (new Vector2(-halfW, shoulderBottom), new Vector2(-neckHalf, shoulderTop)),
-                    (new Vector2(-neckHalf, shoulderTop), new Vector2(-neckHalf, neckTop)),
-                    (new Vector2(halfW, bottom), new Vector2(halfW, shoulderBottom)),
-                    (new Vector2(halfW, shoulderBottom), new Vector2(neckHalf, shoulderTop)),
-                    (new Vector2(neckHalf, shoulderTop), new Vector2(neckHalf, neckTop))
-                };
-                BuildSegments("NarrowWall", segs, 0.22f, true);
-                _spawnClampHalf = NeckHalfWidth;
-            }
-            else
-            {
-                // Bottom edge of the play zone, flush with the HUD deck
-                var floorBar = new GameObject("FloorTrayLine");
-                floorBar.transform.SetParent(_jarRoot, false);
-                floorBar.transform.localPosition = new Vector3(0f, -halfH - 0.02f, 0f);
-                floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.045f / 1.28f, 1f);
-                var floorSr = floorBar.AddComponent<SpriteRenderer>();
-                floorSr.sprite = ProceduralSprites.RoundedRect;
-                floorSr.color = new Color(0.09f, 0.07f, 0.12f, 1f);
-                floorSr.sortingOrder = 3;
-
-                float wallThick = WallThickness;
-                float halfThick = wallThick * 0.5f;
-                var segs = new List<(Vector2, Vector2)>
-                {
-                    (new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, -halfH - halfThick)),
-                    (new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(-halfW - halfThick, halfH + 1.4f)),
-                    (new Vector2(halfW + halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, halfH + 1.4f))
-                };
-                BuildSegments("JarWall", segs, wallThick, false);
-
-                if (kind == JarKind.Tilted || kind == JarKind.Sway)
-                {
-                    // These walls sit inside the screen, so draw them up to the rim (colliders reach higher).
-                    float x = halfW + halfThick;
-                    float y = -halfH - halfThick;
-                    DrawWall(_jarRoot, new Vector2(-x, y), new Vector2(x, y));
-                    DrawWall(_jarRoot, new Vector2(-x, y), new Vector2(-x, halfH));
-                    DrawWall(_jarRoot, new Vector2(x, y), new Vector2(x, halfH));
-                }
-
-                if (kind == JarKind.Divided)
-                {
-                    var divider = new List<(Vector2, Vector2)>
-                    {
-                        (new Vector2(0f, -halfH), new Vector2(0f, -halfH + 1.85f))
-                    };
-                    BuildSegments("Divider", divider, 0.24f, true);
-                }
-            }
+            // Invisible walls: the arena fills the screen width.
+            const float halfThick = WallThickness * 0.5f;
+            BuildWall("JarFloor", new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, -halfH - halfThick));
+            BuildWall("JarWallLeft", new Vector2(-halfW - halfThick, -halfH - halfThick), new Vector2(-halfW - halfThick, halfH + 1.4f));
+            BuildWall("JarWallRight", new Vector2(halfW + halfThick, -halfH - halfThick), new Vector2(halfW + halfThick, halfH + 1.4f));
 
             // Dashed coral danger line
             var lineObj = new GameObject("DangerLine");
@@ -345,53 +225,16 @@ namespace SatisfyRings.CatMerge
             _dangerLineRenderer.sortingOrder = 2;
         }
 
-        private void BuildSegments(string prefix, List<(Vector2 a, Vector2 b)> segments, float thickness, bool draw)
+        private void BuildWall(string name, Vector2 a, Vector2 b)
         {
-            for (int i = 0; i < segments.Count; i++)
-            {
-                var (a, b) = segments[i];
-                Vector2 mid = (a + b) * 0.5f;
-                Vector2 d = b - a;
-                float len = d.magnitude;
-                float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-
-                var wall = new GameObject($"{prefix}_{i}");
-                wall.transform.SetParent(_jarRoot, false);
-                wall.transform.localPosition = mid;
-                wall.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
-                var col = wall.AddComponent<BoxCollider2D>();
-                col.size = new Vector2(len + thickness * 0.6f, thickness);
-                col.sharedMaterial = CatOrb.SharedMaterial;
-
-                if (draw)
-                    DrawWall(wall.transform, new Vector2(-len * 0.5f, 0f), new Vector2(len * 0.5f, 0f));
-            }
-        }
-
-        private static void DrawWall(Transform parent, Vector2 a, Vector2 b)
-        {
-            AddWallLine(parent, "WallLine", a, b, 0.14f, Color.white, 3);
-            AddWallLine(parent, "WallGlow", a, b, WallGlowWidth, new Color(0.09f, 0.07f, 0.12f, 1f), 2);
-        }
-
-        // One object per line: Unity allows only one LineRenderer on a GameObject.
-        // Local space keeps the line attached to the jar while it sways.
-        private static void AddWallLine(Transform parent, string name, Vector2 a, Vector2 b, float width, Color color, int order)
-        {
-            var obj = new GameObject(name);
-            obj.transform.SetParent(parent, false);
-            var lr = obj.AddComponent<LineRenderer>();
-            lr.useWorldSpace = false;
-            lr.positionCount = 2;
-            lr.SetPosition(0, a);
-            lr.SetPosition(1, b);
-            lr.startWidth = width;
-            lr.endWidth = width;
-            lr.numCapVertices = 4;
-            lr.startColor = color;
-            lr.endColor = color;
-            lr.sortingOrder = order;
-            lr.sharedMaterial = ProceduralSprites.DefaultSpriteMaterial;
+            Vector2 d = b - a;
+            var wall = new GameObject(name);
+            wall.transform.SetParent(_jarRoot, false);
+            wall.transform.localPosition = (a + b) * 0.5f;
+            wall.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            var col = wall.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(d.magnitude + WallThickness * 0.6f, WallThickness);
+            col.sharedMaterial = CatOrb.SharedMaterial;
         }
 
         private void BuildMascotCat(CatSkin companionSkin)
@@ -434,24 +277,9 @@ namespace SatisfyRings.CatMerge
             UpdatePreviewPosition();
         }
 
-        private float GetDropRadius(int tier) => tier < 0 ? HeavyRadius : CatCatalog.MergeTierRadii[Mathf.Clamp(tier, 0, CatCatalog.MaxTier)];
+        private float GetDropRadius(int tier) => CatCatalog.MergeTierRadii[Mathf.Clamp(tier, 0, CatCatalog.MaxTier)];
 
-        private int RollNextTier()
-        {
-            if (_level != null && _level.HeavyChance > 0f && Random.value < _level.HeavyChance)
-                return -1;
-
-            if (_level == null)
-                return Random.Range(0, CatCatalog.EndlessDropTiers);
-
-            int maxTier = Mathf.Clamp(_level.MaxDropTier, 0, CatCatalog.MaxTier);
-            float roll = Random.value;
-            if (roll < 0.45f) return 0;
-            if (roll < 0.77f) return Mathf.Min(1, maxTier);
-            if (roll < 0.92f) return Mathf.Min(2, maxTier);
-            if (maxTier <= 3) return Mathf.Min(3, maxTier);
-            return Random.Range(3, maxTier + 1);
-        }
+        private static int RollNextTier() => Random.Range(0, CatCatalog.EndlessDropTiers);
 
         private void RefreshPreviewVisual()
         {
@@ -472,14 +300,8 @@ namespace SatisfyRings.CatMerge
                 {
                     int clamped = Mathf.Clamp(_currentTier, 0, CatCatalog.MaxTier);
                     var skin = CatCatalog.MergeTierCats[clamped];
-                    Color tint = _currentTier < 0 ? new Color(0.58f, 0.66f, 0.82f, 1f) : Color.white;
                     _previewSr.sprite = ProceduralSprites.GetCatBodySprite(skin, CatExpression.Normal);
-                    _previewSr.color = tint;
-                    if (_previewEarsSr != null)
-                    {
-                        _previewEarsSr.sprite = ProceduralSprites.GetCatEarsSprite(skin);
-                        _previewEarsSr.color = tint;
-                    }
+                    if (_previewEarsSr != null) _previewEarsSr.sprite = ProceduralSprites.GetCatEarsSprite(skin);
                 }
                 if (_previewGlowSr != null) _previewGlowSr.color = new Color(0.28f, 0.20f, 0.16f, 0.14f);
             }
@@ -490,37 +312,8 @@ namespace SatisfyRings.CatMerge
         {
             float r = GetDropRadius(_currentTier);
 
-            if (_jarRoot != null)
-            {
-                if (_level != null && _level.Jar == JarKind.Tilted)
-                    _jarRoot.localRotation = Quaternion.Euler(0f, 0f, TiltAngle);
-                else if (_level != null && _level.Jar == JarKind.Sway)
-                {
-                    _swayTime += Time.deltaTime;
-                    float angle = Mathf.Sin(_swayTime * 1.15f) * _level.SwayAngle;
-                    _jarRoot.localRotation = Quaternion.Euler(0f, 0f, angle);
-                }
-            }
-
-            float orbEdge = r * 0.96f;
-            if (_level != null && _level.Jar == JarKind.NarrowNeck)
-            {
-                float limit = Mathf.Max(0.15f, NeckHalfWidth - 0.11f - orbEdge - 0.015f);
-                _aimX = Mathf.Clamp(_aimX, -limit, limit);
-            }
-            else
-            {
-                float rotZ = 0f;
-                if (_jarRoot != null)
-                {
-                    rotZ = _jarRoot.localEulerAngles.z;
-                    if (rotZ > 180f) rotZ -= 360f;
-                }
-                float rad = rotZ * Mathf.Deg2Rad;
-                float openCenterX = -Mathf.Sin(rad) * (_jarHeight * 0.5f + 0.6f);
-                float halfSpan = Mathf.Max(0.4f, _jarHalfWidth * Mathf.Cos(rad) - orbEdge - 0.015f);
-                _aimX = Mathf.Clamp(_aimX, openCenterX - halfSpan, openCenterX + halfSpan);
-            }
+            float halfSpan = Mathf.Max(0.4f, _jarHalfWidth - r * 0.96f - 0.015f);
+            _aimX = Mathf.Clamp(_aimX, -halfSpan, halfSpan);
 
             if (_previewOrb != null)
                 _previewOrb.transform.position = new Vector3(_aimX, _spawnY, 0f);
@@ -551,12 +344,7 @@ namespace SatisfyRings.CatMerge
             }
         }
 
-        private bool CanDropNow()
-        {
-            if (_dropCooldown > 0f || _levelEnded || _removeMode) return false;
-            if (_isLevel && _level != null && _dropsUsed >= _level.MaxDrops) return false;
-            return true;
-        }
+        private bool CanDropNow() => _dropCooldown <= 0f && !_gameEnded && !_removeMode;
 
         private void Update()
         {
@@ -573,19 +361,6 @@ namespace SatisfyRings.CatMerge
             HandleInput();
             UpdatePreviewPosition();
             CheckOverflowDanger(dt);
-            if (GameManager.Instance.IsPaused) return; // a second chance is being offered
-            UpdateOutOfDrops(dt);
-        }
-
-        private void UpdateOutOfDrops(float dt)
-        {
-            if (!_isLevel || _level == null || _levelEnded || !_waitingOutOfDrops) return;
-            _outOfDropsTimer += dt;
-            if (_outOfDropsTimer >= OutOfDropsGrace)
-            {
-                Vector3 center = _jarRoot != null ? _jarRoot.position + new Vector3(0f, -0.45f, 0f) : Vector3.zero;
-                StartGameOverExplosion(center);
-            }
         }
 
         private void HandleInput()
@@ -693,7 +468,7 @@ namespace SatisfyRings.CatMerge
         public void UseShake()
         {
             Debug.Log($"[Game] UseShake active={_active}");
-            if (!_active || _levelEnded || GameManager.Instance == null) return;
+            if (!_active || _gameEnded || GameManager.Instance == null) return;
             if (!GameManager.Instance.TryUseShakeCharge())
             {
                 GameManager.Instance.ShowToast(Localization.ShakeSkill + " ×0");
@@ -730,22 +505,11 @@ namespace SatisfyRings.CatMerge
             _queuedTier = RollNextTier();
             GameManager.Instance?.NotifyNextCatChanged(_queuedTier);
             RefreshPreviewVisual();
-
-            if (_isLevel && _level != null)
-            {
-                _dropsUsed++;
-                if (_dropsUsed >= _level.MaxDrops && !_levelEnded)
-                {
-                    _waitingOutOfDrops = true;
-                    _outOfDropsTimer = 0f;
-                }
-            }
         }
 
         private CatOrb SpawnPhysicalCat(int tier, Vector3 pos, Vector2 velocity, bool fromMerge)
         {
-            if (tier >= 0)
-                GameManager.Instance?.UnlockMemeTier(tier);
+            GameManager.Instance?.UnlockMemeTier(tier);
             float radius = GetDropRadius(tier);
             float startRadius = fromMerge ? GetDropRadius(tier - 1) : radius;
             var obj = new GameObject($"CatOrb_{tier}");
@@ -754,7 +518,7 @@ namespace SatisfyRings.CatMerge
             var visual = CreateCatOrbVisual("Visual", tier, pos);
             visual.transform.SetParent(obj.transform, true);
             var orb = obj.AddComponent<CatOrb>();
-            orb.Initialize(this, visual.transform, tier, radius, startRadius, tier < 0 ? HeavyGravityScale : GravityScale, velocity, fromMerge);
+            orb.Initialize(this, visual.transform, tier, radius, startRadius, GravityScale, velocity, fromMerge);
             _orbs.Add(orb);
             return orb;
         }
@@ -764,7 +528,6 @@ namespace SatisfyRings.CatMerge
             float radius = GetDropRadius(tier);
             int clamped = Mathf.Clamp(tier, 0, CatCatalog.MaxTier);
             var skin = CatCatalog.MergeTierCats[clamped];
-            Color tint = tier < 0 ? new Color(0.58f, 0.66f, 0.82f, 1f) : Color.white;
 
             var obj = new GameObject(name);
             obj.transform.SetParent(_arenaRoot, false);
@@ -773,7 +536,6 @@ namespace SatisfyRings.CatMerge
 
             var sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = ProceduralSprites.GetCatBodySprite(skin, CatExpression.Normal);
-            sr.color = tint;
             sr.sortingOrder = 6;
 
             var ears = new GameObject("CatEars");
@@ -782,7 +544,6 @@ namespace SatisfyRings.CatMerge
             ears.transform.localScale = Vector3.one;
             var esr = ears.AddComponent<SpriteRenderer>();
             esr.sprite = ProceduralSprites.GetCatEarsSprite(skin);
-            esr.color = tint;
             esr.sortingOrder = 4;
 
             var glow = new GameObject("SoftGlow");
@@ -799,7 +560,7 @@ namespace SatisfyRings.CatMerge
 
         public void EnqueueMerge(CatOrb a, CatOrb b)
         {
-            if (!_active || _levelEnded || a == null || b == null || a.IsMerged || b.IsMerged) return;
+            if (!_active || _gameEnded || a == null || b == null || a.IsMerged || b.IsMerged) return;
             _pendingMerges.Enqueue((a, b));
         }
 
@@ -816,31 +577,13 @@ namespace SatisfyRings.CatMerge
 
         private void HandleOrbMerge(CatOrb a, CatOrb b)
         {
-            if (!_active || _levelEnded || a == null || b == null || a.IsMerged || b.IsMerged)
+            if (!_active || _gameEnded || a == null || b == null || a.IsMerged || b.IsMerged)
                 return;
 
             var gm = GameManager.Instance;
             if (gm == null) return;
 
-            // Two heavy minis bump and vanish, freeing space + small score reward.
-            if (a.IsHeavy && b.IsHeavy)
-            {
-                a.MarkMerged();
-                b.MarkMerged();
-                Vector3 burstPos = (a.transform.position + b.transform.position) * 0.5f;
-                _orbs.Remove(a);
-                _orbs.Remove(b);
-                Destroy(a.gameObject);
-                Destroy(b.gameObject);
-                SpawnMergeStars(burstPos, new Color(0.66f, 0.78f, 0.98f, 1f), 5);
-                gm.GrantFlatBonus(60);
-                gm.ShowToast(Localization.HeavyDiedToast);
-                ProceduralAudio.Instance?.PlayMergeChime(1);
-                HapticService.Trigger(HapticStrength.Medium);
-                return;
-            }
-            if (a.IsHeavy || b.IsHeavy || a.Tier != b.Tier)
-                return;
+            if (a.Tier != b.Tier) return;
 
             // Two Emperors merge into a Supernova that clears both and frees space.
             if (a.Tier >= CatCatalog.MaxTier)
@@ -857,7 +600,6 @@ namespace SatisfyRings.CatMerge
                 gm.GrantSupernovaBonus(350);
                 CameraJuice.Instance?.AddShake(0.32f);
                 CameraJuice.Instance?.AddZoomPunch(0.22f);
-                CheckLevelGoal();
                 return;
             }
 
@@ -888,25 +630,6 @@ namespace SatisfyRings.CatMerge
             HapticService.Trigger(newTier >= 6 ? HapticStrength.Heavy : (newTier >= 3 ? HapticStrength.Medium : HapticStrength.Light));
             CameraJuice.Instance?.AddZoomPunch(0.07f + newTier * 0.016f);
             CameraJuice.Instance?.AddShake(0.05f + newTier * 0.018f);
-
-            CheckLevelGoal();
-        }
-
-        private void CheckLevelGoal()
-        {
-            if (!_isLevel || _level == null || _levelEnded) return;
-            var gm = GameManager.Instance;
-            if (gm == null || gm.State != GameState.Playing) return;
-
-            bool reached = _level.GoalKind == LevelGoalKind.MergeTier
-                ? _highestTierReached >= _level.TargetTier
-                : gm.Score >= _level.TargetScore;
-            if (!reached) return;
-
-            _levelEnded = true;
-            _waitingOutOfDrops = false;
-            int stars = _level.StarsFor(_dropsUsed, gm.Score);
-            gm.CompleteLevel(stars);
         }
 
         private void CheckOverflowDanger(float dt)
@@ -1006,9 +729,9 @@ namespace SatisfyRings.CatMerge
 
         private void StartGameOverExplosion(Vector3 epicenter)
         {
-            if (_levelEnded) return;
+            if (_gameEnded) return;
             _active = false;
-            _levelEnded = true;
+            _gameEnded = true;
             _aiming = false;
             _removeMode = false;
             _pendingMerges.Clear();

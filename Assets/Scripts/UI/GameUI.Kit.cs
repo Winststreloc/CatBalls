@@ -16,7 +16,6 @@ namespace SatisfyRings.UI
         private static readonly Color Surface = Color.white;      // cards
         private static readonly Color Raised = Rgb(0xFFF1CC);     // rows and chips on a card
         private static readonly Color Well = Rgb(0xDDD6E4);       // progress tracks, switches that are off, locked cats
-        private static readonly Color Asleep = Rgb(0x9AD3F0);     // locked cards on the backdrop
         private static readonly Color TextMain = Night;
         private static readonly Color TextMuted = Rgb(0x645C70);
         private static readonly Color Faint = Rgb(0x958CA3);

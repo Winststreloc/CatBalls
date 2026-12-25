@@ -3,10 +3,14 @@ using UnityEngine;
 
 namespace SatisfyRings.Core
 {
+    /// <summary>
+    /// Everything stored on the device. Schema 8 dropped the stars and scores of the removed tutorial
+    /// levels: loading ignores them, and the paws they earned were already added to PawCoins.
+    /// </summary>
     [Serializable]
     public class SaveData
     {
-        public int SchemaVersion = 7;
+        public int SchemaVersion = 8;
         public int BestEndlessScore = 0;
         public bool Muted = false;
         public bool MusicEnabled = true;
@@ -15,8 +19,6 @@ namespace SatisfyRings.Core
         public string Language = ""; // "en", "de", "fr", "es", "it", "pt", "ru" or "ru"; empty = auto-detect
         public int PawCoins = 0;
         public int RemoveCharges = 1;
-        public int[] LevelStars = new int[LevelCatalog.Count];
-        public int[] LevelBestScore = new int[LevelCatalog.Count];
         public string ActiveCompanionId;
         public int[] CompanionLevels;
         // Bought boosts (schema 7). Older saves have none, so they load as zero.
@@ -51,7 +53,7 @@ namespace SatisfyRings.Core
         private const string AnimalSaveKey = "CatMerge_SaveV5";
         private const string PreviousSaveKey = "CatMerge_SaveV4";
         private const string LegacySaveKey = "CatMerge_SaveV3";
-        private const int CurrentSchemaVersion = 7;
+        private const int CurrentSchemaVersion = 8;
         public const int RemoveCostPawCoins = 2;
         public const int MaxRemoveCharges = 9;
 
@@ -144,25 +146,6 @@ namespace SatisfyRings.Core
                 d.UnlockedMemeMask |= (1 << t);
             CompanionProgress.Normalize(d);
             BoostWallet.Normalize(d);
-            if (d.LevelStars == null || d.LevelStars.Length != LevelCatalog.Count)
-            {
-                var resized = new int[LevelCatalog.Count];
-                if (d.LevelStars != null)
-                    Array.Copy(d.LevelStars, resized, Mathf.Min(d.LevelStars.Length, resized.Length));
-                d.LevelStars = resized;
-            }
-            if (d.LevelBestScore == null || d.LevelBestScore.Length != LevelCatalog.Count)
-            {
-                var resized = new int[LevelCatalog.Count];
-                if (d.LevelBestScore != null)
-                    Array.Copy(d.LevelBestScore, resized, Mathf.Min(d.LevelBestScore.Length, resized.Length));
-                d.LevelBestScore = resized;
-            }
-            for (int i = 0; i < LevelCatalog.Count; i++)
-            {
-                d.LevelStars[i] = Mathf.Clamp(d.LevelStars[i], 0, 3);
-                d.LevelBestScore[i] = Mathf.Max(0, d.LevelBestScore[i]);
-            }
             if (string.IsNullOrEmpty(d.Language))
                 d.Language = DetectSystemLanguage();
         }
@@ -193,9 +176,7 @@ namespace SatisfyRings.Core
                 OnboardingCompleted = false,
                 Language = DetectSystemLanguage(),
                 PawCoins = 0,
-                RemoveCharges = 1,
-                LevelStars = new int[LevelCatalog.Count],
-                LevelBestScore = new int[LevelCatalog.Count]
+                RemoveCharges = 1
             };
             Normalize(data);
             return data;
@@ -232,7 +213,7 @@ namespace SatisfyRings.Core
 
         public static void ResetAll()
         {
-            // Reset progress (best score, levels, stars, coins, skill charges), keep
+            // Reset progress (best score, coins, companions, skill charges), keep
             // player's language, audio/haptic preferences and bought boosts intact.
             var previous = _data ?? Data;
             bool muted = previous.Muted;

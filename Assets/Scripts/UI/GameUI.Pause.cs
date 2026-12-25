@@ -29,12 +29,8 @@ namespace SatisfyRings.UI
 
             var row = Row(group, "Actions", 56f, 330f, TextAnchor.UpperCenter);
             Dock(row, Bottom, Vector2.zero, new Vector2(ContentWidth, 330f));
-            PauseAction(row, "exit", Localization.Exit, ButtonStyle.Neutral, () =>
-            {
-                _showLevelsOnMenu = false;
-                _gm.OpenMainMenu();
-            });
-            PauseAction(row, "restart", Localization.Restart, ButtonStyle.Neutral, () => _gm.RestartCurrent());
+            PauseAction(row, "exit", Localization.Exit, ButtonStyle.Neutral, () => _gm.OpenMainMenu());
+            PauseAction(row, "restart", Localization.Restart, ButtonStyle.Neutral, () => _gm.StartGame());
             PauseAction(row, "play", Localization.Continue, ButtonStyle.Primary, () => _gm.SetPaused(false));
 
             _pausePopup.SetActive(false);
