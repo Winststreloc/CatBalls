@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace SatisfyRings.UI
 {
-    /// <summary>Pause: a frozen meme cat above Exit, Restart and Continue.</summary>
+    /// <summary>Pause: a sepia freeze frame, "to be continued", above Exit, Restart and Continue.</summary>
     public partial class GameUI
     {
         private GameObject _pausePopup;
@@ -12,18 +12,20 @@ namespace SatisfyRings.UI
 
         private void BuildPausePopup()
         {
-            var root = Scrim("PausePopup", 0.9f);
+            var root = Scrim("PausePopup", Rgb(0x4A2E16, 0.88f)); // the whole screen turns into an old film
             _pausePopup = root.gameObject;
 
             var group = Node(root, "PauseGroup");
-            group.sizeDelta = new Vector2(ContentWidth, 1060f);
+            group.sizeDelta = new Vector2(ContentWidth, 1240f);
             group.gameObject.AddComponent<UIPopIn>();
 
             _pauseCat = Picture(group, "PausedCat", null, Color.white);
-            Dock(_pauseCat.rectTransform, Top, Vector2.zero, new Vector2(620f, 620f));
-            var badge = Picture(_pauseCat.transform, "PauseBadge", ProceduralSprites.GetUiSprite("disc"), Color.white);
-            Dock(badge.rectTransform, new Vector2(1f, 0f), new Vector2(-12f, 12f), new Vector2(188f, 188f)); // clear of the face
-            Icon(badge.transform, "pause", 108f, Night);
+            Dock(_pauseCat.rectTransform, Top, Vector2.zero, new Vector2(760f, 760f));
+            var arrow = Picture(group, "Arrow", ProceduralSprites.GetUiSprite("arrow"), Color.white);
+            Dock(arrow.rectTransform, Top, new Vector2(60f, -590f), new Vector2(880f, 199f));
+            arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 3f);
+            var words = Title(arrow.transform, Localization.MemeToBeContinued, 100, Rgb(0xFFF1D0));
+            Inset(words.rectTransform, 130f, 46f, 40f, 46f);
 
             var row = Row(group, "Actions", 56f, 330f, TextAnchor.UpperCenter);
             Dock(row, Bottom, Vector2.zero, new Vector2(ContentWidth, 330f));
@@ -44,8 +46,8 @@ namespace SatisfyRings.UI
             FixedSize(item, 260f, 330f);
             var btn = IconButton(item, icon, style, 220f, 220f, 104f, onClick);
             Dock(btn, Top, Vector2.zero, new Vector2(220f, 220f));
-            var text = Label(item, caption, 46, TextMain);
-            Dock(text.rectTransform, Bottom, new Vector2(0f, 14f), new Vector2(300f, 68f));
+            var text = Caption(item, caption, 68, Color.white);
+            Dock(text.rectTransform, Bottom, new Vector2(0f, 0f), new Vector2(312f, 96f));
         }
 
         private void HandlePauseChanged(bool paused)

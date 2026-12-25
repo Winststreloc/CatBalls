@@ -131,6 +131,26 @@ namespace SatisfyRings.Core
         public static string Selected => L("Active", "Aktiv", "Actif", "Activo", "Attivo", "Ativo", "Выбран");
         public static string Select => L("Select", "Wählen", "Choisir", "Elegir", "Scegli", "Escolher", "Выбрать");
         public static string Max => L("Max level", "Max. Stufe", "Niveau max", "Nivel máximo", "Livello massimo", "Nível máximo", "Максимум");
+        // --- Meme captions ---
+        public static string MemeToBeContinued => L("To be continued", "Fortsetzung folgt", "À suivre", "Continuará", "Continua…", "Continua…", "Продолжение следует");
+        public static string MemeBruh => L("Bruh.", "Bruh.", "Bruh.", "Bruh.", "Bruh.", "Bruh.", "Ну всё.");
+        public static string MemeFail => L("Epic fail", "Epic Fail", "Epic fail", "Epic fail", "Epic fail", "Epic fail", "Эпик фейл");
+        public static string MemeBoss => L("Like a boss", "Wie ein Boss", "Comme un boss", "Como un jefe", "Da vero boss", "Tipo chefe", "Как босс");
+        public static string MemeWaitWhat => L("Wait, what?!", "Moment, was?!", "Attends, quoi ?!", "Espera, ¡¿qué?!", "Aspetta, cosa?!", "Pera, o quê?!", "Так, стоп!");
+        public static string MemeHuh => L("Huh?", "Hä?", "Hein ?", "¿Eh?", "Eh?", "Hã?", "Ась?");
+        public static string MemeTooEasy => L("Too easy", "Zu einfach", "Trop facile", "Muy fácil", "Troppo facile", "Fácil demais", "Изи");
+        public static string MemeTreat => L("Treat yourself!", "Gönn dir!", "Fais-toi plaisir !", "¡Date un gusto!", "Fatti un regalo!", "Se dê um mimo!", "Побалуй себя!");
+        public static string MemeNooo => L("Nooooo!", "Neeeein!", "Noooon !", "¡Nooooo!", "Nooooo!", "Nãããão!", "Неееет!");
+        public static string MemePickMe => L("Pick me!", "Nimm mich!", "Choisis-moi !", "¡Elígeme!", "Scegli me!", "Me escolhe!", "Выбери меня!");
+        /// <summary>What the cat on the main menu says; a new line on every visit.</summary>
+        public static string[] MenuLines => new[]
+        {
+            L("Just one more game", "Nur noch eine Runde", "Allez, une dernière", "Solo una más", "Ancora una e basta", "Só mais uma", "Ещё разок и спать"),
+            L("Human, play!", "Mensch, spiel!", "Humain, joue !", "¡Humano, juega!", "Umano, gioca!", "Humano, joga!", "Человек, играй!"),
+            L("The boss isn't looking", "Der Chef guckt nicht", "Le chef ne regarde pas", "El jefe no mira", "Il capo non guarda", "O chefe não está vendo", "Начальник не видит"),
+            L("Much score. Very wow.", "Viel Punkte. Sehr wow.", "Très score. Beaucoup wow.", "Muchos puntos. Muy wow.", "Molto punti. Tanto wow.", "Muito ponto. Tão uau.", "Много очков. Очень вау.")
+        };
+
         // --- Leaderboard ---
         public static string Leaderboard => L("Leaderboard", "Bestenliste", "Classement", "Clasificación", "Classifica", "Classificação", "Таблица лидеров");
         public static string LeaderboardJoin => L("Join", "Mitmachen", "Participer", "Participar", "Partecipa", "Participar", "Участвовать");

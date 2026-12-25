@@ -48,45 +48,50 @@ namespace SatisfyRings.UI
 
         private void BuildPodium(Transform root)
         {
-            var card = Box(root, "Podium", Surface, 56);
+            var card = Panel(root, "Podium", Surface, 56);
             Dock(card, Top, new Vector2(0f, -32f), new Vector2(ContentWidth, PodiumHeight));
             card.gameObject.AddComponent<UIButtonSpring>();
             var btn = card.gameObject.AddComponent<Button>();
             btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(OpenLeaderboard);
 
-            Dock(Icon(card.transform, "trophy", 48f, Amber), new Vector2(0f, 1f), new Vector2(40f, -30f), new Vector2(48f, 48f));
-            var title = Label(card.transform, Localization.Leaderboard, 42, TextMain, true, TextAnchor.MiddleLeft);
-            Dock(title.rectTransform, new Vector2(0f, 1f), new Vector2(104f, -26f), new Vector2(560f, 56f));
+            Dock(PopIcon(card.transform, "trophy", 68f, Amber), new Vector2(0f, 1f), new Vector2(32f, -22f), new Vector2(68f, 68f));
+            var title = Title(card.transform, Localization.Leaderboard, 68, TextMain, TextAnchor.MiddleLeft);
+            Dock(title.rectTransform, new Vector2(0f, 1f), new Vector2(112f, -16f), new Vector2(560f, 80f));
 
             _podiumChip = Box(card.transform, "Chip", Raised);
             _podiumChip.raycastTarget = false;
             _podiumChip.pixelsPerUnitMultiplier = 1.125f; // 32 unit corners: a pill at this height
             Dock(_podiumChip, new Vector2(1f, 1f), new Vector2(-32f, -22f), new Vector2(264f, 64f));
-            _podiumChipText = Label(_podiumChip.transform, "", 34, TextMain);
+            _podiumChipText = Title(_podiumChip.transform, "", 50, TextMain);
             Inset(_podiumChipText.rectTransform, 20f, 4f, 20f, 4f);
 
             _podiumNames = new Text[3];
             _podiumScores = new Text[3];
-            BuildPodiumStep(card.transform, 1, -318f, 92f, Silver);
-            BuildPodiumStep(card.transform, 0, 0f, 132f, Amber);
-            BuildPodiumStep(card.transform, 2, 318f, 64f, Bronze);
+            BuildPodiumStep(card.transform, 1, -312f, 164f, Silver, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[2]));
+            BuildPodiumStep(card.transform, 0, 0f, 196f, Amber, ProceduralSprites.CoolCatSticker);
+            BuildPodiumStep(card.transform, 2, 312f, 140f, Bronze, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[6]));
         }
 
-        private void BuildPodiumStep(Transform card, int place, float x, float height, Color color)
+        private void BuildPodiumStep(Transform card, int place, float x, float height, Color color, Sprite cat)
         {
-            var step = Box(card, $"Step_{place + 1}", color);
+            const float bottom = 28f;
+            const float catSize = 172f;
+            var sticker = Picture(card, $"Cat_{place + 1}", cat, Color.white);
+            Dock(sticker.rectTransform, Bottom, new Vector2(x, bottom + height - 34f), new Vector2(catSize, catSize));
+            var step = Panel(card, $"Step_{place + 1}", color);
             step.raycastTarget = false;
-            step.pixelsPerUnitMultiplier = 1.5f; // 24 unit corners
-            Dock(step, Bottom, new Vector2(x, 32f), new Vector2(302f, height));
-            var number = Label(step.transform, (place + 1).ToString(), Mathf.RoundToInt(height * 0.62f), Night);
-            Fill(number.rectTransform);
+            Dock(step, Bottom, new Vector2(x, bottom), new Vector2(304f, height));
 
-            _podiumScores[place] = Label(card, EmptySlot, 42, TextMain);
-            Dock(_podiumScores[place].rectTransform, Bottom, new Vector2(x, 32f + height + 8f), new Vector2(296f, 52f));
-            _podiumNames[place] = Label(card, "", 32, TextMuted);
+            var badge = Picture(card, "Rank", ProceduralSprites.GetUiSprite("disc"), Night);
+            Dock(badge.rectTransform, Bottom, new Vector2(x + 104f, bottom + height - 24f), new Vector2(60f, 60f));
+            Fill(Title(badge.transform, (place + 1).ToString(), 50, Color.white).rectTransform);
+
+            _podiumNames[place] = Label(step.transform, "", 32, TextMain);
             _podiumNames[place].supportRichText = false; // names come from the network
-            Dock(_podiumNames[place].rectTransform, Bottom, new Vector2(x, 32f + height + 60f), new Vector2(296f, 42f));
+            Dock(_podiumNames[place].rectTransform, Middle, new Vector2(0f, 32f), new Vector2(280f, 44f));
+            _podiumScores[place] = Title(step.transform, EmptySlot, 66, TextMain);
+            Dock(_podiumScores[place].rectTransform, Middle, new Vector2(0f, -18f), new Vector2(280f, 72f));
         }
 
         /// <summary>Shows the last known top three and asks for a fresh one. Only joined players contact the server.</summary>
@@ -117,13 +122,13 @@ namespace SatisfyRings.UI
             {
                 var entry = page != null && i < page.Top.Count ? page.Top[i] : null;
                 _podiumNames[i].text = entry != null ? entry.Name : "";
-                _podiumNames[i].color = entry != null && entry.IsMe ? Mint : TextMuted;
+                _podiumNames[i].color = entry != null && entry.IsMe ? Coral : TextMain;
                 _podiumScores[i].text = entry != null ? FormatScore(entry.Score) : EmptySlot;
             }
             _podiumChip.gameObject.SetActive(chip.Length > 0);
             _podiumChip.color = callToAction ? Amber : Raised;
             _podiumChipText.color = callToAction ? Night : TextMain;
-            _podiumChipText.text = chip;
+            _podiumChipText.text = chip.ToUpperInvariant();
         }
 
         // --- Full ranking ---
@@ -133,7 +138,7 @@ namespace SatisfyRings.UI
             _leaderboardPopup = null;
             if (!_gm.Leaderboard.IsAvailable) return;
 
-            _leaderboardPopup = Popup("LeaderboardPopup", Localization.Leaderboard, StatusHeight, () => _leaderboardPopup.SetActive(false), out var body);
+            _leaderboardPopup = Popup("LeaderboardPopup", Localization.Leaderboard, StatusHeight, ProceduralSprites.CoolCatSticker, Localization.MemeTooEasy, () => _leaderboardPopup.SetActive(false), out var body);
             _leaderboardBody = body;
             _leaderboardStatus = Label(body, "", 46, TextMuted, false);
             FixedHeight(_leaderboardStatus, StatusHeight);
@@ -160,12 +165,12 @@ namespace SatisfyRings.UI
             FixedHeight(background, RowHeight);
             var medal = Picture(background.transform, "Medal", ProceduralSprites.GetUiSprite("disc"), Color.clear);
             Dock(medal.rectTransform, new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(64f, 64f));
-            var rank = Label(medal.transform, "", 38, TextMuted);
-            Dock(rank.rectTransform, Middle, Vector2.zero, new Vector2(100f, 52f));
+            var rank = Title(medal.transform, "", 52, TextMuted);
+            Dock(rank.rectTransform, Middle, Vector2.zero, new Vector2(100f, 64f));
             var name = Label(background.transform, "", 42, TextMain, true, TextAnchor.MiddleLeft);
             name.supportRichText = false; // names come from the network
             Inset(name.rectTransform, 116f, 0f, 260f, 0f);
-            var score = Label(background.transform, "", 42, TextMain, true, TextAnchor.MiddleRight);
+            var score = Title(background.transform, "", 58, TextMain, TextAnchor.MiddleRight);
             Dock(score.rectTransform, new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(224f, 72f));
             return new LeaderboardRow { Root = background.gameObject, Background = background, Medal = medal, Rank = rank, Name = name, Score = score };
         }
@@ -184,7 +189,7 @@ namespace SatisfyRings.UI
             _leaderboardLeave.gameObject.SetActive(joined);
             _leaderboardLeave.interactable = true;
             _leaderboardLeaveArmed = false;
-            _leaderboardLeaveText.text = Localization.LeaderboardDelete;
+            _leaderboardLeaveText.text = Localization.LeaderboardDelete.ToUpperInvariant();
             ShowLeaderboardStatus(joined ? Localization.LeaderboardLoading : Localization.LeaderboardJoinInfo);
             if (!joined)
             {
@@ -248,7 +253,7 @@ namespace SatisfyRings.UI
             if (!_leaderboardLeaveArmed)
             {
                 _leaderboardLeaveArmed = true;
-                _leaderboardLeaveText.text = Localization.LeaderboardDeleteConfirm;
+                _leaderboardLeaveText.text = Localization.LeaderboardDeleteConfirm.ToUpperInvariant();
                 return;
             }
 

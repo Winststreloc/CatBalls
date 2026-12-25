@@ -61,27 +61,27 @@ namespace SatisfyRings.UI
             var pause = IconButton(root, "pause", ButtonStyle.Neutral, 136f, 136f, 64f, () => _gm.SetPaused(true));
             Dock(pause, new Vector2(0f, 1f), new Vector2(32f, -44f), new Vector2(136f, 136f));
 
-            _scoreText = Label(root, "0", 128, TextMain);
-            Dock(_scoreText.rectTransform, Top, new Vector2(0f, -28f), new Vector2(600f, 136f));
+            _scoreText = Caption(root, "0", 160, Color.white);
+            Dock(_scoreText.rectTransform, Top, new Vector2(0f, -14f), new Vector2(600f, 160f));
 
-            var best = Row(root, "Best", 12f, 48f);
-            Dock(best, Top, new Vector2(0f, -164f), new Vector2(500f, 48f));
+            var best = Row(root, "Best", 12f, 60f);
+            Dock(best, Top, new Vector2(0f, -168f), new Vector2(500f, 60f));
             _hudBestRow = best.gameObject;
-            Icon(best, "crown", 36f, Amber);
-            _hudBestText = Label(best, "", 40, TextMuted);
-            KeepNaturalWidth(_hudBestText, 48f);
+            PopIcon(best, "crown", 52f, Amber);
+            _hudBestText = Caption(best, "", 54, Color.white);
+            KeepNaturalWidth(_hudBestText, 60f);
 
-            var next = Box(root, "Next", Surface);
+            var next = Panel(root, "Next", Surface);
             Dock(next, new Vector2(1f, 1f), new Vector2(-32f, -36f), new Vector2(148f, 176f));
-            var caption = Label(next.transform, Localization.Next, 30, TextMuted);
-            Dock(caption.rectTransform, Top, new Vector2(0f, -12f), new Vector2(136f, 40f));
+            var caption = Title(next.transform, Localization.Next, 42, TextMain);
+            Dock(caption.rectTransform, Top, new Vector2(0f, -10f), new Vector2(128f, 48f));
             _nextCatPreviewImg = Picture(next.transform, "Cat", null, Color.white);
-            Dock(_nextCatPreviewImg.rectTransform, Bottom, new Vector2(0f, 16f), new Vector2(100f, 100f));
+            Dock(_nextCatPreviewImg.rectTransform, Bottom, new Vector2(0f, 20f), new Vector2(98f, 98f));
         }
 
         private void BuildLevelBar(Transform root)
         {
-            var bar = Box(root, "LevelBar", Surface);
+            var bar = Panel(root, "LevelBar", Surface);
             bar.raycastTarget = false;
             Dock(bar, Top, new Vector2(0f, -(CatMergeGame.TopHudCanvasHeight + 12f)), new Vector2(1016f, 112f));
             _levelBar = bar.gameObject;
@@ -93,9 +93,9 @@ namespace SatisfyRings.UI
 
             var track = Node(bar.transform, "Track").gameObject.AddComponent<Image>();
             SetBar(track, Well);
-            Dock(track, Bottom, new Vector2(0f, 20f), new Vector2(952f, 20f));
+            Dock(track, Bottom, new Vector2(0f, 24f), new Vector2(952f, 20f));
             var fill = Node(track.transform, "Fill").gameObject.AddComponent<Image>();
-            SetBar(fill, Amber);
+            SetBar(fill, Coral);
             _levelProgressFill = fill.rectTransform;
         }
 
@@ -110,11 +110,11 @@ namespace SatisfyRings.UI
 
         private static GameObject Notice(Transform root, string name, Color fill, Color textColor, out Text text)
         {
-            var box = Box(root, name, fill);
+            var box = Panel(root, name, fill);
             box.raycastTarget = false;
             box.gameObject.AddComponent<UIPopIn>();
             text = Label(box.transform, "", 42, textColor);
-            Inset(text.rectTransform, 36f, 8f, 36f, 8f);
+            Inset(text.rectTransform, 36f, 16f, 36f, 10f);
             box.gameObject.SetActive(false);
             return box.gameObject;
         }
@@ -122,12 +122,15 @@ namespace SatisfyRings.UI
         private void BuildDeck(Transform root)
         {
             var deck = Node(root, "Deck").gameObject.AddComponent<Image>();
-            deck.color = Surface;
+            deck.color = Night;
             var rect = deck.rectTransform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = new Vector2(1f, 0f);
             rect.offsetMin = new Vector2(-240f, -240f);
             rect.offsetMax = new Vector2(240f, CatMergeGame.BottomPanelCanvasHeight);
+            var face = Node(rect, "Face").gameObject.AddComponent<Image>();
+            face.color = Amber;
+            Inset(face.rectTransform, 0f, 0f, 0f, 8f); // the dark edge on top is the floor of the jar
 
             var row = Row(root, "Boosters", Gap, 128f);
             Dock(row, Bottom, new Vector2(0f, CatMergeGame.BottomPanelCanvasHeight - 156f), new Vector2(1016f, 128f));
@@ -144,9 +147,9 @@ namespace SatisfyRings.UI
             StretchWidth(btn);
             var content = Row(btn.transform, "Content", 20f, 118f);
             Inset((RectTransform)content, 0f, ButtonLip, 0f, 0f);
-            var image = Icon(content, icon, 72f, tint);
-            var count = Label(content, "", 56, TextMain);
-            KeepNaturalWidth(count, 80f);
+            var image = PopIcon(content, icon, 88f, tint);
+            var count = Title(content, "", 84, TextMain);
+            KeepNaturalWidth(count, 100f);
             return new BoosterButton { Face = (Image)btn.targetGraphic, Icon = image, Count = count, Tint = tint };
         }
 
@@ -189,9 +192,9 @@ namespace SatisfyRings.UI
                     _gm.ShowToast(Localization.CatLockedHint);
                 });
 
-                var cover = Picture(cat.transform, "Lock", ProceduralSprites.GetUiSprite("disc"), Raised);
+                var cover = Picture(cat.transform, "Lock", ProceduralSprites.GetUiSprite("disc"), Rgb(0xD9A800));
                 Fill(cover.rectTransform);
-                Icon(cover.transform, "lock", size * 0.42f, Faint);
+                Icon(cover.transform, "lock", size * 0.46f, Fade(Night, 0.55f));
                 _chainPortraits[i] = cat;
                 _chainLocks[i] = cover.gameObject;
             }
@@ -289,8 +292,8 @@ namespace SatisfyRings.UI
             booster.Face.sprite = empty
                 ? ProceduralSprites.GetUiButton("btn_disabled")
                 : ButtonSprite(armed ? ButtonStyle.Danger : ButtonStyle.Neutral);
-            booster.Icon.color = empty ? Faint : armed ? Color.white : booster.Tint;
-            booster.Count.color = empty ? Faint : TextMain;
+            booster.Icon.color = empty ? Well : armed ? Color.white : booster.Tint;
+            booster.Count.color = empty ? Faint : armed ? Color.white : TextMain;
             booster.Count.text = count.ToString();
         }
     }

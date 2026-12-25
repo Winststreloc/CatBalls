@@ -20,7 +20,7 @@ namespace SatisfyRings.UI
 
         private void BuildSettingsPopup()
         {
-            _settingsPopup = Popup("SettingsPopup", Localization.Settings, 792f, () => _settingsPopup.SetActive(false), out var body);
+            _settingsPopup = Popup("SettingsPopup", Localization.Settings, 792f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[2]), Localization.MemeHuh, () => _settingsPopup.SetActive(false), out var body);
 
             _switches = new[]
             {
@@ -86,7 +86,7 @@ namespace SatisfyRings.UI
 
         private void BuildResetConfirmPopup()
         {
-            _resetConfirmPopup = Popup("ResetConfirmPopup", Localization.ResetAllTitle, 264f, () => _resetConfirmPopup.SetActive(false), out var body);
+            _resetConfirmPopup = Popup("ResetConfirmPopup", Localization.ResetAllTitle, 264f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[6]), Localization.MemeNooo, () => _resetConfirmPopup.SetActive(false), out var body);
             var desc = Label(body, Localization.ResetAllDesc, 42, TextMuted, false, TextAnchor.UpperLeft);
             FixedHeight(desc, 112f);
             var row = Row(body, "Actions", Gap, 128f);

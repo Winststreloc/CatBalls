@@ -19,16 +19,16 @@ namespace SatisfyRings.UI
 
             var back = IconButton(root, "back", ButtonStyle.Neutral, 120f, 120f, 56f, CloseLevelSelect);
             Dock(back, new Vector2(0f, 1f), new Vector2(40f, -40f), new Vector2(120f, 120f));
-            var title = Label(root, Localization.Levels, 68, TextMain);
+            var title = Caption(root, Localization.Levels, 116, Color.white);
             Dock(title.rectTransform, Top, new Vector2(0f, -40f), new Vector2(560f, 120f));
 
-            var coins = Box(root, "Coins", Surface);
+            var coins = Panel(root, "Coins", Surface);
             Dock(coins, new Vector2(1f, 1f), new Vector2(-40f, -50f), new Vector2(184f, 100f));
             var coinsRow = Row(coins.transform, "Row", 12f, 100f);
             Fill((RectTransform)coinsRow);
-            Icon(coinsRow, "paw", 48f, Amber);
-            _levelCoinsText = Label(coinsRow, "", 48, TextMain);
-            KeepNaturalWidth(_levelCoinsText, 64f);
+            PopIcon(coinsRow, "paw", 60f, Amber);
+            _levelCoinsText = Title(coinsRow, "", 64, TextMain);
+            KeepNaturalWidth(_levelCoinsText, 76f);
 
             var grid = Node(root, "LevelGrid").gameObject.AddComponent<GridLayoutGroup>();
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -57,7 +57,7 @@ namespace SatisfyRings.UI
                 int stars = _gm.GetLevelStars(i);
                 bool current = unlocked && stars == 0;
 
-                var card = Box(_levelGrid, $"Level_{i + 1}", current ? Amber : unlocked ? Lifted : Fade(Surface, 0.7f), 56);
+                var card = Panel(_levelGrid, $"Level_{i + 1}", current ? Amber : unlocked ? Surface : Asleep, 56);
                 card.gameObject.AddComponent<UIButtonSpring>();
                 var btn = card.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
@@ -68,18 +68,18 @@ namespace SatisfyRings.UI
                     _gm.StartLevel(index);
                 });
 
-                var number = Label(card.transform, (i + 1).ToString(), 104, current ? Night : unlocked ? TextMain : Faint);
+                var number = Title(card.transform, (i + 1).ToString(), 132, unlocked ? TextMain : Fade(Night, 0.45f));
                 Dock(number.rectTransform, Top, new Vector2(0f, -28f), new Vector2(240f, 116f));
-                var name = Label(card.transform, LevelCatalog.Get(i).Title, 36, current ? Night : unlocked ? TextMuted : Faint);
+                var name = Label(card.transform, LevelCatalog.Get(i).Title, 34, unlocked ? TextMain : Fade(Night, 0.6f));
                 Dock(name.rectTransform, Top, new Vector2(0f, -148f), new Vector2(273f, 84f));
 
                 if (!unlocked)
-                    Dock(Icon(card.transform, "lock", 52f, Faint), Bottom, new Vector2(0f, 36f), new Vector2(52f, 52f));
+                    Dock(Icon(card.transform, "lock", 52f, Fade(Night, 0.45f)), Bottom, new Vector2(0f, 36f), new Vector2(52f, 52f));
                 else if (current)
                     Dock(Icon(card.transform, "play", 60f, Night), Bottom, new Vector2(0f, 32f), new Vector2(60f, 60f));
                 else
                     for (int s = 0; s < 3; s++)
-                        Dock(Icon(card.transform, "star", 56f, s < stars ? Amber : Well), Bottom, new Vector2((s - 1) * 68f, 34f), new Vector2(56f, 56f));
+                        Dock(PopIcon(card.transform, "star", 68f, s < stars ? Amber : Well), Bottom, new Vector2((s - 1) * 72f, 30f), new Vector2(68f, 68f));
             }
         }
 

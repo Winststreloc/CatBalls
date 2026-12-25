@@ -7,23 +7,24 @@ namespace SatisfyRings.UI
 {
     /// <summary>
     /// Design system: colours, type and the few building blocks every screen is made of.
-    /// One accent (Amber) marks the main action of a screen; everything else stays indigo.
+    /// The style is a meme sticker sheet: cut-out cat photos, thick black outlines and big captions.
+    /// Amber marks the main action of a screen, Coral is for removing things.
     /// </summary>
     public partial class GameUI
     {
-        private static readonly Color Night = Rgb(0x12133A);      // scrims and text on Amber
-        private static readonly Color Surface = Rgb(0x25276A);    // cards and the bottom deck
-        private static readonly Color Raised = Rgb(0x34378A);     // rows and chips on a card
-        private static readonly Color Lifted = Rgb(0x4146A6);     // same as a neutral button: tappable cards on the backdrop
-        private static readonly Color Well = Rgb(0x1A1B4E);       // progress tracks, switches that are off
-        private static readonly Color TextMain = Color.white;
-        private static readonly Color TextMuted = Rgb(0xB4B8EC);
-        private static readonly Color Faint = Rgb(0x7478C0);
-        private static readonly Color Amber = Rgb(0xFFC22E);
-        private static readonly Color Coral = Rgb(0xFF7A8E);
-        private static readonly Color Mint = Rgb(0x5BE3C6);
-        private static readonly Color Silver = Rgb(0xC9CEF2);
-        private static readonly Color Bronze = Rgb(0xE59A66);
+        private static readonly Color Night = Rgb(0x17121F);      // outlines, scrims and text on colour
+        private static readonly Color Surface = Color.white;      // cards
+        private static readonly Color Raised = Rgb(0xFFF1CC);     // rows and chips on a card
+        private static readonly Color Well = Rgb(0xDDD6E4);       // progress tracks, switches that are off, locked cats
+        private static readonly Color Asleep = Rgb(0x9AD3F0);     // locked cards on the backdrop
+        private static readonly Color TextMain = Night;
+        private static readonly Color TextMuted = Rgb(0x645C70);
+        private static readonly Color Faint = Rgb(0x958CA3);
+        private static readonly Color Amber = Rgb(0xFFD028);
+        private static readonly Color Coral = Rgb(0xFF4D78);
+        private static readonly Color Mint = Rgb(0x2BD79A);
+        private static readonly Color Silver = Rgb(0xD3DBEA);
+        private static readonly Color Bronze = Rgb(0xF5A468);
 
         private const float Gap = 24f;
         private const float ContentWidth = 1000f;
@@ -55,6 +56,14 @@ namespace SatisfyRings.UI
             return img;
         }
 
+        /// <summary>Box with a thick black outline: cards and everything else that lies directly on the backdrop.</summary>
+        private static Image Panel(Transform parent, string name, Color color, int radius = 36)
+        {
+            var img = Box(parent, name, color, radius);
+            img.sprite = ProceduralSprites.GetUiPanel($"panel_{radius}");
+            return img;
+        }
+
         private static Image Picture(Transform parent, string name, Sprite sprite, Color color)
         {
             var img = Node(parent, name).gameObject.AddComponent<Image>();
@@ -70,6 +79,14 @@ namespace SatisfyRings.UI
             var img = Picture(parent, icon, ProceduralSprites.GetUiSprite($"icon_{icon}"), color);
             img.rectTransform.sizeDelta = new Vector2(size, size);
             FixedSize(img, size, size);
+            return img;
+        }
+
+        /// <summary>Coloured icon with its own black outline.</summary>
+        private static Image PopIcon(Transform parent, string icon, float size, Color color)
+        {
+            var img = Icon(parent, icon, size, color);
+            img.sprite = ProceduralSprites.GetUiSprite($"pop_{icon}");
             return img;
         }
 
@@ -89,6 +106,39 @@ namespace SatisfyRings.UI
             txt.verticalOverflow = VerticalWrapMode.Truncate;
             txt.raycastTarget = false;
             return txt;
+        }
+
+        /// <summary>Heavy capitals for titles, buttons and numbers.</summary>
+        private static Text Title(Transform parent, string content, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter)
+        {
+            var txt = Label(parent, content.ToUpperInvariant(), size, color, true, align);
+            txt.font = ProceduralSprites.MemeFont;
+            return txt;
+        }
+
+        /// <summary>Classic meme caption: heavy capitals with a black outline, readable on any picture.</summary>
+        private static Text Caption(Transform parent, string content, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter)
+        {
+            var txt = Title(parent, content, size, color, align);
+            var stroke = txt.gameObject.AddComponent<UIStroke>();
+            stroke.Color = Night;
+            stroke.Width = Mathf.Clamp(size * 0.055f, 4f, 9f);
+            return txt;
+        }
+
+        /// <summary>What a cat says. The tail points to the bottom left.</summary>
+        private static Text Speech(Transform parent, string content, Vector2 anchor, Vector2 offset, Vector2 size)
+        {
+            var img = Picture(parent, "Speech", ProceduralSprites.SpeechBubble, Color.white);
+            img.type = Image.Type.Sliced;
+            img.preserveAspect = false;
+            img.rectTransform.anchorMin = img.rectTransform.anchorMax = anchor;
+            img.rectTransform.pivot = Vector2.zero;
+            img.rectTransform.sizeDelta = size;
+            img.rectTransform.anchoredPosition = offset;
+            var text = Title(img.transform, content, 60, Night);
+            Inset(text.rectTransform, 26f, 32f, 26f, 8f);
+            return text;
         }
 
         /// <summary>For text beside an icon in a centred row: the row needs the real text width, so no shrinking.</summary>
@@ -122,13 +172,13 @@ namespace SatisfyRings.UI
             _ => "btn_neutral"
         });
 
-        private static Color OnButton(ButtonStyle style) => style == ButtonStyle.Primary ? Night : Color.white;
+        private static Color OnButton(ButtonStyle style) => style == ButtonStyle.Danger ? Color.white : Night;
 
         private static Button TextButton(Transform parent, string label, ButtonStyle style, float height, UnityAction onClick, out Text text)
         {
             var btn = ButtonBase(parent, $"Button_{label}", style, onClick);
             FixedHeight(btn, height);
-            text = Label(btn.transform, label, Mathf.RoundToInt(height * 0.36f), OnButton(style));
+            text = Title(btn.transform, label, Mathf.RoundToInt(height * 0.52f), OnButton(style));
             Inset(text.rectTransform, 36f, ButtonLip, 36f, 0f);
             return btn;
         }
@@ -160,21 +210,40 @@ namespace SatisfyRings.UI
         }
 
         /// <summary>Full-screen dimmer. It also covers the notch and home bar areas.</summary>
-        private RectTransform Scrim(string name, float alpha)
+        private RectTransform Scrim(string name, float alpha) => Scrim(name, Fade(Night, alpha));
+
+        private RectTransform Scrim(string name, Color color)
         {
             var rect = FullScreen(name, false);
             var img = Node(rect, "Scrim").gameObject.AddComponent<Image>();
-            img.color = Fade(Night, alpha);
+            img.color = color;
             Bleed(img.rectTransform);
             return rect;
         }
 
-        private static RectTransform CenterCard(Transform parent, float width, float height)
+        private const float PeekSize = 400f;
+
+        /// <summary>A card with a cat sticker looking over its top edge.</summary>
+        private static RectTransform CenterCard(Transform parent, float width, float height, Sprite cat, out Image peek, float peekX = 0f)
         {
-            var card = Box(parent, "Card", Surface, 56).rectTransform;
+            var card = Node(parent, "Card");
             card.sizeDelta = new Vector2(width, height);
             card.gameObject.AddComponent<UIPopIn>();
+            peek = Picture(card, "Peek", cat, Color.white);
+            Dock(peek.rectTransform, Top, new Vector2(peekX, PeekSize * 0.66f), new Vector2(PeekSize, PeekSize));
+            Fill(Panel(card, "Face", Surface, 56).rectTransform); // covers the lower part of the cat
             return card;
+        }
+
+        /// <summary>A caption that sits across the top edge of a card, slightly tilted.</summary>
+        private static Text EdgeCaption(Transform card, string content)
+        {
+            var text = Caption(card, content, 168, Color.white);
+            text.rectTransform.anchorMin = text.rectTransform.anchorMax = Top;
+            text.rectTransform.sizeDelta = new Vector2(1000f, 200f);
+            text.rectTransform.anchoredPosition = new Vector2(0f, -8f);
+            text.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 3f);
+            return text;
         }
 
         private const float PopupChrome = 224f; // header above the content plus the margin below it
@@ -183,13 +252,14 @@ namespace SatisfyRings.UI
         private static void FitPopup(Transform body, float contentHeight) =>
             ((RectTransform)body.parent).sizeDelta = new Vector2(ContentWidth, contentHeight + PopupChrome);
 
-        /// <summary>Standard popup: title on the left, close button on the right, content column below.</summary>
-        private GameObject Popup(string name, string title, float contentHeight, UnityAction onClose, out Transform body)
+        /// <summary>Standard popup: a cat with something to say, title, close button and a content column.</summary>
+        private GameObject Popup(string name, string title, float contentHeight, Sprite cat, string line, UnityAction onClose, out Transform body)
         {
-            var root = Scrim(name, 0.82f);
-            var card = CenterCard(root, ContentWidth, contentHeight + PopupChrome);
+            var root = Scrim(name, 0.72f);
+            var card = CenterCard(root, ContentWidth, contentHeight + PopupChrome, cat, out _, -260f);
+            Speech(card, line, Top, new Vector2(-70f, 96f), new Vector2(420f, 140f));
 
-            var titleText = Label(card, title, 60, TextMain, true, TextAnchor.MiddleLeft);
+            var titleText = Title(card, title, 92, TextMain, TextAnchor.MiddleLeft);
             Dock(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(48f, -40f), new Vector2(ContentWidth - 230f, 104f));
             var close = IconButton(card, "close", ButtonStyle.Neutral, 104f, 104f, 44f, onClose);
             Dock(close, new Vector2(1f, 1f), new Vector2(-40f, -40f), new Vector2(104f, 104f));

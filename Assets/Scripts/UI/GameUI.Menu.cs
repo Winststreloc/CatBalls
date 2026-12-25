@@ -7,13 +7,15 @@ namespace SatisfyRings.UI
     /// <summary>Main menu: top three players, the biggest cat found so far, Play and an icon dock.</summary>
     public partial class GameUI
     {
-        private const float PodiumHeight = 384f;
+        private const float PodiumHeight = 452f;
         private const float PlayBottom = 252f;
         private const float PlayHeight = 176f;
 
         private GameObject _mainMenuPanel;
         private Image _menuHeroImg;
         private Text _menuHeroName;
+        private Text _menuSpeech;
+        private int _menuLine;
         private Text _menuBestText;
 
         private void BuildMainMenuPanel()
@@ -29,9 +31,9 @@ namespace SatisfyRings.UI
             Inset(stage, 40f, PlayBottom + PlayHeight + 24f, 40f, podium ? PodiumHeight + 56f : 40f);
 
             var hero = Node(stage, "Hero");
-            Inset(hero, 170f, 224f, 170f, 0f);
-            var rings = Picture(hero, "Rings", ProceduralSprites.GetUiSprite("hero_rings"), Color.white);
-            Inset(rings.rectTransform, -230f, -230f, -230f, -230f);
+            Inset(hero, 90f, 190f, 90f, 60f);
+            var burst = Picture(hero, "Burst", ProceduralSprites.GetUiSprite("burst"), Color.white);
+            Inset(burst.rectTransform, -50f, -50f, -50f, -50f);
             _menuHeroImg = Picture(hero, "Cat", null, Color.white);
             _menuHeroImg.raycastTarget = true;
             Fill(_menuHeroImg.rectTransform);
@@ -44,14 +46,16 @@ namespace SatisfyRings.UI
                 PreviewCat(_gm.HighestUnlockedTier);
             });
 
-            _menuHeroName = Label(stage, "", 40, TextMuted);
-            Dock(_menuHeroName.rectTransform, Bottom, new Vector2(0f, 148f), new Vector2(900f, 52f));
+            _menuSpeech = Speech(stage, "", Middle, new Vector2(60f, 250f), new Vector2(430f, 150f));
 
-            var best = Row(stage, "Best", 20f, 120f);
-            Dock(best, Bottom, new Vector2(0f, 20f), new Vector2(900f, 120f));
-            Icon(best, "crown", 72f, Amber);
-            _menuBestText = Label(best, "", 112, TextMain);
-            KeepNaturalWidth(_menuBestText, 120f);
+            _menuHeroName = Caption(stage, "", 132, Color.white);
+            Dock(_menuHeroName.rectTransform, Bottom, new Vector2(0f, 150f), new Vector2(1000f, 150f));
+
+            var best = Row(stage, "Best", 20f, 130f);
+            Dock(best, Bottom, new Vector2(0f, 14f), new Vector2(900f, 130f));
+            PopIcon(best, "crown", 92f, Amber);
+            _menuBestText = Caption(best, "", 124, Amber);
+            KeepNaturalWidth(_menuBestText, 130f);
 
             var play = TextButton(root, Localization.Play, ButtonStyle.Primary, PlayHeight, () =>
             {
@@ -83,8 +87,10 @@ namespace SatisfyRings.UI
         private void RefreshPortraits()
         {
             var cat = CatCatalog.MergeTierCats[_gm.HighestUnlockedTier];
-            _menuHeroImg.sprite = ProceduralSprites.GetCatSprite(cat);
-            _menuHeroName.text = $"{cat.LocalizedName}  ·  {_gm.HighestUnlockedTier + 1}/{CatCatalog.MergeTierCats.Length}";
+            _menuHeroImg.sprite = ProceduralSprites.GetStickerSprite(cat);
+            _menuHeroName.text = $"{cat.LocalizedName} {_gm.HighestUnlockedTier + 1}/{CatCatalog.MergeTierCats.Length}".ToUpperInvariant();
+            var lines = Localization.MenuLines;
+            _menuSpeech.text = lines[_menuLine++ % lines.Length].ToUpperInvariant();
             RefreshBest();
         }
 

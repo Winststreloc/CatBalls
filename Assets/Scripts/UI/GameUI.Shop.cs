@@ -21,7 +21,7 @@ namespace SatisfyRings.UI
 
         private void BuildShopPopup()
         {
-            _shopPopup = Popup("ShopPopup", Localization.BoostShop, ShopHeight, () => _shopPopup.SetActive(false), out var body);
+            _shopPopup = Popup("ShopPopup", Localization.BoostShop, ShopHeight, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[5]), Localization.MemeTreat, () => _shopPopup.SetActive(false), out var body);
             _shopBody = body;
 
             // What the player already has, with the same icons as in the game.
@@ -41,8 +41,8 @@ namespace SatisfyRings.UI
                 var (icon, tint) = PackIcon(pack);
                 var row = Box(body, $"Pack_{pack.ProductId}", Raised).transform;
                 FixedHeight(row, 196f);
-                Dock(Icon(row, icon, 88f, tint), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(88f, 88f));
-                var name = Label(row, Localization.PackName(pack), 44, TextMain, true, TextAnchor.LowerLeft);
+                Dock(PopIcon(row, icon, 104f, tint), new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(104f, 104f));
+                var name = Title(row, Localization.PackName(pack), 62, TextMain, TextAnchor.LowerLeft);
                 Dock(name.rectTransform, new Vector2(0f, 1f), new Vector2(156f, -22f), new Vector2(460f, 60f));
                 var desc = Label(row, Localization.PackDescription(pack), 34, TextMuted, false, TextAnchor.UpperLeft);
                 Dock(desc.rectTransform, new Vector2(0f, 1f), new Vector2(156f, -88f), new Vector2(460f, 88f));
@@ -64,9 +64,9 @@ namespace SatisfyRings.UI
             StretchWidth(chip);
             var content = Row(chip.transform, "Row", 16f, 88f);
             Fill((RectTransform)content);
-            Icon(content, icon, 48f, tint);
-            var count = Label(content, "", 44, TextMain);
-            KeepNaturalWidth(count, 60f);
+            PopIcon(content, icon, 60f, tint);
+            var count = Title(content, "", 60, TextMain);
+            KeepNaturalWidth(count, 72f);
             return count;
         }
 
@@ -106,11 +106,12 @@ namespace SatisfyRings.UI
         {
             var root = Scrim("SecondChancePopup", 0.76f);
             _secondChancePopup = root.gameObject;
-            var card = CenterCard(root, ContentWidth, 720f);
-            var title = Label(card, Localization.SecondChance, 72, TextMain);
-            Dock(title.rectTransform, Top, new Vector2(0f, -56f), new Vector2(880f, 96f));
+            var card = CenterCard(root, ContentWidth, 760f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[2]), out _);
+            EdgeCaption(card, Localization.MemeWaitWhat);
+            var title = Title(card, Localization.SecondChance, 92, TextMain);
+            Dock(title.rectTransform, Top, new Vector2(0f, -104f), new Vector2(880f, 104f));
             var hint = Label(card, Localization.SecondChanceHint, 44, TextMuted, false);
-            Dock(hint.rectTransform, Top, new Vector2(0f, -168f), new Vector2(840f, 160f));
+            Dock(hint.rectTransform, Top, new Vector2(0f, -216f), new Vector2(840f, 160f));
             var use = TextButton(card, "", ButtonStyle.Primary, 152f, () => _mergeGame.AcceptSecondChance(), out _secondChanceUseText);
             Dock(use, Bottom, new Vector2(0f, 208f), new Vector2(904f, 152f));
             var end = TextButton(card, Localization.EndGame, ButtonStyle.Neutral, 136f, () => _mergeGame.DeclineSecondChance());
@@ -120,7 +121,7 @@ namespace SatisfyRings.UI
 
         private void RefreshSecondChancePopup()
         {
-            _secondChanceUseText.text = Localization.UseSecondChance(_gm.SecondChances);
+            _secondChanceUseText.text = Localization.UseSecondChance(_gm.SecondChances).ToUpperInvariant();
             _secondChancePopup.SetActive(_gm.SecondChanceOffered);
         }
     }

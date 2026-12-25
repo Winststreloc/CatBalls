@@ -19,25 +19,25 @@ namespace SatisfyRings.UI
 
         private void BuildCompanionPopup()
         {
-            _companionPopup = Popup("CompanionPopup", Localization.MyCompanions, 1076f, () => _companionPopup.SetActive(false), out var body);
+            _companionPopup = Popup("CompanionPopup", Localization.MyCompanions, 1076f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[1]), Localization.MemePickMe, () => _companionPopup.SetActive(false), out var body);
 
             var stage = Box(body, "Stage", Raised, 56);
             FixedHeight(stage, 440f);
             _companionPortrait = Picture(stage.transform, "Kitten", null, Color.white);
-            Dock(_companionPortrait.rectTransform, Middle, Vector2.zero, new Vector2(380f, 380f));
+            Dock(_companionPortrait.rectTransform, Middle, Vector2.zero, new Vector2(430f, 430f));
             Dock(IconButton(stage.transform, "back", ButtonStyle.Neutral, 112f, 112f, 52f, () => BrowseCompanion(-1)),
                 new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(112f, 112f));
             Dock(IconButton(stage.transform, "next", ButtonStyle.Neutral, 112f, 112f, 52f, () => BrowseCompanion(1)),
                 new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(112f, 112f));
 
-            _companionName = Label(body, "", 60, TextMain);
-            FixedHeight(_companionName, 80f);
+            _companionName = Title(body, "", 84, TextMain);
+            FixedHeight(_companionName, 92f);
             _companionStats = Label(body, "", 42, TextMuted, false);
             FixedHeight(_companionStats, 112f);
 
             var balance = Row(body, "Balance", 12f, 60f);
-            Icon(balance, "paw", 44f, Amber);
-            _companionBalance = Label(balance, "", 46, TextMain);
+            PopIcon(balance, "paw", 60f, Amber);
+            _companionBalance = Title(balance, "", 60, TextMain);
             KeepNaturalWidth(_companionBalance, 60f);
 
             _companionSelect = TextButton(body, "", ButtonStyle.Primary, 132f, () =>
@@ -72,9 +72,9 @@ namespace SatisfyRings.UI
             bool unlocked = level > 0;
             bool selected = index == _gm.ActiveCompanionIndex;
             bool maxed = level == CompanionProgress.MaxLevel;
-            var companion = CatCatalog.Skins[index];
-            _companionPortrait.sprite = ProceduralSprites.GetCatSprite(companion);
-            _companionName.text = $"{companion.LocalizedName}  ·  {index + 1}/{CatCatalog.Skins.Length}";
+            var companion = CatCatalog.CompanionFace(index);
+            _companionPortrait.sprite = ProceduralSprites.GetStickerSprite(companion);
+            _companionName.text = $"{companion.LocalizedName}  ·  {index + 1}/{CatCatalog.Skins.Length}".ToUpperInvariant();
             _companionBalance.text = coins.ToString();
             _companionStats.text = unlocked
                 ? Localization.CompanionStats(level, CompanionProgress.ScoreBonusPercent(level))
@@ -90,11 +90,11 @@ namespace SatisfyRings.UI
                 maxed ? Localization.Max : Localization.UpgradeCompanion(upgradeCost));
         }
 
-        /// <summary>Sets a button's label and availability; the label stays readable on the dark disabled face.</summary>
+        /// <summary>Sets a button's label and availability; the label stays readable on the grey disabled face.</summary>
         private static void SetButton(Button button, Text text, ButtonStyle style, bool enabled, string label)
         {
             button.interactable = enabled;
-            text.text = label;
+            text.text = label.ToUpperInvariant();
             text.color = enabled ? OnButton(style) : TextMuted;
         }
     }

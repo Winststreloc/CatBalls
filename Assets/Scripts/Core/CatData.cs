@@ -64,6 +64,11 @@ namespace SatisfyRings.Core
         public static readonly float[] MergeTierRadii = { 0.27f, 0.35f, 0.45f, 0.57f, 0.72f, 0.90f, 1.10f, 1.32f, 1.52f, 1.72f, 1.91f };
         public const int MaxTier = 10;
 
+        /// <summary>The meme cat that plays each companion in the interface, in the order of Skins.</summary>
+        private static readonly int[] CompanionFaces = { 3, 0, 2, 6, 5, 7, 4 };
+
+        public static CatSkin CompanionFace(int companion) => MergeTierCats[CompanionFaces[companion]];
+
         // Playback volume per tier. The clips are recorded at different loudness, so these even them out
         // and make every bigger cat about 1 dB louder than the one before it. Re-measure when a clip changes.
         public static readonly float[] MergeTierVolumes = { 0.88f, 0.54f, 0.50f, 0.96f, 0.72f, 0.75f, 0.46f, 0.91f, 0.90f, 0.91f, 1.00f };

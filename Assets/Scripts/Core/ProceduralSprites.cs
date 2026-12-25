@@ -25,6 +25,7 @@ namespace SatisfyRings.Core
         private static Sprite _emptySprite;
         private static Font _gameFont;
         private static Font _boldFont;
+        private static Font _memeFont;
         private static Material _defaultSpriteMaterial;
         private static readonly Dictionary<(string, CatExpression), Sprite> _catSpriteCache = new();
         private static readonly Dictionary<(string, CatExpression), Sprite> _catBodySpriteCache = new();
@@ -43,6 +44,7 @@ namespace SatisfyRings.Core
             _emptySprite = null;
             _gameFont = null;
             _boldFont = null;
+            _memeFont = null;
             _defaultSpriteMaterial = null;
             _catSpriteCache.Clear();
             _catBodySpriteCache.Clear();
@@ -64,6 +66,9 @@ namespace SatisfyRings.Core
         public static Font DefaultFont => _gameFont != null ? _gameFont : _gameFont = LoadFont("Rubik-Medium");
         public static Font BoldFont => _boldFont != null ? _boldFont : _boldFont = LoadFont("Rubik-Bold");
 
+        /// <summary>Heavy condensed capitals for captions, titles and numbers (Latin and Cyrillic).</summary>
+        public static Font MemeFont => _memeFont != null ? _memeFont : _memeFont = LoadFont("SofiaSansExtraCondensed-Black");
+
         private static Font LoadFont(string name)
         {
             var font = Resources.Load<Font>($"Fonts/{name}");
@@ -80,8 +85,18 @@ namespace SatisfyRings.Core
             return GetSliced(name, new Vector4(radius, radius, radius, radius));
         }
 
-        /// <summary>Button face with a darker lip along the bottom edge.</summary>
-        public static Sprite GetUiButton(string name) => GetSliced(name, new Vector4(88f, 108f, 88f, 88f));
+        /// <summary>White card with a thick black outline ("panel_56", "panel_36"). A tint colours only the inside.</summary>
+        public static Sprite GetUiPanel(string name)
+        {
+            float radius = name == "panel_56" ? 112f : 72f;
+            return GetSliced(name, new Vector4(radius, radius + 12f, radius, radius));
+        }
+
+        /// <summary>Button face with a black outline and a hard shadow along the bottom edge.</summary>
+        public static Sprite GetUiButton(string name) => GetSliced(name, new Vector4(76f, 96f, 76f, 76f));
+
+        /// <summary>Speech bubble with its tail at the bottom left.</summary>
+        public static Sprite SpeechBubble => GetSliced("bubble", new Vector4(136f, 126f, 76f, 76f));
 
         private static Sprite GetSliced(string name, Vector4 border)
         {
@@ -94,13 +109,21 @@ namespace SatisfyRings.Core
             return s;
         }
 
-        /// <summary>Frozen, one-colour version of a merge cat for the pause screen.</summary>
-        public static Sprite GetPausedCatSprite(CatSkin skin)
+        /// <summary>A merge cat cut out of its photo like a sticker.</summary>
+        public static Sprite GetStickerSprite(CatSkin skin) => GetCutout("Stickers", skin.Id) ?? GetCatSprite(skin);
+
+        /// <summary>The first meme cat wearing pixel sunglasses.</summary>
+        public static Sprite CoolCatSticker => GetCutout("Stickers", "cool") ?? GetStickerSprite(CatCatalog.MergeTierCats[1]);
+
+        /// <summary>Sepia version of a cat sticker for the pause screen.</summary>
+        public static Sprite GetPausedCatSprite(CatSkin skin) => GetCutout("PausedCats", skin.Id) ?? GetCatSprite(skin);
+
+        private static Sprite GetCutout(string folder, string id)
         {
-            string key = "paused:" + skin.Id;
+            string key = $"{folder}:{id}";
             if (_uiSpriteCache.TryGetValue(key, out var s) && s != null) return s;
-            var tex = Resources.Load<Texture2D>($"Art/PausedCats/{skin.Id}");
-            if (tex == null) return GetCatSprite(skin);
+            var tex = Resources.Load<Texture2D>($"Art/{folder}/{id}");
+            if (tex == null) return null;
             s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
             _uiSpriteCache[key] = s;
             return s;

@@ -87,7 +87,7 @@ namespace SatisfyRings.Core
 
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.090f, 0.090f, 0.247f, 1f); // bottom of the background, #17173F
+            cam.backgroundColor = new Color(0.231f, 0.627f, 0.816f, 1f); // bottom of the background, #3BA0D0
             cam.transform.position = new Vector3(0f, 0f, -10f);
 
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
