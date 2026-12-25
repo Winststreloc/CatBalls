@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SatisfyRings.Editor
 {
     /// <summary>
-    /// Checks cat art, companions, jar fit, tutorial levels and localization.
+    /// Checks cat art, companions, saves, boosts and localization.
     /// </summary>
     public static class AutoVisualSelfTest
     {
@@ -122,22 +122,12 @@ namespace SatisfyRings.Editor
             Assert(pointsMatch, "Merge points go 10, 30, 60, 90, 120, then +30 per tier");
             Assert(CatCatalog.MergeTierVolumes.Length == CatCatalog.MergeTierCats.Length, "Each merge tier has a sound volume");
 
-            // Tutorial level catalog invariants
-            Assert(LevelCatalog.Count == 12, $"Tutorial levels == 12 (got {LevelCatalog.Count})");
-            var levelIds = new HashSet<string>();
-            bool levelsValid = true;
-            foreach (var lvl in LevelCatalog.Levels)
-            {
-                if (lvl == null || string.IsNullOrWhiteSpace(lvl.Id) || !levelIds.Add(lvl.Id)) levelsValid = false;
-                if (lvl.MaxDrops <= 0) levelsValid = false;
-                if (lvl.GoalKind == LevelGoalKind.MergeTier && (lvl.TargetTier < 0 || lvl.TargetTier > CatCatalog.MaxTier)) levelsValid = false;
-                if (lvl.MaxDropTier < 0 || lvl.MaxDropTier > CatCatalog.MaxTier) levelsValid = false;
-                if (lvl.MaxDropTier >= lvl.TargetTier && lvl.GoalKind == LevelGoalKind.MergeTier) levelsValid = false;
-                if (lvl.HeavyChance < 0f || lvl.HeavyChance >= 1f) levelsValid = false;
-                if (lvl.Star3DropsLeft <= lvl.Star2DropsLeft) levelsValid = false;
-                if (lvl.ShakeCharges < 0) levelsValid = false;
-            }
-            Assert(levelsValid, "Level catalog ids, goals, pools, drops and stars valid");
+            var levelSave = JsonUtility.FromJson<SaveData>("{\"SchemaVersion\":7,\"PawCoins\":9,\"BestEndlessScore\":4200,\"RemoveCharges\":2,\"BoughtRemoves\":5,\"HighestUnlockedTier\":6,\"LevelStars\":[3,3,3],\"LevelBestScore\":[90,80,70],\"CompanionLevels\":[1,0,0,3]}");
+            CompanionProgress.Normalize(levelSave);
+            BoostWallet.Normalize(levelSave);
+            Assert(levelSave.PawCoins == 9 && levelSave.BestEndlessScore == 4200 && levelSave.RemoveCharges == 2
+                && levelSave.BoughtRemoves == 5 && levelSave.HighestUnlockedTier == 6 && CompanionProgress.Level(levelSave, 1) == 3
+                && !JsonUtility.ToJson(levelSave).Contains("LevelStars"), "A save with tutorial levels keeps everything but the level results");
 
             // Paid boosts
             var packIds = new HashSet<string>();
@@ -181,13 +171,6 @@ namespace SatisfyRings.Editor
                 foreach (var skin in CatCatalog.Skins)
                     if (string.IsNullOrWhiteSpace(skin.LocalizedName) || string.IsNullOrWhiteSpace(skin.LocalizedDescription)) allCompanions = false;
 
-                bool allLevels = true;
-                foreach (var lvl in LevelCatalog.Levels)
-                {
-                    if (string.IsNullOrWhiteSpace(lvl.Title) || string.IsNullOrWhiteSpace(lvl.Hint) || string.IsNullOrWhiteSpace(lvl.GoalText))
-                        allLevels = false;
-                }
-
                 bool allBoosts = !string.IsNullOrWhiteSpace(Localization.SecondChanceHint);
                 foreach (var pack in BoostCatalog.Packs)
                     if (string.IsNullOrWhiteSpace(Localization.PackName(pack)) || string.IsNullOrWhiteSpace(Localization.PackDescription(pack))) allBoosts = false;
@@ -198,8 +181,6 @@ namespace SatisfyRings.Editor
                     && !string.IsNullOrWhiteSpace(Localization.Continue)
                     && !string.IsNullOrWhiteSpace(Localization.Next)
                     && !string.IsNullOrWhiteSpace(Localization.GameOver)
-                    && !string.IsNullOrWhiteSpace(Localization.LevelCompleteTitle)
-                    && !string.IsNullOrWhiteSpace(Localization.LevelFailTitle)
                     && !string.IsNullOrWhiteSpace(Localization.CatStage(1, 10))
                     && !string.IsNullOrWhiteSpace(Localization.BestLine("0"))
                     && !string.IsNullOrWhiteSpace(Localization.CatName("tier_0"))
@@ -208,7 +189,6 @@ namespace SatisfyRings.Editor
                     && !string.IsNullOrWhiteSpace(Localization.BuyRemove(SaveService.RemoveCostPawCoins))
                     && allDescriptions
                     && allCompanions
-                    && allLevels
                     && allBoosts;
                 Assert(ok, $"Localization complete for {lang}");
             }

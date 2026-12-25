@@ -37,7 +37,6 @@ namespace SatisfyRings.CatMerge
 
         public int OrbId { get; private set; }
         public int Tier { get; private set; }
-        public bool IsHeavy { get; private set; }
         public float Radius { get; private set; }
         public bool IsMerged { get; private set; }
         public bool IsSleepy { get; private set; }
@@ -74,7 +73,6 @@ namespace SatisfyRings.CatMerge
         {
             OrbId = ++_nextOrbId;
             _owner = owner;
-            IsHeavy = tier < 0;
             Tier = tier;
             Radius = radius;
             IsSleepy = sleepy;
@@ -93,7 +91,7 @@ namespace SatisfyRings.CatMerge
 
             Body = gameObject.AddComponent<Rigidbody2D>();
             Body.gravityScale = gravityScale;
-            Body.mass = IsHeavy ? 2.8f : Mathf.Max(0.4f, radius * radius * 4.0f);
+            Body.mass = Mathf.Max(0.4f, radius * radius * 4.0f);
             Body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             Body.interpolation = RigidbodyInterpolation2D.Interpolate;
 #if UNITY_6000_0_OR_NEWER
@@ -120,11 +118,6 @@ namespace SatisfyRings.CatMerge
             }
             else
             {
-                if (IsHeavy)
-                {
-                    SetTint(new Color(0.58f, 0.66f, 0.82f, 1f));
-                    CreateHeavyBadge();
-                }
                 UpdateExpression(fromMerge ? CatExpression.Happy : CatExpression.Normal);
             }
         }
@@ -133,23 +126,6 @@ namespace SatisfyRings.CatMerge
         {
             if (_sr != null) _sr.color = c;
             if (_earsSr != null) _earsSr.color = c;
-        }
-
-        private void CreateHeavyBadge()
-        {
-            var badge = new GameObject("HeavyKg");
-            badge.transform.SetParent(_visual, false);
-            badge.transform.localPosition = new Vector3(0f, 0.50f, -0.1f);
-            badge.transform.localScale = Vector3.one * 0.20f;
-            var tm = badge.AddComponent<TextMesh>();
-            tm.text = "kg";
-            tm.font = ProceduralSprites.DefaultFont;
-            tm.fontSize = 56;
-            tm.fontStyle = FontStyle.Bold;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.color = new Color(0.16f, 0.22f, 0.36f, 1f);
-            var mr = badge.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = 10;
         }
 
         private void CreateSleepBadge()
@@ -316,10 +292,7 @@ namespace SatisfyRings.CatMerge
                 _squashAnim = 1f;
 
             var other = collision.collider.GetComponent<CatOrb>();
-            if (other == null || other.IsMerged || other.IsSleepy) return;
-
-            bool pair = IsHeavy ? other.IsHeavy : (!other.IsHeavy && other.Tier == Tier);
-            if (!pair) return;
+            if (other == null || other.IsMerged || other.IsSleepy || other.Tier != Tier) return;
 
             if (OrbId < other.OrbId)
             {

@@ -24,15 +24,8 @@ namespace SatisfyRings.UI
         private GameObject _hudPanel;
         private Text _scoreText;
         private Text _hudBestText;
-        private GameObject _hudBestRow;
         private Image _nextCatPreviewImg;
-        private GameObject _levelBar;
-        private Text _objectiveText;
-        private Text _dropsText;
-        private RectTransform _levelProgressFill;
-        private int _shownDropsLeft = -1;
         private GameObject _hintCard;
-        private Text _hintText;
         private GameObject _toast;
         private Text _toastText;
         private float _toastTimer;
@@ -46,10 +39,10 @@ namespace SatisfyRings.UI
             var root = FullScreen("HudPanel", false);
             _hudPanel = root.gameObject;
             BuildTopBar(root);
-            BuildLevelBar(root);
             BuildDeck(root);
 
-            _hintCard = Notice(root, "Hint", Surface, TextMain, out _hintText);
+            _hintCard = Notice(root, "Hint", Surface, TextMain, out var hintText);
+            hintText.text = Localization.OnboardingHint;
             Dock(_hintCard.transform, Bottom, new Vector2(0f, CatMergeGame.BottomPanelCanvasHeight + 24f), new Vector2(ContentWidth, 128f));
 
             _toast = Notice(root, "Toast", Amber, Night, out _toastText);
@@ -66,7 +59,6 @@ namespace SatisfyRings.UI
 
             var best = Row(root, "Best", 12f, 60f);
             Dock(best, Top, new Vector2(0f, -168f), new Vector2(500f, 60f));
-            _hudBestRow = best.gameObject;
             PopIcon(best, "crown", 52f, Amber);
             _hudBestText = Caption(best, "", 54, Color.white);
             KeepNaturalWidth(_hudBestText, 60f);
@@ -77,35 +69,6 @@ namespace SatisfyRings.UI
             Dock(caption.rectTransform, Top, new Vector2(0f, -10f), new Vector2(128f, 48f));
             _nextCatPreviewImg = Picture(next.transform, "Cat", null, Color.white);
             Dock(_nextCatPreviewImg.rectTransform, Bottom, new Vector2(0f, 20f), new Vector2(98f, 98f));
-        }
-
-        private void BuildLevelBar(Transform root)
-        {
-            var bar = Panel(root, "LevelBar", Surface);
-            bar.raycastTarget = false;
-            Dock(bar, Top, new Vector2(0f, -(CatMergeGame.TopHudCanvasHeight + 12f)), new Vector2(1016f, 112f));
-            _levelBar = bar.gameObject;
-
-            _objectiveText = Label(bar.transform, "", 36, TextMain, true, TextAnchor.MiddleLeft);
-            Dock(_objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(32f, -12f), new Vector2(560f, 52f));
-            _dropsText = Label(bar.transform, "", 34, TextMuted, true, TextAnchor.MiddleRight);
-            Dock(_dropsText.rectTransform, new Vector2(1f, 1f), new Vector2(-32f, -12f), new Vector2(380f, 52f));
-
-            var track = Node(bar.transform, "Track").gameObject.AddComponent<Image>();
-            SetBar(track, Well);
-            Dock(track, Bottom, new Vector2(0f, 24f), new Vector2(952f, 20f));
-            var fill = Node(track.transform, "Fill").gameObject.AddComponent<Image>();
-            SetBar(fill, Coral);
-            _levelProgressFill = fill.rectTransform;
-        }
-
-        private static void SetBar(Image img, Color color)
-        {
-            img.sprite = ProceduralSprites.GetUiShape("round_36");
-            img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = 3.6f; // 10 unit corners: fully rounded ends on a 20 unit bar
-            img.color = color;
-            img.raycastTarget = false;
         }
 
         private static GameObject Notice(Transform root, string name, Color fill, Color textColor, out Text text)
@@ -237,12 +200,6 @@ namespace SatisfyRings.UI
         /// <summary>Resets the HUD when a game starts.</summary>
         private void RefreshHudForSession()
         {
-            var level = _gm.IsLevelMode ? _gm.CurrentLevel : null;
-            _levelBar.SetActive(level != null);
-            _hudBestRow.SetActive(level == null); // the record belongs to endless mode
-            if (level != null) _objectiveText.text = level.GoalText;
-            _hintText.text = level != null ? level.Hint : Localization.OnboardingHint;
-            _shownDropsLeft = -1;
             _toastTimer = 0f;
             _toast.SetActive(false);
             RefreshCatChain();
@@ -252,35 +209,11 @@ namespace SatisfyRings.UI
         /// <summary>Runs every frame while playing, so it only touches what has changed.</summary>
         private void RefreshHudDynamic()
         {
-            var level = _mergeGame.IsLevelMode ? _mergeGame.CurrentLevelDef : null;
-            if (level != null)
-            {
-                int drops = _mergeGame.DropsLeft;
-                if (drops != _shownDropsLeft)
-                {
-                    _shownDropsLeft = drops;
-                    _dropsText.text = Localization.DropsLeft(drops);
-                }
-                float progress = level.GoalKind == LevelGoalKind.MergeTier
-                    ? (float)_mergeGame.HighestTierReached / Mathf.Max(1, level.TargetTier)
-                    : (float)_gm.Score / Mathf.Max(1, level.TargetScore);
-                SetProgress(_levelProgressFill, progress);
-            }
-
-            bool showHint = level != null ? _mergeGame.DropsLeft >= level.MaxDrops : !_gm.OnboardingCompleted;
+            bool showHint = !_gm.OnboardingCompleted;
             if (_hintCard.activeSelf != showHint) _hintCard.SetActive(showHint);
 
             RefreshBooster(_removeBooster, _gm.RemoveCharges, _mergeGame.RemoveModeActive);
             RefreshBooster(_shakeBooster, _gm.ShakeCharges, false);
-        }
-
-        private static void SetProgress(RectTransform fill, float progress)
-        {
-            var max = new Vector2(Mathf.Lerp(0.04f, 1f, progress), 1f);
-            if (fill.anchorMax == max) return;
-            fill.anchorMin = Vector2.zero;
-            fill.anchorMax = max;
-            fill.offsetMin = fill.offsetMax = Vector2.zero;
         }
 
         private static void RefreshBooster(BoosterButton booster, int count, bool armed)

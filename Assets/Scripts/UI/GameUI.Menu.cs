@@ -57,16 +57,11 @@ namespace SatisfyRings.UI
             _menuBestText = Caption(best, "", 124, Amber);
             KeepNaturalWidth(_menuBestText, 130f);
 
-            var play = TextButton(root, Localization.Play, ButtonStyle.Primary, PlayHeight, () =>
-            {
-                _showLevelsOnMenu = false;
-                _gm.StartGame();
-            });
+            var play = TextButton(root, Localization.Play, ButtonStyle.Primary, PlayHeight, () => _gm.StartGame());
             Dock(play, Bottom, new Vector2(0f, PlayBottom), new Vector2(ContentWidth, PlayHeight));
 
             var dock = Row(root, "Dock", Gap, 160f);
             Dock(dock, Bottom, new Vector2(0f, 56f), new Vector2(ContentWidth, 160f));
-            DockButton(dock, "levels", OpenLevelSelect);
             DockButton(dock, "paw", OpenCompanionPopup);
             DockButton(dock, "boost", OpenShop);
             DockButton(dock, "settings", OpenSettings);

@@ -112,7 +112,6 @@ namespace SatisfyRings.Core
             $"Liv. {level} · +{bonus}% punti fusione in modalità infinita",
             $"Nível {level} · +{bonus}% de pontos de fusão no modo infinito",
             $"Уровень {level} · +{bonus}% к очкам за слияния в бесконечном режиме");
-        public static string Levels => L("Levels", "Level", "Niveaux", "Niveles", "Livelli", "Níveis", "Уровни");
         public static string Exit => L("Exit", "Beenden", "Quitter", "Salir", "Esci", "Sair", "Выйти");
         public static string Continue => L("Continue", "Weiter", "Continuer", "Continuar", "Continua", "Continuar", "Продолжить");
         public static string Next => L("Next", "Nächste", "Suivant", "Sigue", "Dopo", "Próximo", "Далее");
@@ -134,7 +133,6 @@ namespace SatisfyRings.Core
         // --- Meme captions ---
         public static string MemeToBeContinued => L("To be continued", "Fortsetzung folgt", "À suivre", "Continuará", "Continua…", "Continua…", "Продолжение следует");
         public static string MemeBruh => L("Bruh.", "Bruh.", "Bruh.", "Bruh.", "Bruh.", "Bruh.", "Ну всё.");
-        public static string MemeFail => L("Epic fail", "Epic Fail", "Epic fail", "Epic fail", "Epic fail", "Epic fail", "Эпик фейл");
         public static string MemeBoss => L("Like a boss", "Wie ein Boss", "Comme un boss", "Como un jefe", "Da vero boss", "Tipo chefe", "Как босс");
         public static string MemeWaitWhat => L("Wait, what?!", "Moment, was?!", "Attends, quoi ?!", "Espera, ¡¿qué?!", "Aspetta, cosa?!", "Pera, o quê?!", "Так, стоп!");
         public static string MemeHuh => L("Huh?", "Hä?", "Hein ?", "¿Eh?", "Eh?", "Hã?", "Ась?");
@@ -191,7 +189,6 @@ namespace SatisfyRings.Core
         public static string ScoreLabel => L("Score", "Punkte", "Score", "Puntos", "Punti", "Pontos", "Очки");
         public static string BestLabel => L("Best", "Rekord", "Record", "Récord", "Record", "Recorde", "Рекорд");
         public static string OrdersLabel => L("Orders", "Aufträge", "Commandes", "Pedidos", "Ordini", "Pedidos", "Заказов");
-        public static string NextLevel => L("Next level", "Nächstes Level", "Niveau suivant", "Siguiente nivel", "Prossimo livello", "Próximo nível", "Дальше");
         public static string PlayAgain => L("Play again", "Nochmal spielen", "Rejouer", "Jugar otra vez", "Gioca ancora", "Jogar de novo", "Ещё раз");
         public static string OnboardingHint => L(
             "Drag & release • Merge matching kittens!", "Ziehen & loslassen • Gleiche Kätzchen verbinden!", "Glisse et relâche • Fusionne les chatons identiques !", "Arrastra y suelta • ¡Une gatitos iguales!", "Trascina e rilascia • Unisci gattini uguali!", "Arraste e solte • Junte gatinhos iguais!", "Води и отпускай • Соединяй одинаковых котят!");
@@ -200,7 +197,7 @@ namespace SatisfyRings.Core
         public static string ResetProgress => L("Reset progress", "Fortschritt zurücksetzen", "Réinitialiser la progression", "Reiniciar progreso", "Azzera progressi", "Redefinir progresso", "Сбросить прогресс");
         public static string ResetAllTitle => L("Reset all progress?", "Alles zurücksetzen?", "Tout réinitialiser ?", "¿Reiniciar todo?", "Azzerare tutto?", "Redefinir tudo?", "Сбросить всё?");
         public static string ResetAllDesc => L(
-            "Scores, levels and companions will reset.", "Punkte, Level und Gefährten werden zurückgesetzt.", "Les scores, niveaux et compagnons seront réinitialisés.", "Se reiniciarán las puntuaciones, niveles y compañeros.", "Punteggi, livelli e compagni verranno azzerati.", "Pontuações, níveis e companheiros serão redefinidos.", "Рекорды, уровни и спутники будут сброшены.");
+            "Your record, paws and companions will reset.", "Rekord, Pfoten und Gefährten werden zurückgesetzt.", "Le record, les pattes et les compagnons seront réinitialisés.", "Se reiniciarán el récord, las patas y los compañeros.", "Record, zampe e compagni verranno azzerati.", "O recorde, as patas e os companheiros serão redefinidos.", "Рекорд, лапки и спутники будут сброшены.");
         public static string Cancel => L("Cancel", "Abbrechen", "Annuler", "Cancelar", "Annulla", "Cancelar", "Отмена");
         public static string ResetConfirm => L("Reset", "Zurücksetzen", "Réinitialiser", "Reiniciar", "Azzera", "Redefinir", "Сбросить");
 
@@ -403,26 +400,8 @@ namespace SatisfyRings.Core
             _ => ""
         };
 
-        // --- Tutorial levels, stars & skills ---
+        // --- Skills ---
 
-        public static string LevelNumber(int number) => L(
-            $"Level {number}", $"Level {number}", $"Niveau {number}", $"Nivel {number}",
-            $"Livello {number}", $"Nível {number}", $"Уровень {number}");
-        public static string GoalMergeTier(string cat) => L(
-            $"Goal: merge up to {cat}", $"Ziel: bis {cat} verschmelzen", $"Objectif : fusionner jusqu'à {cat}",
-            $"Meta: fusionar hasta {cat}", $"Obiettivo: unisci fino a {cat}", $"Meta: juntar até {cat}", $"Цель: слить до «{cat}»");
-        public static string GoalScore(int score) => L(
-            $"Goal: {score} points", $"Ziel: {score} Punkte", $"Objectif : {score} points",
-            $"Meta: {score} puntos", $"Obiettivo: {score} punti", $"Meta: {score} pontos", $"Цель: {score} очков");
-        public static string DropsLeft(int left) => L(
-            $"Drops left: {left}", $"Würfe übrig: {left}", $"Lancers restants : {left}",
-            $"Tiros restantes: {left}", $"Lanci rimasti: {left}", $"Arremessos restantes: {left}", $"Осталось бросков: {left}");
-        public static string LevelCompleteTitle => L("Level complete!", "Level geschafft!", "Niveau terminé !", "¡Nivel completado!", "Livello completato!", "Nível concluído!", "Уровень пройден!");
-        public static string LevelFailTitle => L("Level failed", "Level verfehlt", "Niveau échoué", "Nivel fallido", "Livello fallito", "Nível falhou", "Уровень не пройден");
-        public static string Retry => L("Retry", "Nochmal", "Réessayer", "Reintentar", "Riprova", "Repetir", "Повторить");
-        public static string CoinsEarned(int coins) => L(
-            $"+{coins} paw coins!", $"+{coins} Pfotenmünzen!", $"+{coins} pièces patte !",
-            $"¡+{coins} monedas de pata!", $"+{coins} monete zampa!", $"+{coins} moedas de pata!", $"+{coins} лапок!");
         public static string BuyRemove(int cost) => L(
             $"Remove +1  ·  {cost} paws", $"Entfernen +1  ·  {cost} Pfoten", $"Retrait +1  ·  {cost} pattes",
             $"Quitar +1  ·  {cost} patas", $"Rimuovi +1  ·  {cost} zampe", $"Remover +1  ·  {cost} patas", $"Убрать +1  ·  {cost} лапки");
@@ -432,126 +411,5 @@ namespace SatisfyRings.Core
             "Tap a kitten to remove it", "Tippe ein Kätzchen an", "Touche un chaton pour le retirer", "Toca un gatito para quitarlo", "Tocca un gattino per rimuoverlo", "Toque num gatinho para removê-lo", "Нажми на котёнка, чтобы убрать");
         public static string ChargeLabel(string name, int count) => L(
             $"{name} ×{count}", $"{name} ×{count}", $"{name} ×{count}", $"{name} ×{count}", $"{name} ×{count}", $"{name} ×{count}", $"{name} ×{count}");
-        public static string HeavyDiedToast => L(
-            "Heavy minis bumped heads! +60", "Schwere Minis kollidiert! +60", "Mini-lourds se sont cognés ! +60",
-            "¡Mini pesados chocaron! +60", "Mini-pesanti si sono scontrati! +60", "Minis pesados bateram! +60", "Тяжёлые малыши столкнулись! +60");
-
-        public static string LevelTitle(string id) => id switch
-        {
-            "l01" => L("First Kittens", "Erste Kätzchen", "Premiers chatons", "Primeros gatitos", "Primi gattini", "Primeiros gatinhos", "Первые котята"),
-            "l02" => L("Five Tails", "Fünf Schwänze", "Cinq queues", "Cinco colas", "Cinque code", "Cinco rabos", "Пять хвостов"),
-            "l03" => L("Eleven Kittens", "Elf Kätzchen", "Onze chatons", "Once gatitos", "Undici gattini", "Onze gatinhos", "Одиннадцать котят"),
-            "l04" => L("Heavy Mini", "Schwerer Mini", "Mini lourd", "Mini pesado", "Mini pesante", "Mini pesado", "Тяжёлый малыш"),
-            "l05" => L("One Too Many", "Einer zu viel", "Un de trop", "Uno de más", "Uno di troppo", "Um a mais", "Лишний котёнок"),
-            "l06" => L("Shake It Up", "Gut durchschütteln", "Secoue tout", "Agita bien", "Scuoti bene", "Agite bem", "Взбучка"),
-            "l07" => L("Narrow Neck", "Enger Hals", "Col étroit", "Cuello estrecho", "Collo stretto", "Gargalo estreito", "Узкое горлышко"),
-            "l08" => L("Tilted Jar", "Schiefes Glas", "Bocal incliné", "Frasco inclinado", "Barattolo inclinato", "Pote inclinado", "Наклонная колба"),
-            "l09" => L("The Divider", "Die Trennwand", "La cloison", "El tabique", "Il divisorio", "A divisória", "Перегородка"),
-            "l10" => L("Heavy Mix", "Schwere Mischung", "Mélange lourd", "Mezcla pesada", "Misto pesante", "Mistura pesada", "Разный вес"),
-            "l11" => L("Swinging Jar", "Schaukelglas", "Bocal à bascule", "Frasco columpio", "Barattolo a dondolo", "Pote balanço", "Качели"),
-            "l12" => L("Final Exam", "Prüfung", "Examen final", "Examen final", "Esame finale", "Exame final", "Экзамен"),
-            _ => id
-        };
-
-        public static string LevelHint(string id) => id switch
-        {
-            "l01" => L(
-                "Drag & release to drop. Match two identical kittens to merge them!",
-                "Ziehen & loslassen. Zwei gleiche Kätzchen verschmelzen!",
-                "Glisse & relâche. Fusionne deux chatons identiques !",
-                "Arrastra y suelta. ¡Une dos gatitos iguales!",
-                "Trascina e rilascia. Unisci due gattini uguali!",
-                "Arraste e solte. Junte dois gatinhos iguais!",
-                "Води и отпускай. Соединяй двух одинаковых котят!"),
-            "l02" => L(
-                "New kittens! Merge up to the Siamese.",
-                "Neue Kätzchen! Verschmelze bis zur Siamkatze.",
-                "Nouveaux chatons ! Fusionne jusqu’au siamois.",
-                "¡Nuevos gatitos! Fusiona hasta el siamés.",
-                "Nuovi gattini! Unisci fino al siamese.",
-                "Novos gatinhos! Junte até o siamês.",
-                "Новые котята! Собери до сиамца."),
-            "l03" => L(
-                "The whole 11-kitten chain is open now!",
-                "Die ganze 11er-Kette ist jetzt offen!",
-                "Toute la chaîne de 11 chatons est ouverte !",
-                "¡Toda la cadena de 11 gatitos está abierta!",
-                "Tutta la catena di 11 gattini è aperta!",
-                "Toda a corrente de 11 gatinhos está aberta!",
-                "Вся цепочка из 11 котят теперь открыта!"),
-            "l04" => L(
-                "Heavy minis fall like stones and shove kittens. Two of them vanish on merge!",
-                "Schwere Minis fallen wie Steine und drängen Kätzchen. Zwei verschwinden beim Verschmelzen!",
-                "Les minis lourds tombent comme des pierres et bousculent les chatons. Deux disparaissent en fusionnant !",
-                "Los minis pesados caen como piedras y empujan. ¡Dos desaparecen al fusionarse!",
-                "I mini pesanti cadono come pietre e spingono i gattini. Due spariscono se uniti!",
-                "Minis pesados caem como pedras e empurram. Dois somem ao juntar!",
-                "Тяжёлые малыши падают камнем и расталкивают котят. Два таких исчезают при слиянии!"),
-            "l05" => L(
-                "Tap REMOVE, then pick any kitten to delete it. Charges are earned or bought with paw coins.",
-                "Tippe ENTFERNEN und wähle ein Kätzchen. Ladungen verdienst oder kaufst du mit Pfotenmünzen.",
-                "Touche RETIRER puis un chaton pour l'effacer. Les charges s'obtiennent ou s'achètent avec des pièces patte.",
-                "Toca QUITAR y elige un gatito para borrarlo. Los cargos se ganan o compran con monedas de pata.",
-                "Tocca RIMUOVI e scegli un gattino. Le cariche si guadagnano o comprano con monete zampa.",
-                "Toque REMOVER e escolha um gatinho. Cargas são ganhas ou compradas com moedas de pata.",
-                "Нажми «Убрать» и выбери любого котёнка. Заряды зарабатываются или покупаются за лапки."),
-            "l06" => L(
-                "Tap SHAKE to jostle the jar and break up a jam!",
-                "Tippe SCHÜTTELN, um das Glas zu rütteln und den Stau zu lösen!",
-                "Touche SECOUER pour secouer le bocal et débloquer la pile !",
-                "¡Toca AGITAR para sacudir el frasco y desatascar la pila!",
-                "Tocca SCUOTI per scuotere il barattolo e sbloccare il mucchio!",
-                "Toque AGITAR para sacudir o pote e desemperrar a pilha!",
-                "Нажми «Взбучка», чтобы встряхнуть колбу и развалить затор!"),
-            "l07" => L(
-                "Narrow neck! Aim carefully through the opening.",
-                "Enger Hals! Ziele vorsichtig durch die Öffnung.",
-                "Col étroit ! Vise bien à travers l'ouverture.",
-                "¡Cuello estrecho! Apunta con cuidado por la abertura.",
-                "Collo stretto! Mira bene attraverso l'apertura.",
-                "Gargalo estreito! Mire com cuidado pela abertura.",
-                "Узкое горлышко! Целься точнее в отверстие."),
-            "l08" => L(
-                "The jar is tilted: kittens roll to the low side.",
-                "Das Glas ist schief: Kätzchen rollen zur tiefen Seite.",
-                "Le bocal est incliné : les chatons roulent vers le bas.",
-                "El frasco está inclinado: los gatitos ruedan al lado bajo.",
-                "Il barattolo è inclinato: i gattini rotolano verso il basso.",
-                "O pote está inclinado: os gatinhos rolam para o lado baixo.",
-                "Колба наклонена: котята скатываются вбок."),
-            "l09" => L(
-                "A divider splits the jar in two — build a bridge over it!",
-                "Eine Trennwand teilt das Glas — baut eine Brücke darüber!",
-                "Une cloison coupe le bocal — construis un pont par-dessus !",
-                "Un tabique divide el frasco: ¡construye un puente encima!",
-                "Un divisorio divide il barattolo: costruisci un ponte sopra!",
-                "Uma divisória divide o pote: construa uma ponte por cima!",
-                "Перегородка делит колбу на две секции — стройте мостик сверху!"),
-            "l10" => L(
-                "Kittens have different weights now. Watch out for heavy minis!",
-                "Kätzchen haben jetzt verschiedene Gewichte. Achtung vor schweren Minis!",
-                "Les chatons ont des poids différents. Attention aux minis lourds !",
-                "Los gatitos tienen pesos distintos. ¡Cuidado con los minis pesados!",
-                "I gattini hanno pesi diversi. Attenti ai mini pesanti!",
-                "Os gatinhos têm pesos diferentes. Cuidado com os minis pesados!",
-                "Котята весят по-разному. Осторожнее с тяжёлыми малышами!"),
-            "l11" => L(
-                "The jar slowly swings side to side — time your drops!",
-                "Das Glas schwingt langsam hin und her — wirf im richtigen Moment!",
-                "Le bocal se balance doucement — choisis le bon moment !",
-                "El frasco se balance despacio: ¡elige el momento!",
-                "Il barattolo oscilla piano: scegli il momento giusto!",
-                "O pote balança devagar: escolha o momento certo!",
-                "Колба плавно качается — ловите момент для броска!"),
-            "l12" => L(
-                "Final exam: heavy minis, remove, shake and all 11 kittens!",
-                "Prüfung: schwere Minis, Entfernen, Schütteln und alle 11 Kätzchen!",
-                "Examen final : minis lourds, retrait, secousse et les 11 chatons !",
-                "Examen final: ¡minis pesados, quitar, agitar y los 11 gatitos!",
-                "Esame finale: mini pesanti, rimozione, scossa e tutti gli 11 gattini!",
-                "Exame final: minis pesados, remover, agitar e todos os 11 gatinhos!",
-                "Экзамен: тяжёлые малыши, уборка, взбучка и все 11 котят!"),
-            _ => ""
-        };
     }
 }

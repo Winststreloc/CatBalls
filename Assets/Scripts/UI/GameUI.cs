@@ -36,7 +36,6 @@ namespace SatisfyRings.UI
             _gm.OnNextCatChanged += HandleNextCatChanged;
             _gm.OnToast += HandleToast;
             _gm.OnSkillsChanged += HandleSkillsChanged;
-            _gm.OnLevelCompleted += HandleLevelCompleted;
             _gm.OnMemeTierUnlocked += HandleMemeTierUnlocked;
             _store.OnChanged += RefreshShop;
             Localization.OnLanguageChanged += HandleLanguageChanged;
@@ -51,7 +50,6 @@ namespace SatisfyRings.UI
             _gm.OnNextCatChanged -= HandleNextCatChanged;
             _gm.OnToast -= HandleToast;
             _gm.OnSkillsChanged -= HandleSkillsChanged;
-            _gm.OnLevelCompleted -= HandleLevelCompleted;
             _gm.OnMemeTierUnlocked -= HandleMemeTierUnlocked;
             _store.OnChanged -= RefreshShop;
             Localization.OnLanguageChanged -= HandleLanguageChanged;
@@ -74,11 +72,9 @@ namespace SatisfyRings.UI
         {
             BuildCanvas();
             BuildMainMenuPanel();
-            BuildLevelSelectPanel();
             BuildHudPanel();
             BuildPausePopup();
             BuildGameOverPanel();
-            BuildLevelCompletePanel();
             BuildCompanionPopup();
             BuildShopPopup();
             BuildLeaderboardPopup();
@@ -135,11 +131,9 @@ namespace SatisfyRings.UI
         {
             bool menu = state == GameState.MainMenu;
             bool playing = state == GameState.Playing;
-            _mainMenuPanel.SetActive(menu && !_showLevelsOnMenu);
-            _levelSelectPanel.SetActive(menu && _showLevelsOnMenu);
+            _mainMenuPanel.SetActive(menu);
             _hudPanel.SetActive(playing);
             _gameOverPanel.SetActive(state == GameState.GameOver);
-            _levelCompletePanel.SetActive(state == GameState.LevelComplete);
             _catInfoPopup.SetActive(false);
             if (!playing) _pausePopup.SetActive(false);
             if (!menu)
@@ -154,7 +148,6 @@ namespace SatisfyRings.UI
             if (menu)
             {
                 RefreshPortraits();
-                RefreshLevelSelect();
                 RefreshPodium();
             }
             else if (playing) RefreshHudForSession();
@@ -167,11 +160,7 @@ namespace SatisfyRings.UI
             RefreshBest();
         }
 
-        private void HandleSkillsChanged()
-        {
-            RefreshWallet();
-            RefreshShop();
-        }
+        private void HandleSkillsChanged() => RefreshShop();
 
         /// <summary>Settings open only from the main menu, so a language change never meets a running game.</summary>
         private void HandleLanguageChanged(AppLanguage _)

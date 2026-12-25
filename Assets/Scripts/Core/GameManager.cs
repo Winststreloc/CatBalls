@@ -8,12 +8,11 @@ namespace SatisfyRings.Core
     {
         MainMenu,
         Playing,
-        LevelComplete,
         GameOver
     }
 
     /// <summary>
-    /// Coordinates game flow, levels/stars, paw-coin economy, skill charges, pause and lifecycle.
+    /// Coordinates game flow, paw-coin economy, skill charges, pause and lifecycle.
     /// Persistence is delegated to SaveService (versioned JSON + debounced flush).
     /// </summary>
 #if UNITY_6000_4_OR_NEWER
@@ -28,9 +27,6 @@ namespace SatisfyRings.Core
         public GameState State { get; private set; } = GameState.MainMenu;
         public bool IsPaused { get; private set; }
         public int Score { get; private set; }
-        public int CurrentLevelIndex { get; private set; } = -1;
-        public bool IsLevelMode => CurrentLevelIndex >= 0;
-        public LevelDef CurrentLevel => LevelCatalog.Get(CurrentLevelIndex);
 
         /// <summary>Set by GameBootstrap before the first screen opens.</summary>
         public LeaderboardService Leaderboard { get; private set; }
@@ -81,32 +77,10 @@ namespace SatisfyRings.Core
                 OnMemeTierUnlocked?.Invoke(clamped);
             }
         }
+
+        private const int FreeShakesPerGame = 2;
         private int _freeShakes;
         private bool _secondChanceSpent;
-        public int TotalStars
-        {
-            get
-            {
-                int sum = 0;
-                var arr = SaveService.Data.LevelStars;
-                for (int i = 0; i < arr.Length; i++) sum += arr[i];
-                return sum;
-            }
-        }
-
-        public int GetLevelStars(int index)
-        {
-            var arr = SaveService.Data.LevelStars;
-            if (index < 0 || index >= arr.Length) return 0;
-            return arr[index];
-        }
-
-        public bool IsLevelUnlocked(int index)
-        {
-            if (index <= 0) return true;
-            if (index >= LevelCatalog.Count) return false;
-            return GetLevelStars(index - 1) > 0;
-        }
 
         public bool IsMuted
         {
@@ -149,10 +123,9 @@ namespace SatisfyRings.Core
         public event Action<GameState> OnStateChanged;
         public event Action<bool> OnPauseChanged;
         public event Action<int> OnScoreChanged;
-        public event Action<int> OnNextCatChanged;      // next queued tier index (-1 = heavy mini cat)
+        public event Action<int> OnNextCatChanged;      // next queued tier index
         public event Action<string> OnToast;            // non-blocking celebratory toast
         public event Action OnSkillsChanged;            // paw coins / remove / shake charges changed
-        public event Action<int, int, int> OnLevelCompleted; // levelIndex, stars, coinsAwarded
         public event Action<int> OnMemeTierUnlocked;    // newly unlocked meme cat tier (0..10)
 
         private void Awake()
@@ -227,39 +200,19 @@ namespace SatisfyRings.Core
             OnStateChanged?.Invoke(State);
         }
 
+        /// <summary>Starts a new game, also when the player restarts the current one.</summary>
         public void StartGame()
-        {
-            CurrentLevelIndex = -1;
-            BeginSession();
-            TelemetryService.TrackEvent("game_start");
-        }
-
-        public void StartLevel(int index)
-        {
-            if (!IsLevelUnlocked(index)) return;
-            CurrentLevelIndex = Mathf.Clamp(index, 0, LevelCatalog.Count - 1);
-            BeginSession();
-            TelemetryService.TrackEvent("level_start", $"level={CurrentLevelIndex + 1}");
-        }
-
-        public void RestartCurrent()
-        {
-            if (IsLevelMode) StartLevel(CurrentLevelIndex);
-            else StartGame();
-        }
-
-        private void BeginSession()
         {
             SetPaused(false);
             Score = 0;
-            var level = CurrentLevel;
             _secondChanceSpent = false;
-            _freeShakes = level != null ? Mathf.Max(0, level.ShakeCharges) : 2;
+            _freeShakes = FreeShakesPerGame;
             State = GameState.Playing;
 
             OnSkillsChanged?.Invoke();
             OnScoreChanged?.Invoke(Score);
             OnStateChanged?.Invoke(State);
+            TelemetryService.TrackEvent("game_start");
         }
 
         public void CompleteOnboarding()
@@ -299,32 +252,7 @@ namespace SatisfyRings.Core
             TelemetryService.TrackEvent("progress_reset");
         }
 
-        // --- Level Result & Skills ---
-
-        public void CompleteLevel(int stars)
-        {
-            if (State != GameState.Playing || !IsLevelMode) return;
-            int idx = CurrentLevelIndex;
-            int earnedStars = Mathf.Clamp(stars, 1, 3);
-            var data = SaveService.Data;
-            int prev = data.LevelStars[idx];
-            int bestStars = Mathf.Max(prev, earnedStars);
-            int coinsAwarded = Mathf.Max(0, bestStars - prev);
-            data.LevelStars[idx] = bestStars;
-            data.LevelBestScore[idx] = Mathf.Max(data.LevelBestScore[idx], Score);
-            data.PawCoins += coinsAwarded;
-            SaveService.MarkDirty();
-            SetPaused(false);
-            SaveService.FlushImmediate();
-
-            State = GameState.LevelComplete;
-            OnSkillsChanged?.Invoke();
-            ProceduralAudio.Instance?.PlayVictory();
-            HapticService.Trigger(HapticStrength.Success);
-            TelemetryService.TrackEvent("level_complete", $"level={idx + 1},stars={bestStars},score={Score}");
-            OnStateChanged?.Invoke(State);
-            OnLevelCompleted?.Invoke(idx, earnedStars, coinsAwarded);
-        }
+        // --- Skills ---
 
         public bool TryUseRemoveCharge()
         {
@@ -421,18 +349,10 @@ namespace SatisfyRings.Core
 
         private void UpdateBestScore()
         {
-            if (IsLevelMode) return;
             Leaderboard?.RecordScore(Score);
             if (Score <= SaveService.Data.BestEndlessScore) return;
             SaveService.Data.BestEndlessScore = Score;
             SaveService.MarkDirty();
-        }
-
-        public void GrantFlatBonus(int bonusScore)
-        {
-            Score += bonusScore;
-            UpdateBestScore();
-            OnScoreChanged?.Invoke(Score);
         }
 
         public void GrantSupernovaBonus(int bonusScore)
@@ -450,8 +370,7 @@ namespace SatisfyRings.Core
         public void NotifyCatMerged(int newTier)
         {
             int mergeScore = CatCatalog.MergePoints(newTier);
-            if (!IsLevelMode)
-                mergeScore += CompanionProgress.BonusPoints(mergeScore, GetCompanionLevel(ActiveCompanionIndex));
+            mergeScore += CompanionProgress.BonusPoints(mergeScore, GetCompanionLevel(ActiveCompanionIndex));
             Score += mergeScore;
             UpdateBestScore();
 
@@ -473,7 +392,7 @@ namespace SatisfyRings.Core
             SetPaused(false);
             UpdateBestScore();
             int pawReward = 0;
-            if (!IsLevelMode && Score >= 1000)
+            if (Score >= 1000)
             {
                 pawReward = Score / 1000;
                 SaveService.Data.PawCoins += pawReward;
@@ -481,10 +400,10 @@ namespace SatisfyRings.Core
             SaveService.FlushImmediate();
 
             State = GameState.GameOver;
-            if (!IsLevelMode) Leaderboard?.Sync();
+            Leaderboard?.Sync();
             ProceduralAudio.Instance?.PlayFail();
             HapticService.Trigger(HapticStrength.Error);
-            TelemetryService.TrackEvent("game_over", $"score={Score},level={CurrentLevelIndex + 1}");
+            TelemetryService.TrackEvent("game_over", $"score={Score}");
             OnSkillsChanged?.Invoke();
             OnStateChanged?.Invoke(State);
         }
