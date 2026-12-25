@@ -20,12 +20,12 @@ namespace SatisfyRings.Core
         private static Sprite _circleSprite;
         private static Sprite _softGlowSprite;
         private static Sprite _roundedRectSprite;
-        private static Sprite _glassSurfaceSprite;
-        private static Sprite _capsulePillSprite;
         private static Sprite _starSprite;
         private static Sprite _cozyBgSprite;
         private static Sprite _emptySprite;
         private static Font _gameFont;
+        private static Font _boldFont;
+        private static Font _memeFont;
         private static Material _defaultSpriteMaterial;
         private static readonly Dictionary<(string, CatExpression), Sprite> _catSpriteCache = new();
         private static readonly Dictionary<(string, CatExpression), Sprite> _catBodySpriteCache = new();
@@ -39,12 +39,12 @@ namespace SatisfyRings.Core
             _circleSprite = null;
             _softGlowSprite = null;
             _roundedRectSprite = null;
-            _glassSurfaceSprite = null;
-            _capsulePillSprite = null;
             _starSprite = null;
             _cozyBgSprite = null;
             _emptySprite = null;
             _gameFont = null;
+            _boldFont = null;
+            _memeFont = null;
             _defaultSpriteMaterial = null;
             _catSpriteCache.Clear();
             _catBodySpriteCache.Clear();
@@ -57,56 +57,74 @@ namespace SatisfyRings.Core
         public static Sprite Circle => _circleSprite ??= BuildCircleSprite(128, 0.04f);
         public static Sprite SoftGlow => _softGlowSprite ??= BuildSoftGlowSprite(128);
         public static Sprite RoundedRect => _roundedRectSprite ??= BuildRoundedRectSprite(128, 44);
-        public static Sprite GlassSurface => _glassSurfaceSprite ??= BuildGlassSurfaceSprite(128, 34);
-        public static Sprite CapsulePill => _capsulePillSprite ??= BuildGlassSurfaceSprite(128, 62);
         public static Sprite Star => _starSprite ??= BuildStarSprite(96);
 
-        public static Font DefaultFont
+        /// <summary>
+        /// Static cuts of Rubik (Latin and Cyrillic). Unity renders a variable font at its lightest weight
+        /// and fakes the bold, so do not go back to the variable file.
+        /// </summary>
+        public static Font DefaultFont => _gameFont != null ? _gameFont : _gameFont = LoadFont("Rubik-Medium");
+        public static Font BoldFont => _boldFont != null ? _boldFont : _boldFont = LoadFont("Rubik-Bold");
+
+        /// <summary>Heavy condensed capitals for captions, titles and numbers (Latin and Cyrillic).</summary>
+        public static Font MemeFont => _memeFont != null ? _memeFont : _memeFont = LoadFont("SofiaSansExtraCondensed-Black");
+
+        private static Font LoadFont(string name)
         {
-            get
-            {
-                // Rubik geometric sans-serif matches the Game Design System typography across Cyrillic & Latin
-                if (_gameFont == null)
-                {
-                    _gameFont = Resources.Load<Font>("Fonts/Rubik");
-                    if (_gameFont == null)
-                        _gameFont = Resources.Load<Font>("Fonts/Fredoka");
-                    if (_gameFont == null)
-                        _gameFont = Resources.Load<Font>("Fonts/Comfortaa");
-                    if (_gameFont == null)
-                        _gameFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                    if (_gameFont == null)
-                        _gameFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
-                }
-                return _gameFont;
-            }
+            var font = Resources.Load<Font>($"Fonts/{name}");
+            return font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
-        /// <summary>Loads a 3-sliced horizontal capsule sprite (384x160, exact 80px symmetric semicircle caps) from Resources/Art/UI/.</summary>
-        public static Sprite GetUiPill(string name)
+        // UI art is drawn at twice the canvas size, so 200 texture pixels are 100 canvas units.
+        private const float UiPixelsPerUnit = 200f;
+
+        /// <summary>White rounded rectangle ("round_56", "round_36") to tint; the number is the corner radius.</summary>
+        public static Sprite GetUiShape(string name)
         {
-            string key = "pill:" + name;
+            float radius = name == "round_56" ? 112f : 72f;
+            return GetSliced(name, new Vector4(radius, radius, radius, radius));
+        }
+
+        /// <summary>White card with a thick black outline ("panel_56", "panel_36"). A tint colours only the inside.</summary>
+        public static Sprite GetUiPanel(string name)
+        {
+            float radius = name == "panel_56" ? 112f : 72f;
+            return GetSliced(name, new Vector4(radius, radius + 12f, radius, radius));
+        }
+
+        /// <summary>Button face with a black outline and a hard shadow along the bottom edge.</summary>
+        public static Sprite GetUiButton(string name) => GetSliced(name, new Vector4(76f, 96f, 76f, 76f));
+
+        /// <summary>Speech bubble with its tail at the bottom left.</summary>
+        public static Sprite SpeechBubble => GetSliced("bubble", new Vector4(136f, 126f, 76f, 76f));
+
+        private static Sprite GetSliced(string name, Vector4 border)
+        {
+            string key = "sliced:" + name;
             if (_uiSpriteCache.TryGetValue(key, out var s) && s != null) return s;
             var tex = Resources.Load<Texture2D>($"Art/UI/{name}");
-            if (tex == null) return CapsulePill;
-            tex.filterMode = FilterMode.Bilinear;
-            tex.wrapMode = TextureWrapMode.Clamp;
-            float cap = tex.height * 0.50f;
-            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(cap, 0f, cap, 0f));
+            if (tex == null) return RoundedRect;
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), UiPixelsPerUnit, 0, SpriteMeshType.FullRect, border);
             _uiSpriteCache[key] = s;
             return s;
         }
 
-        /// <summary>Loads a 9-sliced rounded card sprite (256x256, exact 48px circular corners) from Resources/Art/UI/.</summary>
-        public static Sprite GetUiCard(string name = "card_navy")
+        /// <summary>A merge cat cut out of its photo like a sticker.</summary>
+        public static Sprite GetStickerSprite(CatSkin skin) => GetCutout("Stickers", skin.Id) ?? GetCatSprite(skin);
+
+        /// <summary>The first meme cat wearing pixel sunglasses.</summary>
+        public static Sprite CoolCatSticker => GetCutout("Stickers", "cool") ?? GetStickerSprite(CatCatalog.MergeTierCats[1]);
+
+        /// <summary>Sepia version of a cat sticker for the pause screen.</summary>
+        public static Sprite GetPausedCatSprite(CatSkin skin) => GetCutout("PausedCats", skin.Id) ?? GetCatSprite(skin);
+
+        private static Sprite GetCutout(string folder, string id)
         {
-            string key = "card:" + name;
+            string key = $"{folder}:{id}";
             if (_uiSpriteCache.TryGetValue(key, out var s) && s != null) return s;
-            var tex = Resources.Load<Texture2D>($"Art/UI/{name}");
-            if (tex == null) return GlassSurface;
-            tex.filterMode = FilterMode.Bilinear;
-            tex.wrapMode = TextureWrapMode.Clamp;
-            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(48f, 48f, 48f, 48f));
+            var tex = Resources.Load<Texture2D>($"Art/{folder}/{id}");
+            if (tex == null) return null;
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
             _uiSpriteCache[key] = s;
             return s;
         }
@@ -458,39 +476,6 @@ namespace SatisfyRings.Core
                     float cy = Mathf.Clamp(y + 0.5f, r, size - r);
                     float dist = Mathf.Sqrt(Mathf.Pow((x + 0.5f) - cx, 2f) + Mathf.Pow((y + 0.5f) - cy, 2f));
                     pixels[y * size + x] = new Color(1f, 1f, 1f, 1f - SmoothStep01(r - 1.5f, r + 0.5f, dist));
-                }
-            }
-            tex.SetPixels(pixels);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
-        }
-
-        private static Sprite BuildGlassSurfaceSprite(int size, int cornerRadius)
-        {
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color[size * size];
-            float r = cornerRadius;
-            for (int y = 0; y < size; y++)
-            {
-                float ny = (y + 0.5f) / size; // 0 = bottom, 1 = top
-                for (int x = 0; x < size; x++)
-                {
-                    float cx = Mathf.Clamp(x + 0.5f, r, size - r);
-                    float cy = Mathf.Clamp(y + 0.5f, r, size - r);
-                    float dist = Mathf.Sqrt(Mathf.Pow((x + 0.5f) - cx, 2f) + Mathf.Pow((y + 0.5f) - cy, 2f));
-                    float alpha = 1f - SmoothStep01(r - 1.5f, r + 0.5f, dist);
-                    if (alpha <= 0.001f)
-                    {
-                        pixels[y * size + x] = Color.clear;
-                        continue;
-                    }
-
-                    // Frosted Apple Glass vertical sheen + crisp specular edge hairline
-                    float sheen = Mathf.Lerp(0.84f, 1.00f, Mathf.Pow(ny, 0.7f));
-                    float edgeDist = r - dist; // 0 at outer edge, grows inward
-                    float rim = (1f - SmoothStep01(1.4f, 3.6f, edgeDist)) * Mathf.Lerp(0.18f, 0.42f, ny);
-                    float lum = Mathf.Clamp01(sheen + rim);
-                    pixels[y * size + x] = new Color(lum, lum, lum, alpha);
                 }
             }
             tex.SetPixels(pixels);

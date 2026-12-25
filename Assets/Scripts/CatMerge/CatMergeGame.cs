@@ -274,7 +274,7 @@ namespace SatisfyRings.CatMerge
                 fillObj.transform.localScale = new Vector3((halfW * 1.92f) / 1.28f, (shoulderBottom - bottom + 0.15f) / 1.28f, 1f);
                 var fillSr = fillObj.AddComponent<SpriteRenderer>();
                 fillSr.sprite = ProceduralSprites.RoundedRect;
-                fillSr.color = new Color(0.11f, 0.13f, 0.19f, 0.68f);
+                fillSr.color = new Color(1f, 1f, 1f, 0.3f);
                 fillSr.sortingOrder = 0;
 
                 var segs = new List<(Vector2, Vector2)>
@@ -292,14 +292,14 @@ namespace SatisfyRings.CatMerge
             }
             else
             {
-                // Card Dark Navy (#2F3E75) Play Zone bottom border flush with Booster Deck
+                // Bottom edge of the play zone, flush with the HUD deck
                 var floorBar = new GameObject("FloorTrayLine");
                 floorBar.transform.SetParent(_jarRoot, false);
                 floorBar.transform.localPosition = new Vector3(0f, -halfH - 0.02f, 0f);
                 floorBar.transform.localScale = new Vector3((halfW * 2.04f) / 1.28f, 0.045f / 1.28f, 1f);
                 var floorSr = floorBar.AddComponent<SpriteRenderer>();
                 floorSr.sprite = ProceduralSprites.RoundedRect;
-                floorSr.color = new Color(0.22f, 0.29f, 0.56f, 0.95f);
+                floorSr.color = new Color(0.09f, 0.07f, 0.12f, 1f);
                 floorSr.sortingOrder = 3;
 
                 float wallThick = WallThickness;
@@ -332,10 +332,10 @@ namespace SatisfyRings.CatMerge
                 }
             }
 
-            // Continuous Wavy Coral Danger Line + downward red danger glow (exact CORE GAME SCREEN!)
+            // Dashed coral danger line
             var lineObj = new GameObject("DangerLine");
             lineObj.transform.SetParent(_jarRoot, false);
-            var dangerSpr = ProceduralSprites.GetUiSprite("danger_pulse_line");
+            var dangerSpr = ProceduralSprites.GetUiSprite("danger_line");
             float sprW = dangerSpr != null ? dangerSpr.bounds.size.x : 10.24f;
             lineObj.transform.localPosition = new Vector3(0f, _dangerLocalY - 0.48f, 0f);
             lineObj.transform.localScale = new Vector3((halfW * 2.02f) / Mathf.Max(0.1f, sprW), 0.92f, 1f);
@@ -370,8 +370,8 @@ namespace SatisfyRings.CatMerge
 
         private static void DrawWall(Transform parent, Vector2 a, Vector2 b)
         {
-            AddWallLine(parent, "WallLine", a, b, 0.17f, new Color(0.72f, 0.86f, 0.95f, 0.92f), 3);
-            AddWallLine(parent, "WallGlow", a, b, WallGlowWidth, new Color(0.42f, 0.52f, 0.62f, 0.62f), 2);
+            AddWallLine(parent, "WallLine", a, b, 0.14f, Color.white, 3);
+            AddWallLine(parent, "WallGlow", a, b, WallGlowWidth, new Color(0.09f, 0.07f, 0.12f, 1f), 2);
         }
 
         // One object per line: Unity allows only one LineRenderer on a GameObject.
@@ -427,7 +427,7 @@ namespace SatisfyRings.CatMerge
                 dotObj.transform.localScale = new Vector3(0.034f / 1.28f, 0.145f / 1.28f, 1f);
                 var dsr = dotObj.AddComponent<SpriteRenderer>();
                 dsr.sprite = ProceduralSprites.RoundedRect;
-                dsr.color = new Color(0.92f, 0.95f, 1.00f, 0.68f);
+                dsr.color = new Color(1f, 1f, 1f, 0.9f);
                 dsr.sortingOrder = 2;
                 _aimDots[i] = dsr;
             }

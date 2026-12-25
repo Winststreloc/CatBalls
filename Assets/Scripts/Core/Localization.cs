@@ -95,18 +95,15 @@ namespace SatisfyRings.Core
         public static string T(string ru, string en) => IsRussian ? ru : en;
 
         // --- Common UI Strings ---
-        public static string Subtitle => L(
-            "Meme cats merge puzzle", "Meme-Katzen Merge-Puzzle", "Puzzle fusion de chats mèmes", "Puzzle de gatos meme", "Puzzle di gatti meme", "Puzzle de gatos meme", "Мемные коты с шарами");
 
-        public static string Play => L("PLAY", "SPIELEN", "JOUER", "JUGAR", "GIOCA", "JOGAR", "ИГРАТЬ");
-        public static string MyCompanions => L(
-            "MY KITTENS", "MEINE KÄTZCHEN", "MES CHATONS", "MIS GATITOS", "I MIEI GATTINI", "MEUS GATINHOS", "МОИ КОТЯТА");
+        public static string Play => L("Play", "Spielen", "Jouer", "Jugar", "Gioca", "Jogar", "Играть");
+        public static string MyCompanions => L("My kittens", "Meine Kätzchen", "Mes chatons", "Mis gatitos", "I miei gattini", "Meus gatinhos", "Мои котята");
         public static string UnlockCompanion(int cost) => L(
-            $"UNLOCK · {cost} paws", $"FREISCHALTEN · {cost} Pfoten", $"DÉBLOQUER · {cost} pattes",
-            $"DESBLOQUEAR · {cost} patas", $"SBLOCCA · {cost} zampe", $"DESBLOQUEAR · {cost} patas", $"ОТКРЫТЬ · {cost} лап.");
+            $"Unlock · {cost} paws", $"Freischalten · {cost} Pfoten", $"Débloquer · {cost} pattes",
+            $"Desbloquear · {cost} patas", $"Sblocca · {cost} zampe", $"Desbloquear · {cost} patas", $"Открыть · {cost} лап.");
         public static string UpgradeCompanion(int cost) => L(
-            $"UPGRADE · {cost} paws", $"VERBESSERN · {cost} Pfoten", $"AMÉLIORER · {cost} pattes",
-            $"MEJORAR · {cost} patas", $"POTENZIA · {cost} zampe", $"MELHORAR · {cost} patas", $"УЛУЧШИТЬ · {cost} лап.");
+            $"Upgrade · {cost} paws", $"Verbessern · {cost} Pfoten", $"Améliorer · {cost} pattes",
+            $"Mejorar · {cost} patas", $"Potenzia · {cost} zampe", $"Melhorar · {cost} patas", $"Улучшить · {cost} лап.");
         public static string CompanionStats(int level, int bonus) => L(
             $"Level {level} · +{bonus}% merge points in Endless",
             $"Stufe {level} · +{bonus}% Fusionspunkte im Endlosmodus",
@@ -115,22 +112,48 @@ namespace SatisfyRings.Core
             $"Liv. {level} · +{bonus}% punti fusione in modalità infinita",
             $"Nível {level} · +{bonus}% de pontos de fusão no modo infinito",
             $"Уровень {level} · +{bonus}% к очкам за слияния в бесконечном режиме");
-        public static string Levels => L("LEVELS", "LEVEL", "NIVEAUX", "NIVELES", "LIVELLI", "NÍVEIS", "УРОВНИ");
-        public static string Back => L("← BACK", "← ZURÜCK", "← RETOUR", "← ATRÁS", "← INDIETRO", "← VOLTAR", "← НАЗАД");
-        public static string Pause => L("PAUSED", "PAUSE", "PAUSE", "PAUSA", "PAUSA", "PAUSA", "ПАУЗА");
-        public static string Resume => L("RESUME", "WEITER", "REPRENDRE", "CONTINUAR", "RIPRENDI", "CONTINUAR", "ПРОДОЛЖИТЬ");
-        public static string Restart => L("RESTART", "NEUSTART", "RECOMMENCER", "REINICIAR", "RICOMINCIA", "REINICIAR", "ЗАНОВО");
-        public static string Settings => L("SETTINGS", "OPTIONEN", "OPTIONS", "AJUSTES", "OPZIONI", "AJUSTES", "НАСТРОЙКИ");
-        public static string MainMenu => L("MAIN MENU", "HAUPTMENÜ", "MENU", "MENÚ", "MENU", "MENU", "В МЕНЮ");
-        public static string Shake => L("SHAKE", "SCHÜTTELN", "SECOUER", "AGITAR", "SCUOTI", "AGITAR", "ВСТРЯСКА");
+        public static string Levels => L("Levels", "Level", "Niveaux", "Niveles", "Livelli", "Níveis", "Уровни");
+        public static string Exit => L("Exit", "Beenden", "Quitter", "Salir", "Esci", "Sair", "Выйти");
+        public static string Continue => L("Continue", "Weiter", "Continuer", "Continuar", "Continua", "Continuar", "Продолжить");
+        public static string Next => L("Next", "Nächste", "Suivant", "Sigue", "Dopo", "Próximo", "Далее");
+        public static string GameOver => L("Game over", "Spiel vorbei", "Partie terminée", "Fin del juego", "Fine partita", "Fim de jogo", "Игра окончена");
+        public static string NewRecord => L("New record!", "Neuer Rekord!", "Nouveau record !", "¡Nuevo récord!", "Nuovo record!", "Novo recorde!", "Новый рекорд!");
+        public static string Sound => L("Sound", "Sound", "Sons", "Sonido", "Suoni", "Som", "Звуки");
+        public static string Music => L("Music", "Musik", "Musique", "Música", "Musica", "Música", "Музыка");
+        public static string Vibration => L("Vibration", "Vibration", "Vibration", "Vibración", "Vibrazione", "Vibração", "Вибрация");
+        public static string Offline => L("Offline", "Offline", "Hors ligne", "Sin conexión", "Offline", "Offline", "Нет сети");
+        public static string CatLockedHint => L("Merge up to this cat to unlock it", "Verschmelze bis zu dieser Katze", "Fusionne jusqu'à ce chat pour le débloquer", "Fusiona hasta este gato para verlo", "Unisci fino a questo gatto", "Junte até este gato para liberar", "Сначала открой этого кота в игре");
+        public static string Restart => L("Restart", "Neustart", "Recommencer", "Reiniciar", "Ricomincia", "Reiniciar", "Заново");
+        public static string Settings => L("Settings", "Einstellungen", "Réglages", "Ajustes", "Impostazioni", "Ajustes", "Настройки");
+        public static string MainMenu => L("Main menu", "Hauptmenü", "Menu principal", "Menú principal", "Menu principale", "Menu principal", "В меню");
         public static string Paw => L("PAW", "PFOTE", "PATTE", "PATA", "ZAMPA", "PATA", "ЛАПКА");
         public static string Upgrades => L("UPGRADES", "UPGRADES", "AMÉLIORATIONS", "MEJORAS", "POTENZIAMENTI", "MELHORIAS", "ПРОКАЧКА НАВЫКОВ");
-        public static string Selected => L("✓ ACTIVE", "✓ AKTIV", "✓ ACTIF", "✓ ACTIVO", "✓ ATTIVO", "✓ ATIVO", "✓ ВЫБРАН");
-        public static string Select => L("SELECT", "WÄHLEN", "CHOISIR", "ELEGIR", "SCEGLI", "ESCOLHER", "ВЫБРАТЬ");
-        public static string Max => L("MAX", "MAX", "MAX", "MÁX", "MAX", "MÁX", "МАКС");
+        public static string Selected => L("Active", "Aktiv", "Actif", "Activo", "Attivo", "Ativo", "Выбран");
+        public static string Select => L("Select", "Wählen", "Choisir", "Elegir", "Scegli", "Escolher", "Выбрать");
+        public static string Max => L("Max level", "Max. Stufe", "Niveau max", "Nivel máximo", "Livello massimo", "Nível máximo", "Максимум");
+        // --- Meme captions ---
+        public static string MemeToBeContinued => L("To be continued", "Fortsetzung folgt", "À suivre", "Continuará", "Continua…", "Continua…", "Продолжение следует");
+        public static string MemeBruh => L("Bruh.", "Bruh.", "Bruh.", "Bruh.", "Bruh.", "Bruh.", "Ну всё.");
+        public static string MemeFail => L("Epic fail", "Epic Fail", "Epic fail", "Epic fail", "Epic fail", "Epic fail", "Эпик фейл");
+        public static string MemeBoss => L("Like a boss", "Wie ein Boss", "Comme un boss", "Como un jefe", "Da vero boss", "Tipo chefe", "Как босс");
+        public static string MemeWaitWhat => L("Wait, what?!", "Moment, was?!", "Attends, quoi ?!", "Espera, ¡¿qué?!", "Aspetta, cosa?!", "Pera, o quê?!", "Так, стоп!");
+        public static string MemeHuh => L("Huh?", "Hä?", "Hein ?", "¿Eh?", "Eh?", "Hã?", "Ась?");
+        public static string MemeTooEasy => L("Too easy", "Zu einfach", "Trop facile", "Muy fácil", "Troppo facile", "Fácil demais", "Изи");
+        public static string MemeTreat => L("Treat yourself!", "Gönn dir!", "Fais-toi plaisir !", "¡Date un gusto!", "Fatti un regalo!", "Se dê um mimo!", "Побалуй себя!");
+        public static string MemeNooo => L("Nooooo!", "Neeeein!", "Noooon !", "¡Nooooo!", "Nooooo!", "Nãããão!", "Неееет!");
+        public static string MemePickMe => L("Pick me!", "Nimm mich!", "Choisis-moi !", "¡Elígeme!", "Scegli me!", "Me escolhe!", "Выбери меня!");
+        /// <summary>What the cat on the main menu says; a new line on every visit.</summary>
+        public static string[] MenuLines => new[]
+        {
+            L("Just one more game", "Nur noch eine Runde", "Allez, une dernière", "Solo una más", "Ancora una e basta", "Só mais uma", "Ещё разок и спать"),
+            L("Human, play!", "Mensch, spiel!", "Humain, joue !", "¡Humano, juega!", "Umano, gioca!", "Humano, joga!", "Человек, играй!"),
+            L("The boss isn't looking", "Der Chef guckt nicht", "Le chef ne regarde pas", "El jefe no mira", "Il capo non guarda", "O chefe não está vendo", "Начальник не видит"),
+            L("Much score. Very wow.", "Viel Punkte. Sehr wow.", "Très score. Beaucoup wow.", "Muchos puntos. Muy wow.", "Molto punti. Tanto wow.", "Muito ponto. Tão uau.", "Много очков. Очень вау.")
+        };
+
         // --- Leaderboard ---
-        public static string Leaderboard => L("LEADERBOARD", "BESTENLISTE", "CLASSEMENT", "CLASIFICACIÓN", "CLASSIFICA", "CLASSIFICAÇÃO", "ТАБЛИЦА ЛИДЕРОВ");
-        public static string LeaderboardJoin => L("JOIN", "MITMACHEN", "PARTICIPER", "PARTICIPAR", "PARTECIPA", "PARTICIPAR", "УЧАСТВОВАТЬ");
+        public static string Leaderboard => L("Leaderboard", "Bestenliste", "Classement", "Clasificación", "Classifica", "Classificação", "Таблица лидеров");
+        public static string LeaderboardJoin => L("Join", "Mitmachen", "Participer", "Participar", "Partecipa", "Participar", "Участвовать");
         public static string LeaderboardJoinInfo => L(
             "Compare your Endless best with other players. They will see your score and a random cat nickname.",
             "Vergleiche deinen Endlos-Rekord mit anderen. Sie sehen deine Punkte und einen zufälligen Katzennamen.",
@@ -168,23 +191,18 @@ namespace SatisfyRings.Core
         public static string ScoreLabel => L("Score", "Punkte", "Score", "Puntos", "Punti", "Pontos", "Очки");
         public static string BestLabel => L("Best", "Rekord", "Record", "Récord", "Record", "Recorde", "Рекорд");
         public static string OrdersLabel => L("Orders", "Aufträge", "Commandes", "Pedidos", "Ordini", "Pedidos", "Заказов");
-        public static string GameOverTitle => L("OOPS! TRY AGAIN?", "HOPPLA! NOCHMAL?", "OUPS ! ON RÉESSAIE ?", "¡UPS! ¿OTRA VEZ?", "OPS! RIPROVIAMO?", "OPA! TENTAR DE NOVO?", "УПС! ПОПРОБУЕМ ЕЩЁ?");
-        public static string NextLevel => L("NEXT LEVEL", "NÄCHSTES LEVEL", "NIVEAU SUIVANT", "SIGUIENTE", "PROSSIMO", "PRÓXIMO", "ДАЛЬШЕ");
-        public static string PlayAgain => L("PLAY AGAIN", "NOCHMAL", "REJOUER", "OTRA VEZ", "ANCORA", "JOGAR DE NOVO", "ЕЩЁ РАЗ");
+        public static string NextLevel => L("Next level", "Nächstes Level", "Niveau suivant", "Siguiente nivel", "Prossimo livello", "Próximo nível", "Дальше");
+        public static string PlayAgain => L("Play again", "Nochmal spielen", "Rejouer", "Jugar otra vez", "Gioca ancora", "Jogar de novo", "Ещё раз");
         public static string OnboardingHint => L(
             "Drag & release • Merge matching kittens!", "Ziehen & loslassen • Gleiche Kätzchen verbinden!", "Glisse et relâche • Fusionne les chatons identiques !", "Arrastra y suelta • ¡Une gatitos iguales!", "Trascina e rilascia • Unisci gattini uguali!", "Arraste e solte • Junte gatinhos iguais!", "Води и отпускай • Соединяй одинаковых котят!");
 
-        public static string ChooseLevel => L("CHOOSE LEVEL", "LEVEL WÄHLEN", "CHOISIR UN NIVEAU", "ELIGE NIVEL", "SCEGLI LIVELLO", "ESCOLHA O NÍVEL", "ВЫБЕРИ УРОВЕНЬ");
-        public static string EndlessMode => L(
-            "∞ ENDLESS MODE", "∞ ENDLOSMODUS", "∞ MODE INFINI", "∞ MODO INFINITO", "∞ MODALITÀ INFINITA", "∞ MODO INFINITO", "∞ БЕСКОНЕЧНЫЙ РЕЖИМ");
-        public static string PrivacyPolicy => L("PRIVACY POLICY", "DATENSCHUTZRICHTLINIE", "POLITIQUE DE CONFIDENTIALITÉ", "POLÍTICA DE PRIVACIDAD", "INFORMATIVA SULLA PRIVACY", "POLÍTICA DE PRIVACIDADE", "ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ");
-        public static string ResetProgress => L("RESET PROGRESS", "FORTSCHRITT ZURÜCKSETZEN", "RÉINITIALISER", "REINICIAR PROGRESO", "AZZERA PROGRESSI", "REDEFINIR PROGRESSO", "СБРОСИТЬ ПРОГРЕСС");
+        public static string PrivacyPolicy => L("Privacy policy", "Datenschutz", "Confidentialité", "Privacidad", "Privacy", "Privacidade", "Конфиденциальность");
+        public static string ResetProgress => L("Reset progress", "Fortschritt zurücksetzen", "Réinitialiser la progression", "Reiniciar progreso", "Azzera progressi", "Redefinir progresso", "Сбросить прогресс");
         public static string ResetAllTitle => L("Reset all progress?", "Alles zurücksetzen?", "Tout réinitialiser ?", "¿Reiniciar todo?", "Azzerare tutto?", "Redefinir tudo?", "Сбросить всё?");
         public static string ResetAllDesc => L(
             "Scores, levels and companions will reset.", "Punkte, Level und Gefährten werden zurückgesetzt.", "Les scores, niveaux et compagnons seront réinitialisés.", "Se reiniciarán las puntuaciones, niveles y compañeros.", "Punteggi, livelli e compagni verranno azzerati.", "Pontuações, níveis e companheiros serão redefinidos.", "Рекорды, уровни и спутники будут сброшены.");
-        public static string Cancel => L("CANCEL", "ABBRECHEN", "ANNULER", "CANCELAR", "ANNULLA", "CANCELAR", "ОТМЕНА");
-        public static string ResetConfirm => L("RESET", "ZURÜCKSETZEN", "RÉINITIALISER", "REINICIAR", "AZZERA", "REDEFINIR", "СБРОСИТЬ");
-        public static string Close => L("CLOSE", "SCHLIESSEN", "FERMER", "CERRAR", "CHIUDI", "FECHAR", "ЗАКРЫТЬ");
+        public static string Cancel => L("Cancel", "Abbrechen", "Annuler", "Cancelar", "Annulla", "Cancelar", "Отмена");
+        public static string ResetConfirm => L("Reset", "Zurücksetzen", "Réinitialiser", "Reiniciar", "Azzera", "Redefinir", "Сбросить");
 
         public static string CatStage(int stage, int total) => L(
             $"Stage {stage} of {total}", $"Stufe {stage} von {total}", $"Étape {stage} sur {total}",
@@ -192,14 +210,11 @@ namespace SatisfyRings.Core
             $"Ступень {stage} из {total}");
         public static string OrderLabel => L("Order", "Auftrag", "Commande", "Pedido", "Ordine", "Pedido", "Заказ");
 
+        public static string BiggestCat(string cat) => L(
+            $"Biggest cat: {cat}", $"Größte Katze: {cat}", $"Plus grand chat : {cat}", $"Gato más grande: {cat}",
+            $"Gatto più grande: {cat}", $"Maior gato: {cat}", $"Самый большой кот: {cat}");
 
-
-
-
-        public static string ScoreLine(int score) => L(
-            $"Score: {score}", $"Punkte: {score}", $"Score : {score}", $"Puntos: {score}", $"Punti: {score}", $"Pontos: {score}", $"Очки: {score}");
-
-        public static string BestLine(int best) => L(
+        public static string BestLine(string best) => L(
             $"Best: {best}",
             $"Rekord: {best}",
             $"Record : {best}",
@@ -225,33 +240,6 @@ namespace SatisfyRings.Core
             $"{catName}  •  Liv. {level}",
             $"{catName}  •  Nív. {level}",
             $"{catName}  •  Уровень {level}");
-
-        public static string SoundSetting(bool on) => L(
-            $"SFX: {(on ? "ON" : "OFF")}",
-            $"Soundeffekte: {(on ? "AN" : "AUS")}",
-            $"Effets sonores : {(on ? "OUI" : "NON")}",
-            $"Efectos: {(on ? "SÍ" : "NO")}",
-            $"Effetti: {(on ? "SÌ" : "NO")}",
-            $"Efeitos: {(on ? "SIM" : "NÃO")}",
-            $"Звуки (SFX): {(on ? "ВКЛ" : "ВЫКЛ")}");
-
-        public static string MusicSetting(bool on) => L(
-            $"Music: {(on ? "ON" : "OFF")}",
-            $"Musik: {(on ? "AN" : "AUS")}",
-            $"Musique : {(on ? "OUI" : "NON")}",
-            $"Música: {(on ? "SÍ" : "NO")}",
-            $"Musica: {(on ? "SÌ" : "NO")}",
-            $"Música: {(on ? "SIM" : "NÃO")}",
-            $"Музыка: {(on ? "ВКЛ" : "ВЫКЛ")}");
-
-        public static string HapticsSetting(bool on) => L(
-            $"Haptics: {(on ? "ON" : "OFF")}",
-            $"Vibration: {(on ? "AN" : "AUS")}",
-            $"Vibration : {(on ? "OUI" : "NON")}",
-            $"Vibración: {(on ? "SÍ" : "NO")}",
-            $"Vibrazione: {(on ? "SÌ" : "NO")}",
-            $"Vibração: {(on ? "SIM" : "NÃO")}",
-            $"Вибрация: {(on ? "ВКЛ" : "ВЫКЛ")}");
 
         public static string GameOverSummary(int score, int best, string bestCat) => L(
             $"Score: {score}  (best: {best})\nBiggest kitten: {bestCat}",
@@ -375,25 +363,23 @@ namespace SatisfyRings.Core
 
         // --- Paid boosts ---
 
-        public static string BoostShop => L("BOOSTS", "BOOSTS", "BOOSTS", "BOOSTS", "BOOST", "BOOSTS", "БУСТЫ");
-        public static string SecondChance => L("SECOND CHANCE", "ZWEITE CHANCE", "SECONDE CHANCE", "SEGUNDA OPORTUNIDAD", "SECONDA CHANCE", "SEGUNDA CHANCE", "ВТОРОЙ ШАНС");
+        public static string BoostShop => L("Boosts", "Boosts", "Boosts", "Boosts", "Boost", "Boosts", "Бусты");
+        public static string SecondChance => L("Second chance", "Zweite Chance", "Seconde chance", "Segunda oportunidad", "Seconda chance", "Segunda chance", "Второй шанс");
         public static string SecondChanceHint => L(
             "Remove the top kittens and keep playing? Once per game.", "Die obersten Kätzchen entfernen und weiterspielen? Einmal pro Spiel.",
             "Retirer les chatons du haut et continuer ? Une fois par partie.", "¿Quitar los gatitos de arriba y seguir jugando? Una vez por partida.",
             "Rimuovere i gattini in alto e continuare? Una volta a partita.", "Remover os gatinhos de cima e continuar? Uma vez por partida.",
             "Убрать верхних котят и играть дальше? Один раз за игру.");
         public static string UseSecondChance(int left) => L(
-            $"CONTINUE ×{left}", $"WEITER ×{left}", $"CONTINUER ×{left}", $"CONTINUAR ×{left}", $"CONTINUA ×{left}", $"CONTINUAR ×{left}", $"ПРОДОЛЖИТЬ ×{left}");
-        public static string EndGame => L("END GAME", "SPIEL BEENDEN", "TERMINER", "TERMINAR", "TERMINA", "TERMINAR", "ЗАВЕРШИТЬ");
-        public static string BoostsOwned(int removes, int shakes, int chances) =>
-            $"{RemoveSkill} ×{removes}   {ShakeSkill} ×{shakes}   {SecondChance} ×{chances}";
+            $"Continue ×{left}", $"Weiter ×{left}", $"Continuer ×{left}", $"Continuar ×{left}", $"Continua ×{left}", $"Continuar ×{left}", $"Продолжить ×{left}");
+        public static string EndGame => L("End game", "Spiel beenden", "Terminer", "Terminar", "Termina", "Terminar", "Завершить");
 
         public static string PackName(BoostPack pack) => pack.ProductId switch
         {
             BoostCatalog.RemovePackId => $"{RemoveSkill} ×{pack.Removes}",
             BoostCatalog.ShakePackId => $"{ShakeSkill} ×{pack.Shakes}",
             BoostCatalog.SecondChancePackId => $"{SecondChance} ×{pack.SecondChances}",
-            BoostCatalog.BundleId => L("BOOST BUNDLE", "BOOST-PAKET", "PACK DE BOOSTS", "PACK DE BOOSTS", "PACCHETTO BOOST", "PACOTE DE BOOSTS", "НАБОР БУСТОВ"),
+            BoostCatalog.BundleId => L("Boost bundle", "Boost-Paket", "Pack de boosts", "Pack de boosts", "Pacchetto boost", "Pacote de boosts", "Набор бустов"),
             _ => ""
         };
 
@@ -419,12 +405,9 @@ namespace SatisfyRings.Core
 
         // --- Tutorial levels, stars & skills ---
 
-        public static string Tutorial => L("TUTORIAL", "LERNEN", "TUTORIEL", "TUTORIAL", "TUTORIAL", "TUTORIAL", "ОБУЧЕНИЕ");
-        public static string LevelSelectTitle => L("CHOOSE LEVEL", "LEVEL WÄHLEN", "CHOISIR UN NIVEAU", "ELIGE NIVEL", "SCEGLI LIVELLO", "ESCOLHA O NÍVEL", "ВЫБЕРИ УРОВЕНЬ");
         public static string LevelNumber(int number) => L(
             $"Level {number}", $"Level {number}", $"Niveau {number}", $"Nivel {number}",
             $"Livello {number}", $"Nível {number}", $"Уровень {number}");
-        public static string Locked => L("LOCKED", "GESPERRT", "VERROUILLÉ", "BLOQUEADO", "BLOCCATO", "BLOQUEADO", "ЗАКРЫТО");
         public static string GoalMergeTier(string cat) => L(
             $"Goal: merge up to {cat}", $"Ziel: bis {cat} verschmelzen", $"Objectif : fusionner jusqu'à {cat}",
             $"Meta: fusionar hasta {cat}", $"Obiettivo: unisci fino a {cat}", $"Meta: juntar até {cat}", $"Цель: слить до «{cat}»");
@@ -434,23 +417,17 @@ namespace SatisfyRings.Core
         public static string DropsLeft(int left) => L(
             $"Drops left: {left}", $"Würfe übrig: {left}", $"Lancers restants : {left}",
             $"Tiros restantes: {left}", $"Lanci rimasti: {left}", $"Arremessos restantes: {left}", $"Осталось бросков: {left}");
-        public static string LevelCompleteTitle => L(
-            "LEVEL COMPLETE!", "LEVEL GESCHAFFT!", "NIVEAU TERMINÉ !", "¡NIVEL COMPLETADO!", "LIVELLO COMPLETATO!", "NÍVEL CONCLUÍDO!", "УРОВЕНЬ ПРОЙДЕН!");
-        public static string LevelFailTitle => L(
-            "OOPS! LEVEL FAILED", "HOPPLA! LEVEL VERFEHLT", "OUPS ! NIVEAU ÉCHOUÉ", "¡UPS! NIVEL FALLIDO", "OPS! LIVELLO FALLITO", "OPA! NÍVEL FALHOU", "УПС! УРОВЕНЬ ПРОВАЛЕН");
-        public static string Retry => L("RETRY", "NOCHMAL", "RÉESSAYER", "REINTENTAR", "RIPROVA", "TENTAR DE NOVO", "ПОВТОРИТЬ");
-        public static string BackToLevels => L("LEVELS", "LEVEL", "NIVEAUX", "NIVELES", "LIVELLI", "NÍVEIS", "К УРОВНЯМ");
-        public static string PawCoinsLabel(int coins) => L(
-            $"Paw coins: {coins}", $"Pfotenmünzen: {coins}", $"Pièces patte : {coins}",
-            $"Monedas de pata: {coins}", $"Monete zampa: {coins}", $"Moedas de pata: {coins}", $"Лапки: {coins}");
+        public static string LevelCompleteTitle => L("Level complete!", "Level geschafft!", "Niveau terminé !", "¡Nivel completado!", "Livello completato!", "Nível concluído!", "Уровень пройден!");
+        public static string LevelFailTitle => L("Level failed", "Level verfehlt", "Niveau échoué", "Nivel fallido", "Livello fallito", "Nível falhou", "Уровень не пройден");
+        public static string Retry => L("Retry", "Nochmal", "Réessayer", "Reintentar", "Riprova", "Repetir", "Повторить");
         public static string CoinsEarned(int coins) => L(
             $"+{coins} paw coins!", $"+{coins} Pfotenmünzen!", $"+{coins} pièces patte !",
             $"¡+{coins} monedas de pata!", $"+{coins} monete zampa!", $"+{coins} moedas de pata!", $"+{coins} лапок!");
         public static string BuyRemove(int cost) => L(
-            $"Remove +1 — {cost} paws", $"Entfernen +1 — {cost} Pfoten", $"Retrait +1 — {cost} pattes",
-            $"Quitar +1 — {cost} patas", $"Rimuovi +1 — {cost} zampe", $"Remover +1 — {cost} patas", $"Убрать +1 — {cost} лапки");
-        public static string RemoveSkill => L("REMOVE", "ENTFERNEN", "RETIRER", "QUITAR", "RIMUOVI", "REMOVER", "УБРАТЬ");
-        public static string ShakeSkill => L("SHAKE", "SCHÜTTELN", "SECOUER", "AGITAR", "SCUOTI", "AGITAR", "ВЗБУЧКА");
+            $"Remove +1  ·  {cost} paws", $"Entfernen +1  ·  {cost} Pfoten", $"Retrait +1  ·  {cost} pattes",
+            $"Quitar +1  ·  {cost} patas", $"Rimuovi +1  ·  {cost} zampe", $"Remover +1  ·  {cost} patas", $"Убрать +1  ·  {cost} лапки");
+        public static string RemoveSkill => L("Remove", "Entfernen", "Retirer", "Quitar", "Rimuovi", "Remover", "Убрать");
+        public static string ShakeSkill => L("Shake", "Schütteln", "Secouer", "Agitar", "Scuoti", "Agitar", "Взбучка");
         public static string RemoveHint => L(
             "Tap a kitten to remove it", "Tippe ein Kätzchen an", "Touche un chaton pour le retirer", "Toca un gatito para quitarlo", "Tocca un gattino per rimuoverlo", "Toque num gatinho para removê-lo", "Нажми на котёнка, чтобы убрать");
         public static string ChargeLabel(string name, int count) => L(
