@@ -44,7 +44,7 @@ The leaderboard adds User ID and Coarse Location for app functionality ([Unity's
 Declare in-app purchases in both stores, and create the four products by following [IN_APP_PURCHASES.md](IN_APP_PURCHASES.md).
 
 ## Version
-The version is 0.1.0 with build number 7, set in both `ProjectSettings.asset` and `SatisfyRingsSetup.cs`. Raise the build number for every store upload. If a build with a higher number was ever uploaded, start above it.
+The version is 0.1.0 with build number 9, set in both `ProjectSettings.asset` and `SatisfyRingsSetup.cs`. Raise the build number for every store upload. If a build with a higher number was ever uploaded, start above it.
 
 Test uploads (Google Play internal testing and TestFlight) can start before everything above is finished. The public release cannot.
 
@@ -82,5 +82,6 @@ Test uploads (Google Play internal testing and TestFlight) can start before ever
   | `ASC_KEY_P8` | the whole text of the `.p8` file, including the BEGIN and END lines |
 
 - [ ] Run **Actions → CatBalls iOS upload to TestFlight**. It signs and uploads the build but does not submit it for review.
-- [ ] Fill in the privacy details, age rating, export compliance and support URL.
+- [ ] Fill in the privacy details, age rating and support URL.
+- [x] **Encryption question.** From build 8 on, `IosExportCompliance.cs` answers it with "no non-exempt encryption". The game only makes HTTPS requests, and [Unity says](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/iphone/ios-building-and-delivering/ios-encryption-export-regulations) its iOS player uses no non-exempt encryption. Review this before adding a package or code that encrypts data itself.
 - [ ] Add the listing text and iPhone screenshots. The project also targets iPad, so iPad screenshots are needed too, unless you limit it to iPhone.

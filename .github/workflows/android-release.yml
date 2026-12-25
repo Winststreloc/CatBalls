@@ -17,8 +17,41 @@ permissions:
   contents: read
 
 jobs:
+  # Runs on Linux, so a wrong key or password shows up in seconds, before the wait for a Mac.
+  check-key:
+    name: Check the upload key
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the upload key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEYALIAS_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          missing=""
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASS ANDROID_KEYALIAS_NAME ANDROID_KEYALIAS_PASS; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ "$(wc -w <<< "$missing")" = 4 ]; then
+            echo "::warning::No upload key is set, so this bundle is debug-signed and Google Play will refuse it"
+            exit 0
+          fi
+          [ -z "$missing" ] || { echo "::error::Missing GitHub secrets:$missing"; exit 1; }
+          KEY="$RUNNER_TEMP/upload.keystore"
+          trap 'rm -f "$KEY"' EXIT
+          base64 -d <<< "$ANDROID_KEYSTORE_BASE64" > "$KEY" 2>/dev/null || { echo "::error::ANDROID_KEYSTORE_BASE64 is not base64 text"; exit 1; }
+          keytool -list -keystore "$KEY" -storepass:env ANDROID_KEYSTORE_PASS > /dev/null 2>&1 || { echo "::error::The keystore does not open. Check ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASS"; exit 1; }
+          keytool -list -keystore "$KEY" -storepass:env ANDROID_KEYSTORE_PASS -alias "$ANDROID_KEYALIAS_NAME" > /dev/null 2>&1 || { echo "::error::ANDROID_KEYALIAS_NAME is not in the keystore"; exit 1; }
+          keytool -certreq -keystore "$KEY" -storepass:env ANDROID_KEYSTORE_PASS -alias "$ANDROID_KEYALIAS_NAME" -keypass:env ANDROID_KEYALIAS_PASS > /dev/null 2>&1 || { echo "::error::ANDROID_KEYALIAS_PASS is wrong"; exit 1; }
+          echo "The upload key works"
+
   build-aab:
     name: Build Android App Bundle
+    needs: check-key
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -60,7 +93,9 @@ jobs:
           androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
           androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
 
-      - name: Check the bundle's manifest
+      - name: Check the bundle
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
           set -euo pipefail
           curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
@@ -72,8 +107,13 @@ jobs:
           grep -q "android:versionName=\"$VERSION\"" manifest.xml || { echo "::error::Version is not $VERSION"; exit 1; }
           grep -q "android:versionCode=\"$CODE\"" manifest.xml || { echo "::error::Version code is not $CODE"; exit 1; }
           grep -q 'android.permission.VIBRATE' manifest.xml || { echo "::error::VIBRATE permission is missing"; exit 1; }
+          grep -q 'com.android.vending.BILLING' manifest.xml || { echo "::error::BILLING permission is missing, so purchases cannot work"; exit 1; }
           TARGET=$(sed -n 's/.*android:targetSdkVersion="\([0-9]*\)".*/\1/p' manifest.xml | head -n 1)
           [ "${TARGET:-0}" -ge 36 ] || { echo "::error::Google Play needs target API 36, got ${TARGET:-none}"; exit 1; }
+          SIGNER=$(keytool -printcert -jarfile "$AAB")
+          if [ "$HAS_KEY" = true ] && { ! grep -q 'Owner:' <<< "$SIGNER" || grep -q 'CN=Android Debug' <<< "$SIGNER"; }; then
+            echo "::error::The bundle is not signed with the upload key"; exit 1
+          fi
 
       - name: Upload CatBalls.aab
         uses: actions/upload-artifact@v4

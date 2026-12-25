@@ -101,7 +101,7 @@ jobs:
             CODE_SIGN_STYLE=Automatic \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
 
-      - name: Check the version
+      - name: Check the version and the encryption answer
         run: |
           set -euo pipefail
           PLIST=$(find build/CatBalls.xcarchive/Products/Applications -maxdepth 2 -name Info.plist | head -n 1)
@@ -109,6 +109,7 @@ jobs:
           GOT=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PLIST")
           echo "Version $GOT, build $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST")"
           [ "$GOT" = "$WANT" ] || { echo "::error::Expected version $WANT, got $GOT"; exit 1; }
+          [ "$(/usr/libexec/PlistBuddy -c 'Print ITSAppUsesNonExemptEncryption' "$PLIST")" = false ] || { echo "::error::Info.plist does not answer Apple's encryption question"; exit 1; }
 
       - name: Sign for the App Store and upload
         run: |
