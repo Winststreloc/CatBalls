@@ -7,7 +7,7 @@ namespace SatisfyRings.UI
     public partial class GameUI
     {
         private BoostStore _store;
-        private const float ShopHeight = 1120f;
+        private const float ShopHeight = 1100f;
         private const float ShopStatusHeight = 96f;
 
         private GameObject _shopPopup;
@@ -36,7 +36,7 @@ namespace SatisfyRings.UI
                 OwnedChip(owned, "paw", Amber)
             };
 
-            _shopPawButton = TextButton(body, "", ButtonStyle.Neutral, 128f, () => _gm.BuyRemoveCharge(), out _shopPawText);
+            _shopPawButton = TextButton(body, "", ButtonStyle.Neutral, 108f, () => _gm.BuyRemoveCharge(), out _shopPawText);
 
             _shopBuyButtons = new Button[BoostCatalog.Packs.Length];
             _shopPriceTexts = new Text[BoostCatalog.Packs.Length];
