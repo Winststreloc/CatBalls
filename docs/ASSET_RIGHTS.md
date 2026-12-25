@@ -37,7 +37,8 @@ If a file is missing, the game falls back to generated sound for the music, pop,
 - `tier_4.png` shows the McDonald's logo on a cap.
 - The "MeowDonald's" companion uses a name, a takeaway bag and the line "I'm lovin' it!" that closely follow the McDonald's brand (`Localization.cs`, `CatArt.cs`, `KittenPuppet.cs`).
 - "Smudge" and "Gigachad" are the names of known memes.
-- `Assets/Resources/Art/app_icon.png`, `cat_mascot.png`, `bg_cozy.png`, `Assets/Resources/Art/UI/` and `Assets/AppIcons/`: no source note. Confirm that you made them or may use them.
+- `Assets/Resources/Art/app_icon.png` and `Assets/AppIcons/`: the app icon, cropped and enlarged from the meme photo in `tier_1.png`. It has the same missing licence, and it is also shown on the store pages.
+- `Assets/Resources/Art/cat_mascot.png`, `bg_cozy.png` and `Assets/Resources/Art/UI/`: no source note. Confirm that you made them or may use them.
 
 ## Documented
 
