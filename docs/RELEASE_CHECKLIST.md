@@ -44,7 +44,7 @@ The leaderboard adds User ID and Coarse Location for app functionality ([Unity's
 Declare in-app purchases in both stores, and create the four products by following [IN_APP_PURCHASES.md](IN_APP_PURCHASES.md).
 
 ## Version
-The version is 0.1.0 with build number 8, set in both `ProjectSettings.asset` and `SatisfyRingsSetup.cs`. Raise the build number for every store upload. If a build with a higher number was ever uploaded, start above it.
+The version is 0.1.0 with build number 9, set in both `ProjectSettings.asset` and `SatisfyRingsSetup.cs`. Raise the build number for every store upload. If a build with a higher number was ever uploaded, start above it.
 
 Test uploads (Google Play internal testing and TestFlight) can start before everything above is finished. The public release cannot.
 
