@@ -31,7 +31,7 @@ namespace SatisfyRings.UI
             Inset(stage, 40f, PlayBottom + PlayHeight + 24f, 40f, podium ? PodiumHeight + 56f : 40f);
 
             var hero = Node(stage, "Hero");
-            Inset(hero, 90f, 190f, 90f, 60f);
+            Inset(hero, 90f, 180f, 90f, 120f);
             var burst = Picture(hero, "Burst", ProceduralSprites.GetUiSprite("burst"), Color.white);
             Inset(burst.rectTransform, -50f, -50f, -50f, -50f);
             _menuHeroImg = Picture(hero, "Cat", null, Color.white);
@@ -46,7 +46,7 @@ namespace SatisfyRings.UI
                 PreviewCat(_gm.HighestUnlockedTier);
             });
 
-            _menuSpeech = Speech(stage, "", Middle, new Vector2(60f, 250f), new Vector2(430f, 150f));
+            _menuSpeech = Speech(stage, "", new Vector2(0.5f, 1f), new Vector2(50f, -160f), new Vector2(450f, 150f));
 
             _menuHeroName = Caption(stage, "", 132, Color.white);
             Dock(_menuHeroName.rectTransform, Bottom, new Vector2(0f, 150f), new Vector2(1000f, 150f));

@@ -106,7 +106,8 @@ namespace SatisfyRings.UI
         {
             var root = Scrim("SecondChancePopup", 0.76f);
             _secondChancePopup = root.gameObject;
-            var card = CenterCard(root, ContentWidth, 760f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[2]), out _);
+            var card = CenterCard(root, ContentWidth, 760f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[2]), out var cat);
+            Dock(cat.rectTransform, Top, new Vector2(0f, 460f), new Vector2(600f, 600f));
             EdgeCaption(card, Localization.MemeWaitWhat);
             var title = Title(card, Localization.SecondChance, 92, TextMain);
             Dock(title.rectTransform, Top, new Vector2(0f, -104f), new Vector2(880f, 104f));

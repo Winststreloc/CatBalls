@@ -33,7 +33,7 @@ If a file is missing, the game falls back to generated sound for the music, pop,
 
 ## Pictures, names and slogans
 
-- `Assets/Resources/Art/MemeCats/tier_0.png` to `tier_10.png`: photos of known meme cats, with no source or licence note. `Assets/Resources/Art/PausedCats/` holds one-colour copies of the same photos for the pause screen: replace both together.
+- `Assets/Resources/Art/MemeCats/tier_0.png` to `tier_10.png`: photos of known meme cats, with no source or licence note. `Assets/Resources/Art/Stickers/` holds cut-outs of the same photos and `Assets/Resources/Art/PausedCats/` holds sepia ones: replace all three together.
 - `tier_4.png` shows the McDonald's logo on a cap.
 - The "MeowDonald's" companion uses a name, a takeaway bag and the line "I'm lovin' it!" that closely follow the McDonald's brand (`Localization.cs`, `CatArt.cs`, `KittenPuppet.cs`).
 - "Smudge" and "Gigachad" are the names of known memes.
@@ -45,4 +45,4 @@ If a file is missing, the game falls back to generated sound for the music, pop,
 - `Assets/Resources/Art/MenuKitten/`: CC0 1.0, see its `LICENSE.txt`.
 - `Assets/Resources/Art/UI/icon_*.png`: rendered from [Phosphor Icons](https://github.com/phosphor-icons/core), MIT licence, copyright (c) 2023 Phosphor Icons. The licence notice must travel with the icons, but its text is not in the game yet.
 - `Assets/Resources/Art/bg_cozy.png` and the other files in `Assets/Resources/Art/UI/`: generated for this game with a script, no outside material.
-- `Rubik-Medium.ttf` and `Rubik-Bold.ttf` (static cuts of the Rubik variable font), `Fredoka.ttf`, `Comfortaa.ttf`: SIL Open Font License 1.1 according to their metadata. The licence must travel with the fonts, but its text is not in the repository yet.
+- `Rubik-Medium.ttf` and `Rubik-Bold.ttf` (static cuts of the Rubik variable font), `SofiaSansExtraCondensed-Black.ttf` (static cut of Sofia Sans Extra Condensed), `Fredoka.ttf`, `Comfortaa.ttf`: SIL Open Font License 1.1 according to their metadata. The licence must travel with the fonts, but its text is not in the repository yet.
