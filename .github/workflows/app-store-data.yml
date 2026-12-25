@@ -37,5 +37,5 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_FILE: ${{ runner.temp }}/asc_key.p8
-          APPLY: ${{ inputs.apply && '--apply' || '' }}
+          APPLY: ${{ (inputs.apply || github.event_name == 'push') && '--apply' || '' }}
         run: python3 -u .github/scripts/app_store_data.py $APPLY

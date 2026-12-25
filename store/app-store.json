@@ -41,7 +41,10 @@
     "parentalControls": false,
     "ageAssurance": false,
     "unrestrictedWebAccess": false,
-    "userGeneratedContent": false
+    "userGeneratedContent": false,
+    "datingAndRelationships": false,
+    "sharedLocation": false,
+    "socialMedia": false
   },
   "purchaseReviewNote": "Consumable boost for endless mode. To find it: open the app, tap the lightning button in the main menu, and the Boosts window opens with all four products. No login is needed.",
   "purchaseReviewScreenshot": "boosts-review.png",
