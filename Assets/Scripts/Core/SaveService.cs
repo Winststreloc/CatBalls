@@ -33,6 +33,8 @@ namespace SatisfyRings.Core
         public string LeaderboardName = "";
         public bool LeaderboardNameSent;
         public string LeaderboardSessionToken = "";
+        public int HighestUnlockedTier = 0;
+        public int UnlockedMemeMask = 1;
     }
 
     /// <summary>
@@ -124,6 +126,22 @@ namespace SatisfyRings.Core
             d.BestEndlessScore = Mathf.Max(0, d.BestEndlessScore);
             d.PawCoins = Mathf.Max(0, d.PawCoins);
             d.RemoveCharges = Mathf.Clamp(d.RemoveCharges, 0, MaxRemoveCharges);
+            if (d.UnlockedMemeMask <= 1 && d.HighestUnlockedTier == 0 && d.BestEndlessScore > 0)
+            {
+                int est = d.BestEndlessScore >= 18000 ? 9
+                    : d.BestEndlessScore >= 9000 ? 8
+                    : d.BestEndlessScore >= 4500 ? 7
+                    : d.BestEndlessScore >= 2200 ? 6
+                    : d.BestEndlessScore >= 1000 ? 5
+                    : d.BestEndlessScore >= 450 ? 4
+                    : d.BestEndlessScore >= 180 ? 3
+                    : d.BestEndlessScore >= 60 ? 2 : 1;
+                d.HighestUnlockedTier = est;
+            }
+            d.HighestUnlockedTier = Mathf.Clamp(d.HighestUnlockedTier, 0, CatCatalog.MaxTier);
+            d.UnlockedMemeMask |= 1;
+            for (int t = 0; t <= d.HighestUnlockedTier; t++)
+                d.UnlockedMemeMask |= (1 << t);
             CompanionProgress.Normalize(d);
             BoostWallet.Normalize(d);
             if (d.LevelStars == null || d.LevelStars.Length != LevelCatalog.Count)

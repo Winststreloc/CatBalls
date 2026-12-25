@@ -48,6 +48,39 @@ namespace SatisfyRings.Core
         public int BoughtShakes => SaveService.Data.BoughtShakes;
         public int SecondChances => SaveService.Data.SecondChances;
         public bool SecondChanceOffered { get; private set; }
+        public int HighestUnlockedTier => Mathf.Clamp(SaveService.Data.HighestUnlockedTier, 0, CatCatalog.MaxTier);
+
+        public bool IsMemeTierUnlocked(int tier)
+        {
+            if (tier <= 0) return true;
+            if (tier > CatCatalog.MaxTier) return false;
+            var d = SaveService.Data;
+            return tier <= d.HighestUnlockedTier || (d.UnlockedMemeMask & (1 << tier)) != 0;
+        }
+
+        public void UnlockMemeTier(int tier)
+        {
+            if (tier < 0) return;
+            int clamped = Mathf.Clamp(tier, 0, CatCatalog.MaxTier);
+            var d = SaveService.Data;
+            bool changed = false;
+            int bit = 1 << clamped;
+            if ((d.UnlockedMemeMask & bit) == 0)
+            {
+                d.UnlockedMemeMask |= bit;
+                changed = true;
+            }
+            if (clamped > d.HighestUnlockedTier)
+            {
+                d.HighestUnlockedTier = clamped;
+                changed = true;
+            }
+            if (changed)
+            {
+                SaveService.MarkDirty();
+                OnMemeTierUnlocked?.Invoke(clamped);
+            }
+        }
         private int _freeShakes;
         private bool _secondChanceSpent;
         public int TotalStars
@@ -120,6 +153,7 @@ namespace SatisfyRings.Core
         public event Action<string> OnToast;            // non-blocking celebratory toast
         public event Action OnSkillsChanged;            // paw coins / remove / shake charges changed
         public event Action<int, int, int> OnLevelCompleted; // levelIndex, stars, coinsAwarded
+        public event Action<int> OnMemeTierUnlocked;    // newly unlocked meme cat tier (0..10)
 
         private void Awake()
         {
@@ -261,6 +295,7 @@ namespace SatisfyRings.Core
             }
             HapticService.Enabled = SaveService.Data.HapticsEnabled;
             OnSkillsChanged?.Invoke();
+            OnMemeTierUnlocked?.Invoke(0);
             TelemetryService.TrackEvent("progress_reset");
         }
 

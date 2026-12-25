@@ -92,7 +92,7 @@ namespace SatisfyRings.UI
         // Main menu
         private Text _menuBestText;
         private Image _menuHeroImg;
-        private int _menuHeroTier = 10;
+        private int _menuHeroTier = 0;
         private Text _menuMuteText;
 
         // HUD
@@ -106,6 +106,9 @@ namespace SatisfyRings.UI
         private float _toastTimer;
         private Image _nextCatPreviewImg;
         private Image[] _evolutionHighlightRings;
+        private Image[] _evolutionCatPortraits;
+        private GameObject[] _evolutionLockLabels;
+        private int _activeCatInfoTier;
 
         // Game over
         private Text _gameOverSummaryText;
@@ -140,6 +143,7 @@ namespace SatisfyRings.UI
             _gm.OnToast += HandleToast;
             _gm.OnSkillsChanged += RefreshSkillLabels;
             _gm.OnLevelCompleted += HandleLevelCompleted;
+            _gm.OnMemeTierUnlocked += HandleMemeTierUnlocked;
             _store.OnChanged += RefreshShop;
             Localization.OnLanguageChanged += HandleLanguageChanged;
 
@@ -160,6 +164,7 @@ namespace SatisfyRings.UI
             _gm.OnToast -= HandleToast;
             _gm.OnSkillsChanged -= RefreshSkillLabels;
             _gm.OnLevelCompleted -= HandleLevelCompleted;
+            _gm.OnMemeTierUnlocked -= HandleMemeTierUnlocked;
             Localization.OnLanguageChanged -= HandleLanguageChanged;
         }
 
@@ -233,20 +238,20 @@ namespace SatisfyRings.UI
                 }
             }
 
-            // Exact Default / Pressed / Locked states from КНОПКИ И СТЕЙТЫ
+            // Compact circular action-icon states (Default / Armed / Locked, zero text!)
             bool remLocked = _gm.RemoveCharges <= 0;
             bool remActive = !remLocked && _mergeGame.RemoveModeActive;
             if (_removeBtnImage != null)
             {
                 _removeBtnImage.sprite = remLocked
-                    ? ProceduralSprites.GetUiPill("pill_locked")
-                    : ProceduralSprites.GetUiPill(remActive ? "pill_coral_pressed" : "pill_coral");
+                    ? ProceduralSprites.GetUiSprite("circle_locked")
+                    : ProceduralSprites.GetUiSprite(remActive ? "circle_coral_active" : "circle_coral");
                 _removeBtnImage.color = Color.white;
             }
             Color remTextCol = remLocked ? new Color(0.50f, 0.61f, 0.76f, 1f) : Color.white;
             if (_removeBtnText != null)
             {
-                _removeBtnText.text = $"{Localization.RemoveSkill.ToUpperInvariant()} x{_gm.RemoveCharges}";
+                _removeBtnText.text = _gm.RemoveCharges.ToString();
                 _removeBtnText.color = remTextCol;
             }
             if (_removeBtnIcon != null) _removeBtnIcon.color = remTextCol;
@@ -255,14 +260,14 @@ namespace SatisfyRings.UI
             if (_shakeBtnImage != null)
             {
                 _shakeBtnImage.sprite = shkLocked
-                    ? ProceduralSprites.GetUiPill("pill_locked")
-                    : ProceduralSprites.GetUiPill("pill_cyan");
+                    ? ProceduralSprites.GetUiSprite("circle_locked")
+                    : ProceduralSprites.GetUiSprite("circle_cyan");
                 _shakeBtnImage.color = Color.white;
             }
             Color shkTextCol = shkLocked ? new Color(0.50f, 0.61f, 0.76f, 1f) : Color.white;
             if (_shakeBtnText != null)
             {
-                _shakeBtnText.text = $"{Localization.ShakeSkill.ToUpperInvariant()} x{_gm.ShakeCharges}";
+                _shakeBtnText.text = _gm.ShakeCharges.ToString();
                 _shakeBtnText.color = shkTextCol;
             }
             if (_shakeBtnIcon != null) _shakeBtnIcon.color = shkTextCol;
@@ -388,6 +393,7 @@ namespace SatisfyRings.UI
             haloRt.anchorMax = new Vector2(0.5f, 0.5f);
             haloRt.sizeDelta = new Vector2(520f, 520f);
 
+            _menuHeroTier = _gm != null ? _gm.HighestUnlockedTier : 0;
             var heroObj = new GameObject("MenuMemeCat");
             heroObj.transform.SetParent(heroSlot.transform, false);
             _menuHeroImg = heroObj.AddComponent<Image>();
@@ -404,11 +410,11 @@ namespace SatisfyRings.UI
             heroBtn.transition = Selectable.Transition.None;
             heroBtn.onClick.AddListener(() =>
             {
-                _menuHeroTier = (_menuHeroTier + 1) % CatCatalog.MergeTierCats.Length;
-                _menuHeroImg.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[_menuHeroTier]);
+                _menuHeroTier = _gm != null ? _gm.HighestUnlockedTier : 0;
                 heroSpring.Punch();
                 ProceduralAudio.Instance?.PlayCatPreview(_menuHeroTier);
                 HapticService.Trigger(HapticStrength.Light);
+                ShowCatInfo(_menuHeroTier);
             });
 
             CreateSpacer(menuBox, 1f, 28f);
@@ -465,7 +471,7 @@ namespace SatisfyRings.UI
             topBarBg.transform.SetParent(_hudPanel.transform, false);
             var topBgImg = topBarBg.AddComponent<Image>();
             topBgImg.color = new Color(0.106f, 0.137f, 0.282f, 0.96f); // Card Dark Navy #1B2348
-            topBgImg.raycastTarget = false;
+            topBgImg.raycastTarget = true;
             var topBgRt = topBarBg.GetComponent<RectTransform>();
             topBgRt.anchorMin = new Vector2(0f, 1f);
             topBgRt.anchorMax = new Vector2(1f, 1f);
@@ -685,7 +691,7 @@ namespace SatisfyRings.UI
             bottomPanel.transform.SetParent(_hudPanel.transform, false);
             var bpImg = bottomPanel.AddComponent<Image>();
             bpImg.color = new Color(0.106f, 0.137f, 0.282f, 0.98f); // Card Dark Navy #1B2348
-            bpImg.raycastTarget = false;
+            bpImg.raycastTarget = true;
             var bpRt = bottomPanel.GetComponent<RectTransform>();
             bpRt.anchorMin = new Vector2(0f, 0f);
             bpRt.anchorMax = new Vector2(1f, 0f);
@@ -705,39 +711,54 @@ namespace SatisfyRings.UI
             bpbRt.anchoredPosition = Vector2.zero;
             bpbRt.sizeDelta = new Vector2(0f, 4f);
 
-            // Upper row inside Booster Deck: [🗑 УБРАТЬ x1] [📱 ВЗБУЧКА x2] (exact BUTTONS & INTERACTIVE STATES!)
-            var bottomDock = CreateHBox(_hudPanel.transform, "BottomBoosterRow", 20f, 142f);
-            CenterWidthBottom(bottomDock.gameObject, 1028f, 252f, 142f);
+            // Compact circular action-icon row above Evolution Card: [|| Pause] on left, [Remove] [Shake] on right (zero text!)
+            var compactActionBar = new GameObject("CompactActionIconBar");
+            compactActionBar.transform.SetParent(_hudPanel.transform, false);
+            var cabRt = compactActionBar.AddComponent<RectTransform>();
+            CenterWidthBottom(compactActionBar, 1012f, 236f, 104f);
 
-            var removeBtn = CreateIconPillButton(
-                bottomDock,
-                "pill_coral",
-                "pill_coral_pressed",
-                "icon_trash",
-                "УБРАТЬ x1",
-                138f,
+            var pauseBtn = CreateCircleIconButton(compactActionBar.transform, "circle_btn_dark", "icon_pause", 102f, 44f, () => _gm.SetPaused(true));
+            var pbRt = pauseBtn.GetComponent<RectTransform>();
+            pbRt.anchorMin = new Vector2(0f, 0.5f);
+            pbRt.anchorMax = new Vector2(0f, 0.5f);
+            pbRt.pivot = new Vector2(0f, 0.5f);
+            pbRt.anchoredPosition = Vector2.zero;
+
+            var removeBtn = CreateCompactActionCircleButton(
+                compactActionBar.transform,
+                "circle_coral",
+                "circle_coral_pressed",
+                "icon_action_remove",
+                102f,
                 () => _mergeGame?.ToggleRemoveMode(),
                 out _removeBtnImage,
                 out _removeBtnIcon,
                 out _removeBtnText
             );
-            AddFlexibleWidth(removeBtn.gameObject, 1f);
+            var rbRt = removeBtn.GetComponent<RectTransform>();
+            rbRt.anchorMin = new Vector2(1f, 0.5f);
+            rbRt.anchorMax = new Vector2(1f, 0.5f);
+            rbRt.pivot = new Vector2(1f, 0.5f);
+            rbRt.anchoredPosition = new Vector2(-124f, 0f);
 
-            var shakeBtn = CreateIconPillButton(
-                bottomDock,
-                "pill_cyan",
-                "pill_cyan_pressed",
-                "icon_phone_shake",
-                "ВЗБУЧКА x2",
-                138f,
+            var shakeBtn = CreateCompactActionCircleButton(
+                compactActionBar.transform,
+                "circle_cyan",
+                "circle_cyan_pressed",
+                "icon_action_shake",
+                102f,
                 () => _mergeGame?.UseShake(),
                 out _shakeBtnImage,
                 out _shakeBtnIcon,
                 out _shakeBtnText
             );
-            AddFlexibleWidth(shakeBtn.gameObject, 1f);
+            var sbRt = shakeBtn.GetComponent<RectTransform>();
+            sbRt.anchorMin = new Vector2(1f, 0.5f);
+            sbRt.anchorMax = new Vector2(1f, 0.5f);
+            sbRt.pivot = new Vector2(1f, 0.5f);
+            sbRt.anchoredPosition = Vector2.zero;
 
-            // Lower row inside Booster Deck: [|| Pause Circle on Left] + [2-row 11-Cat Evolution Strip] (exact CORE GAME SCREEN!)
+            // Lower row inside Booster Deck: Full-width centered 2-row 11-Cat Wrapping Progression Strip
             BuildEvolutionCards();
 
             // Bold Gold-Rimmed Onboarding Banner
@@ -751,49 +772,38 @@ namespace SatisfyRings.UI
 
         private void BuildEvolutionCards()
         {
-            var lowerRow = CreateHBox(_hudPanel.transform, "BottomEvoAndPauseRow", 16f, 224f);
-            CenterWidthBottom(lowerRow.gameObject, 1028f, 14f, 224f);
-
-            // Bottom-left Pause || button (100% pure circular-cornered 1:1 button)
-            var pauseWrap = new GameObject("PauseBottomLeftWrap");
-            pauseWrap.transform.SetParent(lowerRow, false);
-            pauseWrap.AddComponent<RectTransform>();
-            AddLayoutWidth(pauseWrap, 134f);
-            AddLayoutHeight(pauseWrap, 224f);
-            var pauseBtn = CreateSquircleIconButton(pauseWrap.transform, "icon_pause", 130f, 56f, () => _gm.SetPaused(true));
-            var pbRt = pauseBtn.GetComponent<RectTransform>();
-            pbRt.anchorMin = new Vector2(0.5f, 0.5f);
-            pbRt.anchorMax = new Vector2(0.5f, 0.5f);
-            pbRt.anchoredPosition = Vector2.zero;
-
-            // 878x224 2-Row Continuous Wrapping Progression Arrow Card (Image.Type.Simple -> zero 9-slice distortion!)
+            // Full-width centered 1012x216 2-Row Continuous Wrapping Progression Arrow Card
             var evoCard = new GameObject("EvoSnakeArrowCard");
-            evoCard.transform.SetParent(lowerRow, false);
+            evoCard.transform.SetParent(_hudPanel.transform, false);
             var evoImg = evoCard.AddComponent<Image>();
             evoImg.sprite = ProceduralSprites.GetUiSprite("evo_snake_arrow");
             evoImg.type = Image.Type.Simple;
             evoImg.preserveAspect = true;
             evoImg.color = Color.white;
             evoImg.raycastTarget = false;
-            AddLayoutWidth(evoCard, 878f);
-            AddLayoutHeight(evoCard, 224f);
+            CenterWidthBottom(evoCard, 1012f, 10f, 216f);
 
-            _evolutionHighlightRings = new Image[CatCatalog.MergeTierCats.Length];
+            int count = CatCatalog.MergeTierCats.Length;
+            _evolutionHighlightRings = new Image[count];
+            _evolutionCatPortraits = new Image[count];
+            _evolutionLockLabels = new GameObject[count];
 
-            // Top row (left -> right): tiers 0..5 at x = 68, 200, 332, 464, 596, 728, yFromTop = 60
-            float[] topXs = { 68f, 200f, 332f, 464f, 596f, 728f };
-            for (int i = 0; i < 6 && i < CatCatalog.MergeTierCats.Length; i++)
-                CreateEvoPinnedSlot(evoCard.transform, i, topXs[i], 60f, 86f);
+            // Top row (left -> right): tiers 0..5 at x = 76, 232, 388, 544, 700, 856, yFromTop = 58
+            float[] topXs = { 76f, 232f, 388f, 544f, 700f, 856f };
+            for (int i = 0; i < 6 && i < count; i++)
+                CreateEvoPinnedSlot(evoCard.transform, i, topXs[i], 58f, 84f);
 
-            // Bottom row (right -> left following the wrapping U-turn arrow into final golden Mega-Cat at x = 82!):
-            // tiers 6..10 at x = 728, 570, 412, 254, 82, yFromTop = 164
-            float[] botXs = { 728f, 570f, 412f, 254f, 82f };
-            for (int j = 0; j < 5 && (6 + j) < CatCatalog.MergeTierCats.Length; j++)
+            // Bottom row (right -> left following the wrapping U-turn arrow into final golden Mega-Cat at x = 92):
+            // tiers 6..10 at x = 856, 670, 484, 298, 92, yFromTop = 158
+            float[] botXs = { 856f, 670f, 484f, 298f, 92f };
+            for (int j = 0; j < 5 && (6 + j) < count; j++)
             {
                 int tierIdx = 6 + j;
-                float diameter = tierIdx == 10 ? 92f : 86f;
-                CreateEvoPinnedSlot(evoCard.transform, tierIdx, botXs[j], 164f, diameter);
+                float diameter = tierIdx == 10 ? 90f : 84f;
+                CreateEvoPinnedSlot(evoCard.transform, tierIdx, botXs[j], 158f, diameter);
             }
+
+            RefreshEvolutionUnlockVisuals();
         }
 
         private void CreateEvoPinnedSlot(Transform cardTransform, int tierIndex, float xFromLeft, float yFromTop, float diameter)
@@ -806,7 +816,7 @@ namespace SatisfyRings.UI
             ring.sprite = ProceduralSprites.GetUiSprite(tierIndex == 10 ? "circle_btn_gold" : "circle_btn_dark");
             ring.preserveAspect = true;
             ring.color = Color.white;
-            ring.raycastTarget = false; // Display-only progression: tapping a cat never opens an info popup!
+            ring.raycastTarget = true;
             _evolutionHighlightRings[tierIndex] = ring;
 
             var rt = slot.GetComponent<RectTransform>();
@@ -823,6 +833,51 @@ namespace SatisfyRings.UI
             img.preserveAspect = true;
             img.raycastTarget = false;
             Stretch(img.rectTransform, 0.10f, 0.10f, 0.90f, 0.90f);
+            _evolutionCatPortraits[tierIndex] = img;
+
+            var lockTxt = CreateText(slot.transform, "?", 38, FontStyle.Bold, new Color(0.56f, 0.66f, 0.88f, 0.95f));
+            lockTxt.raycastTarget = false;
+            Stretch(lockTxt.rectTransform, 0f, 0f, 1f, 1f);
+            _evolutionLockLabels[tierIndex] = lockTxt.gameObject;
+
+            int capturedTier = tierIndex;
+            slot.AddComponent<UIButtonSpring>();
+            var slotBtn = slot.AddComponent<Button>();
+            slotBtn.targetGraphic = ring;
+            slotBtn.transition = Selectable.Transition.None;
+            slotBtn.onClick.AddListener(() =>
+            {
+                if (_gm != null && !_gm.IsMemeTierUnlocked(capturedTier))
+                {
+                    HapticService.Trigger(HapticStrength.Light);
+                    _gm.ShowToast(Localization.IsRussian
+                        ? "Сначала открой этого кота в игре!"
+                        : "Merge up to this cat to unlock its meme!");
+                    return;
+                }
+                ProceduralAudio.Instance?.PlayCatPreview(capturedTier);
+                HapticService.Trigger(HapticStrength.Light);
+                ShowCatInfo(capturedTier);
+            });
+        }
+
+        private void HandleMemeTierUnlocked(int _)
+        {
+            RefreshPortraits();
+            RefreshEvolutionUnlockVisuals();
+        }
+
+        private void RefreshEvolutionUnlockVisuals()
+        {
+            if (_evolutionCatPortraits == null) return;
+            for (int i = 0; i < _evolutionCatPortraits.Length; i++)
+            {
+                bool unlocked = _gm == null || _gm.IsMemeTierUnlocked(i);
+                if (_evolutionCatPortraits[i] != null)
+                    _evolutionCatPortraits[i].color = unlocked ? Color.white : new Color(0.05f, 0.07f, 0.16f, 0.95f);
+                if (_evolutionLockLabels != null && i < _evolutionLockLabels.Length && _evolutionLockLabels[i] != null)
+                    _evolutionLockLabels[i].SetActive(!unlocked);
+            }
         }
 
         // ================= PAUSE, SETTINGS & RESET POPUPS =================
@@ -1198,9 +1253,9 @@ namespace SatisfyRings.UI
             if (_gm == null) return;
             RefreshShop();
             if (_removeBtnText != null)
-                _removeBtnText.text = Localization.ChargeLabel(Localization.RemoveSkill, _gm.RemoveCharges);
+                _removeBtnText.text = _gm.RemoveCharges.ToString();
             if (_shakeBtnText != null)
-                _shakeBtnText.text = Localization.ChargeLabel(Localization.ShakeSkill, _gm.ShakeCharges);
+                _shakeBtnText.text = _gm.ShakeCharges.ToString();
         }
 
         private void OpenSettings()
@@ -1353,15 +1408,15 @@ namespace SatisfyRings.UI
             _catInfoPopup = CreateFullScreenPanel("CatInfoPopup", new Color(0.04f, 0.05f, 0.11f, 0.84f));
             var card = CreateCenteredCard(_catInfoPopup.transform, 1020f, 880f);
 
-            // Top-right Close squircle (✕) just like MODALS, DIALOGS & POPUPS -> ПОЛУЧЕНО! / REWARD
-            var closeX = CreateCircleIconButton(card.transform, "squircle_btn_indigo", "icon_close", 88f, 38f, () => _catInfoPopup.SetActive(false));
+            // Top-right Close squircle (✕) cleanly above the golden portrait frame
+            var closeX = CreateCircleIconButton(card.transform, "squircle_btn_indigo", "icon_close", 76f, 34f, () => _catInfoPopup.SetActive(false));
             var cxRect = closeX.GetComponent<RectTransform>();
             cxRect.anchorMin = new Vector2(1f, 1f);
             cxRect.anchorMax = new Vector2(1f, 1f);
             cxRect.pivot = new Vector2(1f, 1f);
-            cxRect.anchoredPosition = new Vector2(-24f, -24f);
+            cxRect.anchoredPosition = new Vector2(-18f, -16f);
 
-            var box = CreateVBox(card.transform, "CatInfoBox", 14f, new RectOffset(44, 44, 38, 34));
+            var box = CreateVBox(card.transform, "CatInfoBox", 14f, new RectOffset(44, 44, 96, 34));
             Stretch(box, 0f, 0f, 1f, 1f);
             box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
 
@@ -1372,8 +1427,18 @@ namespace SatisfyRings.UI
             portraitObj.transform.SetParent(portraitCard.transform, false);
             _catInfoPortrait = portraitObj.AddComponent<Image>();
             _catInfoPortrait.preserveAspect = true;
-            _catInfoPortrait.raycastTarget = false;
+            _catInfoPortrait.raycastTarget = true;
             Stretch(_catInfoPortrait.rectTransform, 0.22f, 0.04f, 0.78f, 0.96f);
+            var pSpring = portraitObj.AddComponent<UIButtonSpring>();
+            var pBtn = portraitObj.AddComponent<Button>();
+            pBtn.targetGraphic = _catInfoPortrait;
+            pBtn.transition = Selectable.Transition.None;
+            pBtn.onClick.AddListener(() =>
+            {
+                pSpring.Punch();
+                ProceduralAudio.Instance?.PlayCatPreview(_activeCatInfoTier);
+                HapticService.Trigger(HapticStrength.Light);
+            });
 
             _catInfoName = CreateText(box, "", 68, FontStyle.Bold, CocoaText);
             _catInfoName.resizeTextForBestFit = true;
@@ -1400,9 +1465,10 @@ namespace SatisfyRings.UI
 
         private void ShowCatInfo(int tierIndex)
         {
-            Debug.Log($"[UI] ShowCatInfo {tierIndex}");
             if (_catInfoPopup == null) return;
+            if (_gm != null && !_gm.IsMemeTierUnlocked(tierIndex)) return;
             int idx = Mathf.Clamp(tierIndex, 0, CatCatalog.MergeTierCats.Length - 1);
+            _activeCatInfoTier = idx;
             var skin = CatCatalog.MergeTierCats[idx];
             if (_catInfoPortrait != null)
                 _catInfoPortrait.sprite = ProceduralSprites.GetCatSprite(skin);
@@ -1431,6 +1497,9 @@ namespace SatisfyRings.UI
         private void RefreshPortraits()
         {
             if (_gm == null) return;
+            _menuHeroTier = _gm.HighestUnlockedTier;
+            if (_menuHeroImg != null)
+                _menuHeroImg.sprite = ProceduralSprites.GetCatSprite(CatCatalog.MergeTierCats[_menuHeroTier]);
             if (_menuBestText != null)
                 _menuBestText.text = Localization.BestLine(_gm.BestScore);
             if (_hudBestText != null)
@@ -1455,7 +1524,7 @@ namespace SatisfyRings.UI
                 _pausePopup.SetActive(false);
             if (state != GameState.Playing && _settingsPopup != null)
                 _settingsPopup.SetActive(false);
-            if (state != GameState.Playing && _catInfoPopup != null)
+            if (_catInfoPopup != null)
                 _catInfoPopup.SetActive(false);
             if (state != GameState.Playing && _resetConfirmPopup != null)
                 _resetConfirmPopup.SetActive(false);
@@ -1473,6 +1542,7 @@ namespace SatisfyRings.UI
             {
                 RefreshPortraits();
                 RefreshSkillLabels();
+                RefreshEvolutionUnlockVisuals();
                 if (_onboardingBanner != null)
                     _onboardingBanner.SetActive(!_gm.OnboardingCompleted);
                 UpdateEvolutionRings(-1);
@@ -1676,6 +1746,77 @@ namespace SatisfyRings.UI
             btn.targetGraphic = img;
             btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(onClick);
+            return btn;
+        }
+
+        private static Button CreateCompactActionCircleButton(
+            Transform parent,
+            string defaultCircle,
+            string pressedCircle,
+            string iconSpriteName,
+            float diameter,
+            UnityEngine.Events.UnityAction onClick,
+            out Image bgImage,
+            out Image iconImage,
+            out Text countBadgeText)
+        {
+            var obj = new GameObject($"ActionCircle_{iconSpriteName}");
+            obj.transform.SetParent(parent, false);
+            bgImage = obj.AddComponent<Image>();
+            var defSpr = ProceduralSprites.GetUiSprite(defaultCircle);
+            var prsSpr = ProceduralSprites.GetUiSprite(pressedCircle);
+            bgImage.sprite = defSpr;
+            bgImage.preserveAspect = true;
+            bgImage.color = Color.white;
+
+            var rt = obj.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(diameter, diameter);
+            AddLayoutWidth(obj, diameter);
+            AddLayoutHeight(obj, diameter);
+
+            obj.AddComponent<UIButtonSpring>();
+            var btn = obj.AddComponent<Button>();
+            btn.targetGraphic = bgImage;
+            btn.transition = Selectable.Transition.SpriteSwap;
+            btn.spriteState = new SpriteState
+            {
+                pressedSprite = prsSpr,
+                highlightedSprite = defSpr,
+                selectedSprite = defSpr,
+                disabledSprite = ProceduralSprites.GetUiSprite("circle_locked")
+            };
+            btn.onClick.AddListener(onClick);
+
+            var icObj = new GameObject("ActionIcon");
+            icObj.transform.SetParent(obj.transform, false);
+            iconImage = icObj.AddComponent<Image>();
+            iconImage.sprite = ProceduralSprites.GetUiSprite(iconSpriteName);
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            var icRt = icObj.GetComponent<RectTransform>();
+            icRt.anchorMin = new Vector2(0.5f, 0.5f);
+            icRt.anchorMax = new Vector2(0.5f, 0.5f);
+            icRt.sizeDelta = new Vector2(diameter * 0.60f, diameter * 0.60f);
+
+            // Compact bottom-right circular count badge (no words, just crisp charge digit!)
+            var badgeObj = new GameObject("CountBadge");
+            badgeObj.transform.SetParent(obj.transform, false);
+            var badgeImg = badgeObj.AddComponent<Image>();
+            badgeImg.sprite = ProceduralSprites.GetUiSprite("circle_btn_dark");
+            badgeImg.preserveAspect = true;
+            badgeImg.raycastTarget = false;
+            var bRt = badgeObj.GetComponent<RectTransform>();
+            bRt.anchorMin = new Vector2(1f, 0f);
+            bRt.anchorMax = new Vector2(1f, 0f);
+            bRt.pivot = new Vector2(1f, 0f);
+            bRt.anchoredPosition = new Vector2(4f, -4f);
+            bRt.sizeDelta = new Vector2(42f, 42f);
+
+            countBadgeText = CreateText(badgeObj.transform, "1", 26, FontStyle.Bold, Color.white);
+            countBadgeText.fontSize = 26;
+            countBadgeText.raycastTarget = false;
+            Stretch(countBadgeText.rectTransform, 0f, 0f, 1f, 1f);
+
             return btn;
         }
 

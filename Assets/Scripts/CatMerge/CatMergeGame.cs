@@ -15,7 +15,7 @@ namespace SatisfyRings.CatMerge
     public class CatMergeGame : MonoBehaviour
     {
         public const float TopHudCanvasHeight = 236f;
-        public const float BottomPanelCanvasHeight = 416f;
+        public const float BottomPanelCanvasHeight = 352f;
 
         private const float BaseFloorY = -5.45f;
         private const float BaseJarHalfWidth = 4.05f;
@@ -742,6 +742,8 @@ namespace SatisfyRings.CatMerge
 
         private CatOrb SpawnPhysicalCat(int tier, Vector3 pos, bool fromMerge)
         {
+            if (tier >= 0)
+                GameManager.Instance?.UnlockMemeTier(tier);
             float radius = GetDropRadius(tier);
             var obj = CreateCatOrbVisual($"CatOrb_{tier}", tier, pos);
             var orb = obj.AddComponent<CatOrb>();
@@ -1168,8 +1170,14 @@ namespace SatisfyRings.CatMerge
                 Destroy(spark.gameObject);
         }
 
-        private static bool IsPointerOverUI()
+        private bool IsPointerOverUI()
         {
+            if (_mainCam != null)
+            {
+                float wy = _mainCam.ScreenToWorldPoint(Input.mousePosition).y;
+                if (wy < _floorY || wy > _spawnY + 1.55f)
+                    return true;
+            }
             if (EventSystem.current == null) return false;
             if (EventSystem.current.IsPointerOverGameObject()) return true;
             if (Input.touchCount > 0)
