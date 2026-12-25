@@ -11,7 +11,7 @@ namespace SatisfyRings.Editor
         private const string ProductName = "CatBalls";
         private const string BundleId = "com.cats.balls";
         private const string Version = "0.1.0";
-        private const int BuildNumber = 7; // Must grow with every store upload.
+        private const int BuildNumber = 8; // Must grow with every store upload.
 
         [MenuItem("CatBalls/Setup Mobile Settings (iOS & Android)")]
         public static void ConfigureMobileSettings()

@@ -102,6 +102,10 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             archive
 
+          PLIST=$(find build/CatBalls.xcarchive/Products/Applications -maxdepth 2 -name Info.plist | head -n 1)
+          [ "$(/usr/libexec/PlistBuddy -c 'Print ITSAppUsesNonExemptEncryption' "$PLIST")" = false ] || { echo "::error::Info.plist does not answer Apple's encryption question"; exit 1; }
+          echo "Encryption answer found in Info.plist"
+
           mkdir -p build/Payload
           cp -R build/CatBalls.xcarchive/Products/Applications/*.app build/Payload/
           cd build
