@@ -66,6 +66,7 @@ namespace SatisfyRings.Editor
             for (int i = 1; i < CatCatalog.MergeTierRadii.Length; i++)
                 if (CatCatalog.MergeTierRadii[i] <= CatCatalog.MergeTierRadii[i - 1]) monotonic = false;
             Assert(monotonic, "Merge tier radii strictly increase");
+            Assert(CatCatalog.EndlessDropTiers > 1 && CatCatalog.EndlessDropTiers < CatCatalog.MaxTier, "Endless mode drops only smaller cats");
 
             // Players tell tiers apart by portrait and name. Breed only styles the procedural
             // fallback art, so two tiers may share one.

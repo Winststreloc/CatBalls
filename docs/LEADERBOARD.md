@@ -19,7 +19,7 @@ Until this board exists, the leaderboard screen says it cannot be reached.
 - The main menu shows the top three. It loads them only for players who joined; everyone else sees empty places and a Join button.
 - Scores earned offline are sent the next time the main menu or leaderboard opens, or a game ends.
 - Best scores from before this feature are not sent, because they were earned under other point rules.
-- **When a released version changes how endless points are earned**, raise `LeaderboardService.ScoreRulesVersion` and create the matching board (`endless_best_v2` and so on).
+- **When a released version changes how endless points are earned**, raise `LeaderboardService.ScoreRulesVersion` and create the matching board (`endless_best_v2` and so on). Exception: the harder endless mode in 0.1.0 stays on `endless_best_v1`, by the owner's decision.
 
 ## Limits
 - The score comes from the phone, so a determined cheater can send a false one. Remove such entries in the dashboard.

@@ -81,7 +81,7 @@ namespace SatisfyRings.Core
             },
             new LevelDef
             {
-                Id = "l03", TargetTier = 5, MaxDrops = 24, MaxDropTier = 3, TenCatChain = true,
+                Id = "l03", TargetTier = 5, MaxDrops = 25, MaxDropTier = 3, TenCatChain = true,
                 Star3DropsLeft = 8, Star2DropsLeft = 3
             },
             new LevelDef
@@ -91,12 +91,12 @@ namespace SatisfyRings.Core
             },
             new LevelDef
             {
-                Id = "l05", TargetTier = 4, MaxDrops = 16, MaxDropTier = 2, AllowRemove = true,
+                Id = "l05", TargetTier = 4, MaxDrops = 17, MaxDropTier = 2, AllowRemove = true,
                 Star3DropsLeft = 6, Star2DropsLeft = 2
             },
             new LevelDef
             {
-                Id = "l06", TargetTier = 4, MaxDrops = 14, MaxDropTier = 2, ShakeCharges = 2,
+                Id = "l06", TargetTier = 4, MaxDrops = 15, MaxDropTier = 2, ShakeCharges = 2,
                 Star3DropsLeft = 5, Star2DropsLeft = 2
             },
             new LevelDef

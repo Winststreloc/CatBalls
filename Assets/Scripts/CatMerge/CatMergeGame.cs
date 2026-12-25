@@ -441,7 +441,10 @@ namespace SatisfyRings.CatMerge
             if (_level != null && _level.HeavyChance > 0f && Random.value < _level.HeavyChance)
                 return -1;
 
-            int maxTier = _level != null ? Mathf.Clamp(_level.MaxDropTier, 0, CatCatalog.MaxTier) : 2;
+            if (_level == null)
+                return Random.Range(0, CatCatalog.EndlessDropTiers);
+
+            int maxTier = Mathf.Clamp(_level.MaxDropTier, 0, CatCatalog.MaxTier);
             float roll = Random.value;
             if (roll < 0.45f) return 0;
             if (roll < 0.77f) return Mathf.Min(1, maxTier);
@@ -703,7 +706,6 @@ namespace SatisfyRings.CatMerge
                 if (orb == null || orb.IsMerged || orb.Body == null) continue;
                 float side = Random.Range(0f, 1f) < 0.5f ? -1f : 1f;
                 Vector2 impulse = new Vector2(side * Random.Range(2.6f, 4.4f), Random.Range(1.2f, 2.4f));
-                orb.AllowShakeLift(0.55f);
                 orb.Body.AddForce(impulse, ForceMode2D.Impulse);
                 orb.Body.AddTorque(Random.Range(-1.5f, 1.5f), ForceMode2D.Impulse);
             }
@@ -720,7 +722,7 @@ namespace SatisfyRings.CatMerge
             GameManager.Instance?.CompleteOnboarding();
 
             float jitterX = Random.Range(-0.012f, 0.012f);
-            SpawnPhysicalCat(_currentTier, new Vector3(_aimX + jitterX, _spawnY, 0f), false);
+            SpawnPhysicalCat(_currentTier, new Vector3(_aimX + jitterX, _spawnY, 0f), Vector2.zero, false);
             ProceduralAudio.Instance?.PlayBounce(0.85f);
             HapticService.Trigger(HapticStrength.Light);
 
@@ -740,14 +742,19 @@ namespace SatisfyRings.CatMerge
             }
         }
 
-        private CatOrb SpawnPhysicalCat(int tier, Vector3 pos, bool fromMerge)
+        private CatOrb SpawnPhysicalCat(int tier, Vector3 pos, Vector2 velocity, bool fromMerge)
         {
             if (tier >= 0)
                 GameManager.Instance?.UnlockMemeTier(tier);
             float radius = GetDropRadius(tier);
-            var obj = CreateCatOrbVisual($"CatOrb_{tier}", tier, pos);
+            float startRadius = fromMerge ? GetDropRadius(tier - 1) : radius;
+            var obj = new GameObject($"CatOrb_{tier}");
+            obj.transform.SetParent(_arenaRoot, false);
+            obj.transform.position = pos;
+            var visual = CreateCatOrbVisual("Visual", tier, pos);
+            visual.transform.SetParent(obj.transform, true);
             var orb = obj.AddComponent<CatOrb>();
-            orb.Initialize(this, tier, radius, tier < 0 ? HeavyGravityScale : GravityScale, fromMerge);
+            orb.Initialize(this, visual.transform, tier, radius, startRadius, tier < 0 ? HeavyGravityScale : GravityScale, velocity, fromMerge);
             _orbs.Add(orb);
             return orb;
         }
@@ -860,12 +867,15 @@ namespace SatisfyRings.CatMerge
             int newTier = a.Tier + 1;
             Vector3 mid = (a.transform.position + b.transform.position) * 0.5f;
 
+            // Equal cats have equal mass, so the average velocity keeps their momentum.
+            Vector2 velocity = (a.Body.linearVelocity + b.Body.linearVelocity) * 0.5f;
+
             _orbs.Remove(a);
             _orbs.Remove(b);
             Destroy(a.gameObject);
             Destroy(b.gameObject);
 
-            SpawnPhysicalCat(newTier, mid, true);
+            SpawnPhysicalCat(newTier, mid, velocity, true);
             SpawnMergeStars(mid, CatCatalog.MergeTierCats[newTier].FurColor, newTier);
 
             _mascot?.Celebrate();
