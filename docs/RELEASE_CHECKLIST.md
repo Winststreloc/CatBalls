@@ -5,7 +5,7 @@
 - [ ] **Support email.** Replace both `SUPPORT EMAIL NOT SET` markers in `PRIVACY_POLICY.md`. Google Play requires a contact email, and the App Store requires a support URL.
 - [ ] **Asset rights.** Clear or replace every item in [ASSET_RIGHTS.md](ASSET_RIGHTS.md).
 - [ ] **Cat names.** Several names do not match their pictures. For example, "Siamese" is a ginger cat and "Lion" appears to be a close-up of the same white cat as "Smudge".
-- [ ] **Leaderboard.** Create the board `endless_best_v1` in the Unity Dashboard by following [LEADERBOARD.md](LEADERBOARD.md). Until then the leaderboard screen says it cannot be reached. Do not change the Unity cloud project ID in `ProjectSettings.asset`.
+- [ ] **Leaderboard.** Create the board `endless_best_v2` in the Unity Dashboard by following [LEADERBOARD.md](LEADERBOARD.md). Until then the leaderboard screen says it cannot be reached. Do not change the Unity cloud project ID in `ProjectSettings.asset`.
 - [x] **Bundle ID.** `com.cats.balls`, as registered in App Store Connect. Android uses the same ID. It cannot be changed after the first upload.
 
 ## Crash reporting and analytics

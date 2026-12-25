@@ -4,11 +4,17 @@ using UnityEngine;
 namespace SatisfyRings.CatMerge
 {
     /// <summary>
-    /// Cute bouncy cat sphere with real 2D physics, live facial expressions,
-    /// and optional Sleepy Cat animation state (kept for future game modes).
+    /// Round cat with 2D physics, live facial expressions, and optional Sleepy Cat animation
+    /// state (kept for future game modes). This object carries the body and collider and is never
+    /// scaled: scaling it would rebuild the collider, repeat its collisions and push its neighbours.
+    /// All squash and pop animation happens on the separate visual child.
     /// </summary>
     public class CatOrb : MonoBehaviour
     {
+        private const float ColliderShare = 0.96f; // Matches round cat head edge so cats sit flush against jar glass & each other
+        private const float GrowSeconds = 0.18f;
+        private const float MaxFallSpeed = 11f;
+
         private static int _nextOrbId;
         private static PhysicsMaterial2D _sharedMaterial;
 
@@ -18,13 +24,13 @@ namespace SatisfyRings.CatMerge
             _sharedMaterial = null;
         }
 
-        /// <summary>One shared low-friction, bounceless material for every cat and jar wall.</summary>
+        /// <summary>One shared bounceless material with enough grip to stop endless sliding, for every cat and jar wall.</summary>
         public static PhysicsMaterial2D SharedMaterial
         {
             get
             {
                 if (_sharedMaterial == null)
-                    _sharedMaterial = new PhysicsMaterial2D("CatPhysicsMat") { bounciness = 0f, friction = 0.06f };
+                    _sharedMaterial = new PhysicsMaterial2D("CatPhysicsMat") { bounciness = 0f, friction = 0.4f };
                 return _sharedMaterial;
             }
         }
@@ -46,17 +52,25 @@ namespace SatisfyRings.CatMerge
         private GameObject _sleepBadge;
         private CatExpression _currentExpr = CatExpression.Normal;
 
-        private float _baseDiameter;
+        private Transform _visual;
+        private CircleCollider2D _collider;
+        private float _startRadius;
+        private float _currentRadius;
+        private float _growth = 1f;
         private float _popAnim;
         private float _squashAnim;
         private float _happyTimer;
         private float _nextBlinkTimer;
         private float _blinkDuration;
-        private float _shakeGraceTimer;
         private bool _isPanicking;
         private bool _exploding;
 
-        public void Initialize(CatMergeGame owner, int tier, float radius, float gravityScale, bool fromMerge, bool sleepy = false)
+        /// <summary>
+        /// A merged cat starts at the size of the cats it came from and grows to its own, so it eases
+        /// its neighbours aside instead of appearing inside them.
+        /// </summary>
+        public void Initialize(CatMergeGame owner, Transform visual, int tier, float radius, float startRadius,
+            float gravityScale, Vector2 velocity, bool fromMerge, bool sleepy = false)
         {
             OrbId = ++_nextOrbId;
             _owner = owner;
@@ -65,11 +79,14 @@ namespace SatisfyRings.CatMerge
             Radius = radius;
             IsSleepy = sleepy;
             _skin = CatCatalog.MergeTierCats[Mathf.Clamp(tier, 0, CatCatalog.MergeTierCats.Length - 1)];
-            _sr = GetComponent<SpriteRenderer>();
-            var earsTr = transform.Find("CatEars");
+            _visual = visual;
+            _sr = visual.GetComponent<SpriteRenderer>();
+            var earsTr = visual.Find("CatEars");
             _earsSr = earsTr != null ? earsTr.GetComponent<SpriteRenderer>() : null;
 
-            _baseDiameter = radius * 2f;
+            _startRadius = startRadius;
+            _currentRadius = startRadius;
+            _growth = startRadius < radius ? 0f : 1f;
             _popAnim = fromMerge ? 1f : 0f;
             _happyTimer = fromMerge ? 0.90f : 0f;
             _nextBlinkTimer = Random.Range(2.2f, 5.4f);
@@ -81,17 +98,19 @@ namespace SatisfyRings.CatMerge
             Body.interpolation = RigidbodyInterpolation2D.Interpolate;
 #if UNITY_6000_0_OR_NEWER
             Body.linearDamping = 0.22f;
-            Body.angularDamping = 0.25f;
+            Body.angularDamping = 4f;
+            Body.linearVelocity = velocity;
 #else
             Body.drag = 0.22f;
-            Body.angularDrag = 0.25f;
+            Body.angularDrag = 4f;
+            Body.velocity = velocity;
 #endif
 
-            var col = gameObject.AddComponent<CircleCollider2D>();
-            col.radius = 0.48f; // Matches round cat head edge so cats sit flush against jar glass & each other
-            col.sharedMaterial = SharedMaterial;
+            _collider = gameObject.AddComponent<CircleCollider2D>();
+            _collider.radius = _currentRadius * ColliderShare;
+            _collider.sharedMaterial = SharedMaterial;
 
-            transform.localScale = Vector3.one * _baseDiameter;
+            _visual.localScale = Vector3.one * (_currentRadius * 2f);
 
             if (IsSleepy)
             {
@@ -119,7 +138,7 @@ namespace SatisfyRings.CatMerge
         private void CreateHeavyBadge()
         {
             var badge = new GameObject("HeavyKg");
-            badge.transform.SetParent(transform, false);
+            badge.transform.SetParent(_visual, false);
             badge.transform.localPosition = new Vector3(0f, 0.50f, -0.1f);
             badge.transform.localScale = Vector3.one * 0.20f;
             var tm = badge.AddComponent<TextMesh>();
@@ -136,7 +155,7 @@ namespace SatisfyRings.CatMerge
         private void CreateSleepBadge()
         {
             _sleepBadge = new GameObject("SleepZzz");
-            _sleepBadge.transform.SetParent(transform, false);
+            _sleepBadge.transform.SetParent(_visual, false);
             _sleepBadge.transform.localPosition = new Vector3(0.32f, 0.46f, -0.1f);
             _sleepBadge.transform.localScale = Vector3.one * 0.08f;
             var tm = _sleepBadge.AddComponent<TextMesh>();
@@ -180,8 +199,6 @@ namespace SatisfyRings.CatMerge
             }
         }
 
-        public void AllowShakeLift(float duration = 0.55f) => _shakeGraceTimer = duration;
-
         public void SetPanic(bool panic) => _isPanicking = panic;
 
         public void MarkMerged() => IsMerged = true;
@@ -210,7 +227,8 @@ namespace SatisfyRings.CatMerge
                 sy *= (1f - s);
             }
 
-            transform.localScale = new Vector3(_baseDiameter * sx, _baseDiameter * sy, 1f);
+            float diameter = _currentRadius * 2f;
+            _visual.localScale = new Vector3(diameter * sx, diameter * sy, 1f);
 
             if (IsSleepy)
             {
@@ -265,25 +283,26 @@ namespace SatisfyRings.CatMerge
         {
             if (_exploding || IsMerged || Body == null) return;
 
-            if (_shakeGraceTimer > 0f)
+            if (_growth < 1f)
             {
-                _shakeGraceTimer -= Time.fixedDeltaTime;
-                return;
+                _growth = Mathf.Min(1f, _growth + Time.fixedDeltaTime / GrowSeconds);
+                _currentRadius = Mathf.Lerp(_startRadius, Radius, _growth * (2f - _growth));
+                _collider.radius = _currentRadius * ColliderShare;
             }
 
-            // Strictly kill ALL upward velocity (from depenetration or impacts) so cats NEVER jump!
+            // Air drag: a long fall must not end in a hit that scatters the pile.
 #if UNITY_6000_0_OR_NEWER
             Vector2 v = Body.linearVelocity;
-            if (v.y > 0.10f)
+            if (v.y < -MaxFallSpeed)
             {
-                v.y = 0.10f;
+                v.y = -MaxFallSpeed;
                 Body.linearVelocity = v;
             }
 #else
             Vector2 v = Body.velocity;
-            if (v.y > 0.10f)
+            if (v.y < -MaxFallSpeed)
             {
-                v.y = 0.10f;
+                v.y = -MaxFallSpeed;
                 Body.velocity = v;
             }
 #endif

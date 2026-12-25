@@ -61,8 +61,14 @@ namespace SatisfyRings.Core
         };
 
         // Calibrated to full-width 11-tier reference proportions (inner width ~8.10u)
-        public static readonly float[] MergeTierRadii = { 0.27f, 0.35f, 0.45f, 0.57f, 0.72f, 0.90f, 1.10f, 1.32f, 1.52f, 1.72f, 1.91f };
+        public static readonly float[] MergeTierRadii = { 0.27f, 0.36f, 0.46f, 0.62f, 0.80f, 0.98f, 1.17f, 1.36f, 1.55f, 1.74f, 1.92f };
         public const int MaxTier = 10;
+
+        /// <summary>
+        /// Endless mode drops the smallest cats up to this count, all equally often. This is the main
+        /// difficulty setting: with 3 the jar almost never fills, with 5 a game lasts a few minutes.
+        /// </summary>
+        public const int EndlessDropTiers = 5;
 
         /// <summary>The meme cat that plays each companion in the interface, in the order of Skins.</summary>
         private static readonly int[] CompanionFaces = { 3, 0, 2, 6, 5, 7, 4 };
