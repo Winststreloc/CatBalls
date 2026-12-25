@@ -60,15 +60,16 @@ namespace SatisfyRings.Core
             Cat("meowdonalds", 7, CatBreed.MeowDonalds, CatRarity.Legendary, 0x9F9488, 0x4A3A31, 0xE79B99, 0xD9A441)
         };
 
-        // Calibrated to full-width 11-tier reference proportions (inner width ~8.10u)
-        public static readonly float[] MergeTierRadii = { 0.27f, 0.36f, 0.46f, 0.62f, 0.80f, 0.98f, 1.17f, 1.36f, 1.55f, 1.74f, 1.92f };
+        // For an inner width of ~8.10u. Only the three smallest cats drop, so the sizes set how fast the
+        // jar fills: with cats a quarter smaller a game lasts about twice as long.
+        public static readonly float[] MergeTierRadii = { 0.38f, 0.49f, 0.62f, 0.82f, 1.04f, 1.25f, 1.46f, 1.67f, 1.86f, 2.04f, 2.21f };
         public const int MaxTier = 10;
 
         /// <summary>
-        /// Endless mode drops the smallest cats up to this count, all equally often. This is the main
-        /// difficulty setting: with 3 the jar almost never fills, with 5 a game lasts a few minutes.
+        /// Endless mode drops the smallest cats up to this count, all equally often. The owner wants
+        /// three; tune the difficulty with MergeTierRadii instead.
         /// </summary>
-        public const int EndlessDropTiers = 5;
+        public const int EndlessDropTiers = 3;
 
         /// <summary>The meme cat that plays each companion in the interface, in the order of Skins.</summary>
         private static readonly int[] CompanionFaces = { 3, 0, 2, 6, 5, 7, 4 };
