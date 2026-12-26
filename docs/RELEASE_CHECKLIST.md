@@ -69,7 +69,7 @@ Test uploads (Google Play internal testing and TestFlight) can start before ever
 - [x] The four boosts, added by **Actions → CatBalls Google Play data**. The job never releases a build.
 - [ ] Listing text (English and Russian), contact details and icon from `store/google-play.json`. The same job can fill them in, but Google then sends the listing for review.
 - [ ] Fill in the privacy policy link, data safety form, content rating and target audience.
-- [ ] Add the feature graphic and phone screenshots.
+- [x] Feature graphic and phone screenshots (English and Russian) from `store/screenshots/google-play/`. The same job uploads them where the store has none.
 
 ## App Store
 - [x] Register the bundle ID and create the app in App Store Connect.
@@ -87,4 +87,4 @@ Test uploads (Google Play internal testing and TestFlight) can start before ever
 - [x] Listing text (English and Russian), category, age rating and the four boosts, filled in from `store/app-store.json` by **Actions → CatBalls App Store data**. The job fills only empty fields, so change a filled one in App Store Connect. It never submits for review.
 - [ ] Fill in the privacy details (Apple has no API for them), content rights and review contact.
 - [x] **Encryption question.** From build 8 on, `IosExportCompliance.cs` answers it with "no non-exempt encryption". The game only makes HTTPS requests, and [Unity says](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/iphone/ios-building-and-delivering/ios-encryption-export-regulations) its iOS player uses no non-exempt encryption. Review this before adding a package or code that encrypts data itself.
-- [ ] Add iPhone screenshots. The project also targets iPad, so iPad screenshots are needed too, unless you limit it to iPhone.
+- [x] iPhone and iPad screenshots (English and Russian) from `store/screenshots/`, uploaded by the same job where the store has none. Leaderboard names, scores and boost prices in them are samples typed in for the pictures. The iPad menu is left out: its cat is hidden behind its name there.

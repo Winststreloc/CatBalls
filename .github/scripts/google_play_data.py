@@ -98,7 +98,7 @@ class Play:
 
     def upload(self, path, file):
         send(self.root.replace("/androidpublisher/v3", "/upload/androidpublisher/v3") + path + "?uploadType=media",
-             file.read_bytes(), {**self.headers, "Content-Type": "image/png"}, "POST")
+             file.read_bytes(), {**self.headers, "Content-Type": "image/png" if file.suffix == ".png" else "image/jpeg"}, "POST")
 
     def change(self, what, action):
         """Runs one change, or only names it in a read run. A failure does not stop the other changes."""
@@ -149,10 +149,20 @@ def sync_listing(play, want):
         for language in sorted(have):
             pictures = {kind: len(play.call("GET", f"{edit}/listings/{language}/{kind}").get("images", [])) for kind in IMAGES}
             print(f"  {language} pictures:", pictures)
-            # Other languages show the default language's pictures.
+            if language in want["phoneScreenshots"]:
+                files = {"featureGraphic": [STORE / want["featureGraphic"]],
+                         "phoneScreenshots": sorted((STORE / want["phoneScreenshots"][language]).glob("*.jpg"))}
+                assert 2 <= len(files["phoneScreenshots"]) <= 8, f"{language} must have 2 to 8 screenshots"
+                for kind, paths in files.items():
+                    if not pictures[kind]:
+                        changed |= play.change(f"{language} {kind}: {len(paths)}", lambda: [
+                            play.upload(f"{edit}/listings/{language}/{kind}", path) for path in paths])
+            # Other languages show the default language's icon.
             if language == details.get("defaultLanguage") and not pictures["icon"]:
                 changed |= play.change(f"{language} icon", lambda: play.upload(f"{edit}/listings/{language}/icon", STORE / want["icon"]))
-        if changed:
+        if changed and problems:
+            print("  NOT SAVED: a change above failed, so nothing was sent to Google")
+        elif changed:
             committed = play.change("listing saved and sent for review", lambda: play.call("POST", f"{edit}:commit"))
     finally:
         if not committed:
