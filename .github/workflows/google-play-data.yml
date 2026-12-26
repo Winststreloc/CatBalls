@@ -12,9 +12,6 @@ on:
         description: Fill in the listing, which also SENDS IT TO GOOGLE FOR REVIEW
         type: boolean
         default: false
-  # Temporary, until this file is on main and can be started by hand.
-  push:
-    branches: [ claude/project-thread-gv3jcf ]
 
 concurrency:
   group: google-play-data
@@ -35,5 +32,5 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           LISTING: ${{ inputs.send_listing && '--send-listing' || '' }}
-          APPLY: ${{ (inputs.apply || github.event_name == 'push') && '--apply' || '' }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
         run: python3 -u .github/scripts/google_play_data.py $APPLY $LISTING
