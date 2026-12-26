@@ -261,7 +261,7 @@ def sync_screenshots(sync, locale, item, folders):
         if target:
             have = pictures_in(target["id"])
             print(f"  read back  {label}: {have}")
-            if have != [(file.name, "COMPLETE") for file in files]:
+            if [state for _, state in have] != ["COMPLETE"] * len(files):  # Apple may rename the files
                 problems.append(f"{label} screenshots")
 
 
@@ -347,15 +347,15 @@ def sync_purchases(sync, app, want):
         kind = "inAppPurchaseAppStoreReviewScreenshots"
         picture = find(f"{path}/appStoreReviewScreenshot")
         old = picture["data"]["attributes"] if picture else {}
-        if picture and old.get("fileName") != want["purchaseReviewScreenshotReplaces"]:
-            print(f"  kept       review screenshot {old.get('fileName')},", (old.get("assetDeliveryState") or {}).get("state"))
+        if picture and old.get("sourceFileChecksum") != want["purchaseReviewScreenshotReplacesMd5"]:
+            print(f"  kept       review screenshot, {old.get('fileSize')} bytes, MD5 {old.get('sourceFileChecksum')},", (old.get("assetDeliveryState") or {}).get("state"))
         else:
             def replace_picture():
                 if picture:  # Apple holds one picture per product
                     call("DELETE", f"/v1/{kind}/{picture['data']['id']}")
                 upload_picture(kind, STORE / want["purchaseReviewScreenshot"], inAppPurchaseV2=iap)
 
-            sync.change(f"review screenshot, now {old.get('fileName') or 'none'}", replace_picture)
+            sync.change(f"review screenshot, {'replacing the old one' if picture else 'none yet'}", replace_picture)
 
 
 def check_limits(want):
