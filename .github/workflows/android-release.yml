@@ -1,8 +1,18 @@
 name: CatBalls Android App Bundle
 
-# Manual, because each run uses macOS minutes. Pull requests that change the Android build also run it.
+# Manual. Pull requests that change the Android build also run it.
 on:
   workflow_dispatch:
+    inputs:
+      track:
+        description: Also put the bundle on this Google Play testing track, which SENDS IT TO GOOGLE FOR REVIEW (alpha = closed testing)
+        type: choice
+        options: [none, internal, alpha]
+        default: none
+      bundle_run:
+        description: Number of an earlier run whose bundle to use, instead of building a new one
+        type: string
+        default: ''
   pull_request:
     paths:
       - .github/workflows/android-release.yml
@@ -17,7 +27,7 @@ permissions:
   contents: read
 
 jobs:
-  # Runs on Linux, so a wrong key or password shows up in seconds, before the wait for a Mac.
+  # A wrong key or password shows up in seconds, before the long build.
   check-key:
     name: Check the upload key
     runs-on: ubuntu-latest
@@ -52,7 +62,8 @@ jobs:
   build-aab:
     name: Build Android App Bundle
     needs: check-key
-    runs-on: macos-latest
+    if: ${{ !inputs.bundle_run }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Checkout repository
@@ -66,13 +77,13 @@ jobs:
           restore-keys: |
             Library-Android-
 
-      - name: Install Unity 6000.7.1f1 + Android modules via Unity CLI
+      # The Unity image does not fit beside the SDKs preinstalled on the runner.
+      - name: Free disk space
         run: |
-          curl -fsSL https://unity.com/install.sh | bash
-          export PATH="$HOME/.local/bin:$HOME/.unity/bin:/usr/local/bin:$PATH"
-          # The repository owner accepted the Android SDK and NDK licence terms on 2026-12-24.
-          unity install 6000.7.1f1 -m android --cm --accept-eula --architecture arm64
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+          df -h /
 
+      # The Unity image contains the Android SDK and NDK. The repository owner accepted their licence terms on 2026-12-24.
       # Signed with the upload key when the four ANDROID_* secrets exist, otherwise debug-signed.
       - name: Build .aab
         uses: game-ci/unity-builder@v4
@@ -83,6 +94,8 @@ jobs:
         with:
           unityVersion: 6000.7.1f1
           targetPlatform: Android
+          # Images for this Unity version are only published as version 4.
+          containerRegistryImageVersion: 4
           buildsPath: build
           buildName: CatBalls
           versioning: None
@@ -121,3 +134,35 @@ jobs:
           name: CatBalls-Android-AAB
           path: build/**/*.aab
           if-no-files-found: error
+
+  publish:
+    name: Put the bundle on a testing track
+    needs: [check-key, build-aab]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.track != 'none' && needs.check-key.result == 'success' && (needs.build-aab.result == 'success' || (needs.build-aab.result == 'skipped' && inputs.bundle_run)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: google-play-data
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download the bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: CatBalls-Android-AAB
+          path: bundle
+          run-id: ${{ inputs.bundle_run || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Upload to Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TRACK: ${{ inputs.track }}
+        run: |
+          set -euo pipefail
+          AAB=$(find bundle -name '*.aab' | head -n 1)
+          python3 -u .github/scripts/google_play_release.py "$AAB" "$TRACK"
