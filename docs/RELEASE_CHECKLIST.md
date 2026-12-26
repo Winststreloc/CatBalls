@@ -67,8 +67,9 @@ Test uploads (Google Play internal testing and TestFlight) can start before ever
 - [ ] Run **Actions → CatBalls Android App Bundle**, then upload the `.aab` in Play Console under Internal testing. Without the secrets the bundle has only a debug signature and Google Play will not accept it.
 - [ ] If the account is personal and was created after 13 November 2023, run a closed test with at least 12 testers for 14 days in a row. Google requires it before a public release.
 - [x] The four boosts, added by **Actions → CatBalls Google Play data**. The job never releases a build.
-- [ ] Listing text (English and Russian), contact details and icon from `store/google-play.json`. The same job can fill them in, but Google then sends the listing for review.
-- [ ] Fill in the privacy policy link, data safety form, content rating and target audience.
+- [x] Listing text (English and Russian), contact details and icon from `store/google-play.json`, filled in by the same job. Google sends the listing for review whenever the job saves it.
+- [x] Data safety form, sent by the same job from `store/google-play-data-safety.csv`. The answers follow [Store data forms](#store-data-forms); change both together.
+- [ ] Fill in the rest of App content in Play Console (Google has no API for it): privacy policy link, sign-in details, ads, content rating, target audience, government apps, financial features, health and trader status. Also choose the category.
 - [x] Feature graphic and phone screenshots (English and Russian) from `store/screenshots/google-play/`. The same job uploads them where the store has none.
 
 ## App Store

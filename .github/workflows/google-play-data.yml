@@ -12,6 +12,10 @@ on:
         description: Fill in the listing, which also SENDS IT TO GOOGLE FOR REVIEW
         type: boolean
         default: false
+      data_safety:
+        description: Replace the answers of the Data safety form
+        type: boolean
+        default: false
 
 concurrency:
   group: google-play-data
@@ -32,5 +36,6 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           LISTING: ${{ inputs.send_listing && '--send-listing' || '' }}
+          SAFETY: ${{ inputs.data_safety && '--data-safety' || '' }}
           APPLY: ${{ inputs.apply && '--apply' || '' }}
-        run: python3 -u .github/scripts/google_play_data.py $APPLY $LISTING
+        run: python3 -u .github/scripts/google_play_data.py $APPLY $LISTING $SAFETY
