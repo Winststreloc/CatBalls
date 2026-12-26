@@ -5,6 +5,11 @@
     "contactWebsite": "https://github.com/Winststreloc/CatBalls/blob/main/docs/SUPPORT.md"
   },
   "icon": "play-icon-512.png",
+  "featureGraphic": "screenshots/google-play/banner.jpg",
+  "phoneScreenshots": {
+    "en-US": "screenshots/google-play/en",
+    "ru-RU": "screenshots/google-play/ru"
+  },
   "listing": {
     "en-US": {
       "title": "CatBalls: Cozy Cat Drop",

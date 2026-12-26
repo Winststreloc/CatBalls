@@ -1,6 +1,6 @@
 name: CatBalls App Store data
 
-# Fills empty App Store Connect fields from store/app-store.json. It never overwrites, deletes or submits for review.
+# Fills empty App Store Connect fields and screenshots from store/. It replaces only its own old boost review picture and never submits for review.
 on:
   workflow_dispatch:
     inputs:

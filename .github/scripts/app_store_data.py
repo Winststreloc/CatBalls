@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compares App Store Connect with store/app-store.json and, with --apply, fills in what is empty.
 
-Never overwrites a filled field (except the version number), deletes anything or submits for review. The repository is public, so the
+Never overwrites a filled field (except the version number and the job's own old review picture of the boosts)
+and never submits for review. The repository is public, so the
 output names contact fields only as set or empty. Uses only the standard library and openssl, because the
 API key has the Admin role. Needs ASC_KEY_ID, ASC_ISSUER_ID and the key file path in ASC_KEY_FILE.
 """
@@ -202,18 +203,18 @@ def sync_version(sync, app, want):
                 "appStoreVersionLocalizations", {"locale": locale, **wanted},
                 appStoreVersion=ref("appStoreVersions", version["id"]))))
     for locale, item in sorted(have.items()):
-        sets = call("GET", f"/v1/appStoreVersionLocalizations/{item['id']}/appScreenshotSets")["data"]
-        print(f"  {locale} screenshots:", [s["attributes"]["screenshotDisplayType"] for s in sets] or "none")
+        if locale in want["screenshots"]:
+            sync_screenshots(sync, locale, item, want["screenshots"][locale])
     detail = find(f"/v1/appStoreVersions/{version['id']}/appStoreReviewDetail")
     contact = detail["data"]["attributes"] if detail else {}
     print("  review contact:", {key: "set" if contact.get(key) else "EMPTY" for key in
                                 ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")})
 
 
-def upload_review_screenshot(iap, path):
+def upload_picture(kind, path, **links):
+    """Reserves a place for the picture, sends its bytes and tells Apple that it is complete."""
     raw = path.read_bytes()
-    kind = "inAppPurchaseAppStoreReviewScreenshots"
-    made = call("POST", f"/v1/{kind}", resource(kind, {"fileName": path.name, "fileSize": len(raw)}, inAppPurchaseV2=iap))["data"]
+    made = call("POST", f"/v1/{kind}", resource(kind, {"fileName": path.name, "fileSize": len(raw)}, **links))["data"]
     for op in made["attributes"]["uploadOperations"]:
         request = urllib.request.Request(op["url"], data=raw[op["offset"]:op["offset"] + op["length"]], method=op["method"],
                                          headers={h["name"]: h["value"] for h in op["requestHeaders"]})
@@ -223,6 +224,45 @@ def upload_review_screenshot(iap, path):
             raise ApiError(error.code, "the picture upload was refused") from None
     call("PATCH", f"/v1/{kind}/{made['id']}", resource(
         kind, {"uploaded": True, "sourceFileChecksum": hashlib.md5(raw).hexdigest()}, made["id"]))
+
+
+def pictures_in(set_id):
+    """Returns the file name and state of each picture, waiting up to three minutes while Apple checks them."""
+    for attempt in range(19):
+        items = [i["attributes"] for i in call("GET", f"/v1/appScreenshotSets/{set_id}/appScreenshots", limit=50)["data"]]
+        states = [(i["fileName"], (i.get("assetDeliveryState") or {}).get("state")) for i in items]
+        if all(state in ("COMPLETE", "FAILED") for _, state in states):
+            break
+        time.sleep(10)
+    return states
+
+
+def sync_screenshots(sync, locale, item, folders):
+    path = f"/v1/appStoreVersionLocalizations/{item['id']}/appScreenshotSets"
+    sets = {s["attributes"]["screenshotDisplayType"]: s for s in call("GET", path, limit=50)["data"]}
+    print(f"  {locale} screenshot sizes in the store now:", sorted(sets) or "none")
+    for display, folder in folders.items():
+        label, files = f"{locale} {display}", sorted((STORE / folder).glob("*.jpg"))
+        assert 1 <= len(files) <= 10, f"{folder} must hold 1 to 10 pictures"
+        have = pictures_in(sets[display]["id"]) if display in sets else []
+        if have:
+            print(f"  kept       {label}: {have}")
+            continue
+
+        def upload():
+            target = sets.get(display) or call("POST", "/v1/appScreenshotSets", resource(
+                "appScreenshotSets", {"screenshotDisplayType": display},
+                appStoreVersionLocalization=ref("appStoreVersionLocalizations", item["id"])))["data"]
+            for file in files:
+                upload_picture("appScreenshots", file, appScreenshotSet=ref("appScreenshotSets", target["id"]))
+            return target
+
+        target = sync.change(f"{label}: {len(files)} screenshots", upload)
+        if target:
+            have = pictures_in(target["id"])
+            print(f"  read back  {label}: {have}")
+            if have != [(file.name, "COMPLETE") for file in files]:
+                problems.append(f"{label} screenshots")
 
 
 def set_price(iap, price):
@@ -304,11 +344,18 @@ def sync_purchases(sync, app, want):
         else:
             sync.change(f"price ${product['priceUSD']}", lambda: set_price(iap, product["priceUSD"]))
 
+        kind = "inAppPurchaseAppStoreReviewScreenshots"
         picture = find(f"{path}/appStoreReviewScreenshot")
-        if picture:
-            print("  kept       review screenshot,", (picture["data"]["attributes"].get("assetDeliveryState") or {}).get("state"))
+        old = picture["data"]["attributes"] if picture else {}
+        if picture and old.get("fileName") != want["purchaseReviewScreenshotReplaces"]:
+            print(f"  kept       review screenshot {old.get('fileName')},", (old.get("assetDeliveryState") or {}).get("state"))
         else:
-            sync.change("review screenshot", lambda: upload_review_screenshot(iap, STORE / want["purchaseReviewScreenshot"]))
+            def replace_picture():
+                if picture:  # Apple holds one picture per product
+                    call("DELETE", f"/v1/{kind}/{picture['data']['id']}")
+                upload_picture(kind, STORE / want["purchaseReviewScreenshot"], inAppPurchaseV2=iap)
+
+            sync.change(f"review screenshot, now {old.get('fileName') or 'none'}", replace_picture)
 
 
 def check_limits(want):
