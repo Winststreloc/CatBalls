@@ -51,7 +51,12 @@
     "socialMedia": false
   },
   "purchaseReviewNote": "Consumable boost for endless mode. To find it: open the app, tap the lightning button in the main menu, and the Boosts window opens with all four products. No login is needed.",
-  "purchaseReviewScreenshot": "boosts-review.png",
+  "purchaseReviewScreenshot": "boosts-review-prices.jpg",
+  "purchaseReviewScreenshotReplacesMd5": "ab9515f85786a74ea92f3e602af7a49e",
+  "screenshots": {
+    "en-US": { "APP_IPHONE_67": "screenshots/iphone-6.9/en", "APP_IPAD_PRO_3GEN_129": "screenshots/ipad-13/en" },
+    "ru": { "APP_IPHONE_67": "screenshots/iphone-6.9/ru", "APP_IPAD_PRO_3GEN_129": "screenshots/ipad-13/ru" }
+  },
   "purchases": [
     {
       "productId": "boost_remove_5",
