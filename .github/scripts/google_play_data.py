@@ -2,7 +2,8 @@
 """Compares Google Play Console with store/google-play.json and fills in what is empty.
 
 --apply adds the boosts. --send-listing fills in the store listing. That is separate, because Google does not let
-the API save this app's listing as a draft: saving also sends it for review.
+the API save this app's listing as a draft: saving also sends it for review. --data-safety replaces the answers of
+the Data safety form with store/google-play-data-safety.csv. Google offers no way to read them back.
 
 Never overwrites a filled field, deletes anything or releases a build. The boosts come from store/app-store.json,
 so both stores sell the same. The repository is public, so contact details are named only as set or empty.
@@ -220,10 +221,16 @@ def sync_products(play, products):
                                                            "purchaseOptionId": option_id}}]}))
 
 
+def send_data_safety(play, file):
+    print("\n== Data safety form")
+    play.change("data safety answers", lambda: play.call("POST", "/dataSafety", {"safetyLabels": file.read_text(encoding="utf-8")}))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--apply", action="store_true", help="add missing boosts; without it they are only shown")
     parser.add_argument("--send-listing", action="store_true", help="fill in the listing, which also sends it to Google for review")
+    parser.add_argument("--data-safety", action="store_true", help="replace the answers of the Data safety form")
     args = parser.parse_args()
     want = json.loads((STORE / "google-play.json").read_text(encoding="utf-8"))
     products = json.loads((STORE / "app-store.json").read_text(encoding="utf-8"))["purchases"]
@@ -234,7 +241,8 @@ def main():
         play = Play(want["packageName"])
     except ApiError as error:
         sys.exit(f"::error::Google refused the key: {error}")
-    for step, data, apply in ((sync_listing, want, args.send_listing), (sync_products, products, args.apply)):
+    for step, data, apply in ((sync_listing, want, args.send_listing), (sync_products, products, args.apply),
+                              (send_data_safety, STORE / "google-play-data-safety.csv", args.data_safety)):
         play.apply = apply
         try:
             step(play, data)
