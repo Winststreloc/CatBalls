@@ -1,6 +1,6 @@
 name: CatBalls Android App Bundle
 
-# Manual, because each run uses macOS minutes. Pull requests that change the Android build also run it.
+# Manual. Pull requests that change the Android build also run it.
 on:
   workflow_dispatch:
   pull_request:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  # Runs on Linux, so a wrong key or password shows up in seconds, before the wait for a Mac.
+  # A wrong key or password shows up in seconds, before the long build.
   check-key:
     name: Check the upload key
     runs-on: ubuntu-latest
@@ -52,7 +52,7 @@ jobs:
   build-aab:
     name: Build Android App Bundle
     needs: check-key
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Checkout repository
@@ -66,13 +66,13 @@ jobs:
           restore-keys: |
             Library-Android-
 
-      - name: Install Unity 6000.7.1f1 + Android modules via Unity CLI
+      # The Unity image does not fit beside the SDKs preinstalled on the runner.
+      - name: Free disk space
         run: |
-          curl -fsSL https://unity.com/install.sh | bash
-          export PATH="$HOME/.local/bin:$HOME/.unity/bin:/usr/local/bin:$PATH"
-          # The repository owner accepted the Android SDK and NDK licence terms on 2026-12-24.
-          unity install 6000.7.1f1 -m android --cm --accept-eula --architecture arm64
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+          df -h /
 
+      # The Unity image contains the Android SDK and NDK. The repository owner accepted their licence terms on 2026-12-24.
       # Signed with the upload key when the four ANDROID_* secrets exist, otherwise debug-signed.
       - name: Build .aab
         uses: game-ci/unity-builder@v4
@@ -83,6 +83,8 @@ jobs:
         with:
           unityVersion: 6000.7.1f1
           targetPlatform: Android
+          # Images for this Unity version are only published as version 4.
+          containerRegistryImageVersion: 4
           buildsPath: build
           buildName: CatBalls
           versioning: None
