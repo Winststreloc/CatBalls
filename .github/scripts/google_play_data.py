@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Compares Google Play Console with store/google-play.json and, with --apply, fills in what is empty.
+"""Compares Google Play Console with store/google-play.json and fills in what is empty.
+
+--apply adds the boosts. --send-listing fills in the store listing. That is separate, because Google does not let
+the API save this app's listing as a draft: saving also sends it for review.
 
 Never overwrites a filled field, deletes anything or releases a build. The boosts come from store/app-store.json,
 so both stores sell the same. The repository is public, so contact details are named only as set or empty.
@@ -32,13 +35,17 @@ class ApiError(Exception):
         self.status = status
 
 
-def send(url, data=None, headers=None, method="GET"):
+def send(url, data=None, headers=None, method="GET", attempt=0):
     request = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             text = response.read()
             return json.loads(text) if text else {}
     except urllib.error.HTTPError as error:
+        # Only reads are repeated: a failed write may have worked, and the next run shows what is missing.
+        if method == "GET" and error.code in (429, 500, 502, 503) and attempt < 3:
+            time.sleep(5 * (attempt + 1))
+            return send(url, data, headers, method, attempt + 1)
         try:
             found = json.loads(error.read())
             text = found["error"]["message"] if isinstance(found["error"], dict) else f"{found['error']}: {found.get('error_description')}"
@@ -80,9 +87,9 @@ def sign_in():
 
 
 class Play:
-    def __init__(self, package, apply):
+    def __init__(self, package):
         self.root = API + package
-        self.apply = apply
+        self.apply = False
         self.headers = {"Authorization": "Bearer " + sign_in(), "Content-Type": "application/json"}
 
     def call(self, method, path, body=None, **query):
@@ -146,12 +153,13 @@ def sync_listing(play, want):
             if language == details.get("defaultLanguage") and not pictures["icon"]:
                 changed |= play.change(f"{language} icon", lambda: play.upload(f"{edit}/listings/{language}/icon", STORE / want["icon"]))
         if changed:
-            # Google refuses this parameter where it would send changes for review by itself. Then nothing is saved.
-            committed = play.change("listing saved, not sent for review", lambda: play.call(
-                "POST", f"{edit}:commit", changesNotSentForReview="true"))
+            committed = play.change("listing saved and sent for review", lambda: play.call("POST", f"{edit}:commit"))
     finally:
         if not committed:
-            play.call("DELETE", edit)
+            try:
+                play.call("DELETE", edit)
+            except ApiError as error:  # An unsaved edit changes nothing and expires by itself.
+                print(f"  The unsaved edit was not removed: {error}")
 
 
 def money(price):
@@ -214,7 +222,8 @@ def sync_products(play, products):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--apply", action="store_true", help="fill in empty fields; without it nothing is changed")
+    parser.add_argument("--apply", action="store_true", help="add missing boosts; without it they are only shown")
+    parser.add_argument("--send-listing", action="store_true", help="fill in the listing, which also sends it to Google for review")
     args = parser.parse_args()
     want = json.loads((STORE / "google-play.json").read_text(encoding="utf-8"))
     products = json.loads((STORE / "app-store.json").read_text(encoding="utf-8"))["purchases"]
@@ -222,10 +231,11 @@ def main():
         for key, limit in (("title", 30), ("shortDescription", 80), ("fullDescription", 4000)):
             assert len(text[key]) <= limit, f"{language} {key} is over {limit} characters"
     try:
-        play = Play(want["packageName"], args.apply)
+        play = Play(want["packageName"])
     except ApiError as error:
         sys.exit(f"::error::Google refused the key: {error}")
-    for step, data in ((sync_listing, want), (sync_products, products)):
+    for step, data, apply in ((sync_listing, want, args.send_listing), (sync_products, products, args.apply)):
+        play.apply = apply
         try:
             step(play, data)
         except ApiError as error:
