@@ -1,5 +1,10 @@
 {
   "packageName": "com.cats.balls",
+  "details": {
+    "contactEmail": "goloologo@gmail.com",
+    "contactWebsite": "https://github.com/Winststreloc/CatBalls/blob/main/docs/SUPPORT.md"
+  },
+  "icon": "play-icon-512.png",
   "listing": {
     "en-US": {
       "title": "CatBalls: Cozy Cat Drop",

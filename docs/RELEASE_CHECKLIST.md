@@ -1,8 +1,8 @@
 # Release checklist
 
 ## Needs the owner's answer
-- [ ] **Privacy policy URL.** Publish `PRIVACY_POLICY.md` and set the address in `TelemetryService.PrivacyPolicyUrl`. It is still an `example.com` placeholder, so the Settings button opens a page that does not exist.
-- [ ] **Support email.** Replace both `SUPPORT EMAIL NOT SET` markers in `PRIVACY_POLICY.md`. Google Play requires a contact email, and the App Store requires a support URL.
+- [x] **Privacy policy URL.** [PRIVACY_POLICY.md](https://github.com/Winststreloc/CatBalls/blob/main/docs/PRIVACY_POLICY.md) on GitHub. The game opens it from build 10 on; build 9 and older still have the placeholder.
+- [x] **Support.** goloologo@gmail.com and [SUPPORT.md](https://github.com/Winststreloc/CatBalls/blob/main/docs/SUPPORT.md).
 - [ ] **Asset rights.** Clear or replace every item in [ASSET_RIGHTS.md](ASSET_RIGHTS.md).
 - [ ] **Cat names.** Several names do not match their pictures. For example, "Siamese" is a ginger cat and "Lion" appears to be a close-up of the same white cat as "Smudge".
 - [ ] **Leaderboard.** Create the board `endless_best_v1` in the Unity Dashboard by following [LEADERBOARD.md](LEADERBOARD.md). Until then the leaderboard screen says it cannot be reached. Do not change the Unity cloud project ID in `ProjectSettings.asset`.
@@ -66,8 +66,9 @@ Test uploads (Google Play internal testing and TestFlight) can start before ever
 
 - [ ] Run **Actions → CatBalls Android App Bundle**, then upload the `.aab` in Play Console under Internal testing. Without the secrets the bundle has only a debug signature and Google Play will not accept it.
 - [ ] If the account is personal and was created after 13 November 2023, run a closed test with at least 12 testers for 14 days in a row. Google requires it before a public release.
-- [ ] Fill in the data safety form, content rating and target audience.
-- [ ] Add the listing text, icon, feature graphic and phone screenshots.
+- [x] Listing text (English and Russian), contact details, icon and the four boosts, filled in from `store/google-play.json` by **Actions → CatBalls Google Play data**. The job fills only empty fields and never releases a build.
+- [ ] Fill in the privacy policy link, data safety form, content rating and target audience.
+- [ ] Add the feature graphic and phone screenshots.
 
 ## App Store
 - [x] Register the bundle ID and create the app in App Store Connect.
@@ -83,6 +84,6 @@ Test uploads (Google Play internal testing and TestFlight) can start before ever
 
 - [ ] Run **Actions → CatBalls iOS upload to TestFlight**. It signs and uploads the build but does not submit it for review.
 - [x] Listing text (English and Russian), category, age rating and the four boosts, filled in from `store/app-store.json` by **Actions → CatBalls App Store data**. The job fills only empty fields, so change a filled one in App Store Connect. It never submits for review.
-- [ ] Fill in the privacy details (Apple has no API for them), privacy policy link, support URL, copyright, content rights and review contact.
+- [ ] Fill in the privacy details (Apple has no API for them), content rights and review contact.
 - [x] **Encryption question.** From build 8 on, `IosExportCompliance.cs` answers it with "no non-exempt encryption". The game only makes HTTPS requests, and [Unity says](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/iphone/ios-building-and-delivering/ios-encryption-export-regulations) its iOS player uses no non-exempt encryption. Review this before adding a package or code that encrypts data itself.
 - [ ] Add iPhone screenshots. The project also targets iPad, so iPad screenshots are needed too, unless you limit it to iPhone.

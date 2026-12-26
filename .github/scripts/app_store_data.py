@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compares App Store Connect with store/app-store.json and, with --apply, fills in what is empty.
 
-Never overwrites a filled field, deletes anything or submits for review. The repository is public, so the
+Never overwrites a filled field (except the version number), deletes anything or submits for review. The repository is public, so the
 output names contact fields only as set or empty. Uses only the standard library and openssl, because the
 API key has the Admin role. Needs ASC_KEY_ID, ASC_ISSUER_ID and the key file path in ASC_KEY_FILE.
 """
@@ -160,14 +160,12 @@ def sync_app(sync, app, want):
     have = by_locale(f"/v1/appInfos/{info['id']}/appInfoLocalizations")
     print("  languages:", sorted(have))
     for locale, text in want["listing"].items():
-        wanted = {key: text[key] for key in ("name", "subtitle")}
+        wanted = {**{key: text[key] for key in ("name", "subtitle")}, "privacyPolicyUrl": want["privacyPolicyUrl"]}
         if locale in have:
             sync.fill(locale, "appInfoLocalizations", "/v1/appInfoLocalizations", have[locale], wanted)
         else:
-            sync.change(f"{locale} name, subtitle", lambda: call("POST", "/v1/appInfoLocalizations", resource(
+            sync.change(f"{locale} name, subtitle, privacy policy link", lambda: call("POST", "/v1/appInfoLocalizations", resource(
                 "appInfoLocalizations", {"locale": locale, **wanted}, appInfo=ref("appInfos", info["id"]))))
-    for locale, item in sorted(have.items()):
-        print(f"  {locale} privacy policy link:", "set" if item["attributes"].get("privacyPolicyUrl") else "EMPTY")
 
     rating = find(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")
     if rating:
@@ -189,20 +187,23 @@ def sync_version(sync, app, want):
         print("  No editable version")
         problems.append("version page")
         return
+    if version["attributes"]["versionString"] != want["version"]:
+        sync.change(f"version number {want['version']}", lambda: call("PATCH", f"/v1/appStoreVersions/{version['id']}", resource(
+            "appStoreVersions", {"versionString": want["version"]}, version["id"])))
+    sync.fill("version", "appStoreVersions", "/v1/appStoreVersions", version, {"copyright": want["copyright"]})
     have = by_locale(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")
     print("  languages:", sorted(have))
     for locale, text in want["listing"].items():
-        wanted = {key: text[key] for key in ("description", "keywords")}
+        wanted = {**{key: text[key] for key in ("description", "keywords")}, "supportUrl": want["supportUrl"]}
         if locale in have:
             sync.fill(locale, "appStoreVersionLocalizations", "/v1/appStoreVersionLocalizations", have[locale], wanted)
         else:
-            sync.change(f"{locale} description, keywords", lambda: call("POST", "/v1/appStoreVersionLocalizations", resource(
+            sync.change(f"{locale} description, keywords, support link", lambda: call("POST", "/v1/appStoreVersionLocalizations", resource(
                 "appStoreVersionLocalizations", {"locale": locale, **wanted},
                 appStoreVersion=ref("appStoreVersions", version["id"]))))
     for locale, item in sorted(have.items()):
         sets = call("GET", f"/v1/appStoreVersionLocalizations/{item['id']}/appScreenshotSets")["data"]
-        print(f"  {locale} support link: {'set' if item['attributes'].get('supportUrl') else 'EMPTY'},",
-              "screenshots:", [s["attributes"]["screenshotDisplayType"] for s in sets] or "none")
+        print(f"  {locale} screenshots:", [s["attributes"]["screenshotDisplayType"] for s in sets] or "none")
     detail = find(f"/v1/appStoreVersions/{version['id']}/appStoreReviewDetail")
     contact = detail["data"]["attributes"] if detail else {}
     print("  review contact:", {key: "set" if contact.get(key) else "EMPTY" for key in

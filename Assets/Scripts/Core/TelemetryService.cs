@@ -14,7 +14,7 @@ namespace SatisfyRings.Core
 #endif
     public static class TelemetryService
     {
-        public const string PrivacyPolicyUrl = "https://satisfystudio.example.com/privacy";
+        public const string PrivacyPolicyUrl = "https://github.com/Winststreloc/CatBalls/blob/main/docs/PRIVACY_POLICY.md";
 
         private static readonly Queue<string> RecentLogs = new();
         private const int MaxLogEntries = 50;

@@ -89,6 +89,10 @@ class Play:
         url = self.root + path + ("?" + urllib.parse.urlencode(query) if query else "")
         return send(url, None if body is None else json.dumps(body).encode(), self.headers, method)
 
+    def upload(self, path, file):
+        send(self.root.replace("/androidpublisher/v3", "/upload/androidpublisher/v3") + path + "?uploadType=media",
+             file.read_bytes(), {**self.headers, "Content-Type": "image/png"}, "POST")
+
     def change(self, what, action):
         """Runs one change, or only names it in a read run. A failure does not stop the other changes."""
         if not self.apply:
@@ -112,6 +116,9 @@ def sync_listing(play, want):
         details = play.call("GET", f"{edit}/details")
         print(f"  default language {details.get('defaultLanguage')},", ", ".join(
             f"{k} {'set' if details.get(k) else 'EMPTY'}" for k in ("contactEmail", "contactWebsite", "contactPhone")))
+        empty = {k: v for k, v in want["details"].items() if not details.get(k)}
+        if empty:
+            changed |= play.change(", ".join(empty), lambda: play.call("PATCH", f"{edit}/details", empty))
         for track in play.call("GET", f"{edit}/tracks").get("tracks", []):
             releases = [(r.get("status"), r.get("versionCodes")) for r in track.get("releases", [])]
             if releases:
@@ -133,8 +140,11 @@ def sync_listing(play, want):
                 changed |= play.change(f"{language} {', '.join(empty)}", lambda: play.call(
                     method, f"{edit}/listings/{language}", {"language": language, **empty}))
         for language in sorted(have):
-            print(f"  {language} pictures:", {kind: len(play.call("GET", f"{edit}/listings/{language}/{kind}").get("images", []))
-                                             for kind in IMAGES})
+            pictures = {kind: len(play.call("GET", f"{edit}/listings/{language}/{kind}").get("images", [])) for kind in IMAGES}
+            print(f"  {language} pictures:", pictures)
+            # Other languages show the default language's pictures.
+            if language == details.get("defaultLanguage") and not pictures["icon"]:
+                changed |= play.change(f"{language} icon", lambda: play.upload(f"{edit}/listings/{language}/icon", STORE / want["icon"]))
         if changed:
             # Google refuses this parameter where it would send changes for review by itself. Then nothing is saved.
             committed = play.change("listing saved, not sent for review", lambda: play.call(
