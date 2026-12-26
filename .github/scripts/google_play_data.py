@@ -36,17 +36,17 @@ class ApiError(Exception):
         self.status = status
 
 
-def send(url, data=None, headers=None, method="GET", attempt=0):
+def send(url, data=None, headers=None, method="GET", attempt=0, timeout=60):
     request = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             text = response.read()
             return json.loads(text) if text else {}
     except urllib.error.HTTPError as error:
         # Only reads are repeated: a failed write may have worked, and the next run shows what is missing.
         if method == "GET" and error.code in (429, 500, 502, 503) and attempt < 3:
             time.sleep(5 * (attempt + 1))
-            return send(url, data, headers, method, attempt + 1)
+            return send(url, data, headers, method, attempt + 1, timeout)
         try:
             found = json.loads(error.read())
             text = found["error"]["message"] if isinstance(found["error"], dict) else f"{found['error']}: {found.get('error_description')}"
