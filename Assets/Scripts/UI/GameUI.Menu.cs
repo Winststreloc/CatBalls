@@ -10,6 +10,7 @@ namespace SatisfyRings.UI
         private const float PodiumHeight = 452f;
         private const float PlayBottom = 252f;
         private const float PlayHeight = 176f;
+        private const float MenuMinHeight = 1800f; // below this the cat has no room, so the menu shrinks (iPad)
 
         private GameObject _mainMenuPanel;
         private Image _menuHeroImg;
@@ -20,8 +21,11 @@ namespace SatisfyRings.UI
 
         private void BuildMainMenuPanel()
         {
-            var root = FullScreen("MainMenuPanel", true);
-            _mainMenuPanel = root.gameObject;
+            var panel = FullScreen("MainMenuPanel", true);
+            _mainMenuPanel = panel.gameObject;
+            var root = Node(panel, "Content");
+            Fill(root);
+            root.gameObject.AddComponent<MinHeightScaler>().MinHeight = MenuMinHeight;
 
             bool podium = _gm.Leaderboard.IsAvailable;
             if (podium) BuildPodium(root);

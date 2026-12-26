@@ -33,7 +33,7 @@ If a file is missing, the game falls back to generated sound for the music, pop,
 
 ## Pictures, names and slogans
 
-- `Assets/Resources/Art/MemeCats/tier_0.png` to `tier_10.png`: photos of known meme cats, with no source or licence note. `Assets/Resources/Art/Stickers/` holds cut-outs of the same photos and `Assets/Resources/Art/PausedCats/` holds sepia ones: replace all three together.
+- `Assets/Resources/Art/MemeCats/tier_0.png` to `tier_10.png`: photos of known meme cats, with no source or licence note in the files. The owner confirmed on 26 December 2026 that they have permission to use the cat photos. `Assets/Resources/Art/Stickers/` holds cut-outs of the same photos and `Assets/Resources/Art/PausedCats/` holds sepia ones: replace all three together.
 - `tier_4.png` shows the McDonald's logo on a cap.
 - The "MeowDonald's" companion uses a name, a takeaway bag and the line "I'm lovin' it!" that closely follow the McDonald's brand (`Localization.cs`, `CatArt.cs`, `KittenPuppet.cs`).
 - "Smudge" and "Gigachad" are the names of known memes.
