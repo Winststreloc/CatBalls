@@ -13,7 +13,7 @@
 - Despite its name, `ProceduralAudio` plays recorded clips from `Resources/Audio/Memes/`, and synthesizes only most fallbacks.
 - `GameManager` owns state (`GameState`), score, paw coins and skill charges. `SaveService` owns persistence. `CatMergeGame` runs the arena, physics and merges; `CatOrb` is the cat component.
 - Catalogs: `CatData.cs` holds the tiers, radii and companions; `CompanionProgress.cs` unlock and upgrade costs and bonuses; `Localization.cs` all text in EN, DE, FR, ES, IT, PT and RU.
-- `TelemetryService` keeps the last 50 errors and events in memory and sends nothing. Its two TODOs (crash reporting, analytics) need the owner's decision; do not add an SDK without asking. `PrivacyPolicyUrl` is still a placeholder.
+- `TelemetryService` keeps the last 50 errors and events in memory and sends nothing. Its two TODOs (crash reporting, analytics) need the owner's decision; do not add an SDK without asking. `PrivacyPolicyUrl` opens `docs/PRIVACY_POLICY.md` on GitHub, so do not move or rename that file or `docs/SUPPORT.md`: the stores link to both.
 
 ## Critical quirks
 - Enter Play Mode Options is enabled with domain reload disabled (`ProjectSettings/EditorSettings.asset`). Static state persists between play sessions. Any new static singleton/cache must be reset in `GameBootstrap.ResetStatics()`.
@@ -51,4 +51,5 @@
 
 ## Release
 - Open release questions: `docs/RELEASE_CHECKLIST.md`. Asset sources: `docs/ASSET_RIGHTS.md`; add a source and licence there for every new sound or picture.
+- `store/app-store.json` and `store/google-play.json` are what the store data workflows send to Apple and Google. Keep them in step with `docs/STORE_LISTING.md` and `docs/IN_APP_PURCHASES.md`.
 - Keep `docs/STORE_LISTING.md` and `docs/PRIVACY_POLICY.md` in step with the game and with any SDK you add.

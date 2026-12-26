@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""Compares App Store Connect with store/app-store.json and, with --apply, fills in what is empty.
+
+Never overwrites a filled field (except the version number), deletes anything or submits for review. The repository is public, so the
+output names contact fields only as set or empty. Uses only the standard library and openssl, because the
+API key has the Admin role. Needs ASC_KEY_ID, ASC_ISSUER_ID and the key file path in ASC_KEY_FILE.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "https://api.appstoreconnect.apple.com"
+STORE = pathlib.Path(__file__).resolve().parents[2] / "store"
+EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
+CATEGORY_LINKS = ("primaryCategory", "primarySubcategoryOne", "primarySubcategoryTwo")
+TOKEN = ""
+problems = []
+
+
+class ApiError(Exception):
+    def __init__(self, status, text):
+        super().__init__(f"HTTP {status}: {text}")
+        self.status = status
+
+
+def b64url(raw):
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def make_token():
+    now = int(time.time())
+    head = {"alg": "ES256", "kid": os.environ["ASC_KEY_ID"].strip(), "typ": "JWT"}
+    claims = {"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"}
+    text = ".".join(b64url(json.dumps(part).encode()) for part in (head, claims))
+    der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", os.environ["ASC_KEY_FILE"]],
+                         input=text.encode(), capture_output=True, check=True).stdout
+    # openssl returns DER (30 len 02 len r 02 len s). A JWT wants r and s as 32 bytes each.
+    numbers, at = [], 2
+    for _ in range(2):
+        size = der[at + 1]
+        numbers.append(int.from_bytes(der[at + 2:at + 2 + size], "big").to_bytes(32, "big"))
+        at += 2 + size
+    return f"{text}.{b64url(b''.join(numbers))}"
+
+
+def call(method, path, body=None, **query):
+    url = API + path + ("?" + urllib.parse.urlencode(query) if query else "")
+    request = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body else None,
+                                     headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                text = response.read()
+                return json.loads(text) if text else {}
+        except urllib.error.HTTPError as error:
+            raw = error.read()
+            # Only reads are repeated: a repeated create could make a duplicate.
+            if method == "GET" and error.code in (429, 500, 502, 503) and attempt < 3:
+                time.sleep(5 * (attempt + 1))
+                continue
+            try:
+                text = "; ".join(f"{e.get('code')}: {e.get('detail') or e.get('title')}" for e in json.loads(raw)["errors"])
+            except (ValueError, KeyError):
+                text = "no details"
+            raise ApiError(error.code, text) from None
+
+
+def find(path, **query):
+    """Returns the answer, or None where Apple says the item does not exist yet."""
+    try:
+        answer = call("GET", path, **query)
+    except ApiError as error:
+        if error.status == 404:
+            return None
+        raise
+    return answer if answer.get("data") else None
+
+
+def resource(kind, attributes=None, item_id=None, **links):
+    data = {"type": kind}
+    if item_id:
+        data["id"] = item_id
+    if attributes:
+        data["attributes"] = attributes
+    if links:
+        data["relationships"] = {name: {"data": target} for name, target in links.items()}
+    return {"data": data}
+
+
+def ref(kind, item_id):
+    return {"type": kind, "id": item_id}
+
+
+def linked(item, name):
+    return (item.get("relationships", {}).get(name) or {}).get("data")
+
+
+def by_locale(path):
+    return {item["attributes"]["locale"]: item for item in call("GET", path, limit=50)["data"]}
+
+
+class Sync:
+    def __init__(self, apply):
+        self.apply = apply
+
+    def change(self, what, action):
+        """Runs one change, or only names it in a read run. A failure does not stop the other changes."""
+        if not self.apply:
+            print(f"  WOULD FILL {what}")
+            return None
+        try:
+            result = action()
+            print(f"  FILLED     {what}")
+            return result
+        except ApiError as error:
+            print(f"  FAILED     {what}: {error}")
+            problems.append(what)
+            return None
+
+    def fill(self, label, kind, path, item, wanted):
+        """Fills the empty attributes of an existing item and reports the ones that differ."""
+        have = item["attributes"]
+        empty = {}
+        for key, value in wanted.items():
+            if have.get(key) in (None, ""):
+                empty[key] = value
+            elif have[key] == value:
+                print(f"  same       {label} {key}")
+            else:
+                print(f"  KEPT YOURS {label} {key}: {have[key]!r}")
+        if empty:
+            self.change(f"{label} {', '.join(empty)}",
+                        lambda: call("PATCH", f"{path}/{item['id']}", resource(kind, empty, item["id"])))
+
+
+def sync_app(sync, app, want):
+    print("\n== App information")
+    infos = call("GET", f"/v1/apps/{app['id']}/appInfos", include=",".join(CATEGORY_LINKS))["data"]
+    info = next((i for i in infos if i["attributes"].get("state") in EDITABLE), None)
+    if not info:
+        print("  Nothing editable, states:", [i["attributes"].get("state") for i in infos])
+        problems.append("app information")
+        return
+    if linked(info, "primaryCategory"):
+        print("  kept       category:", [linked(info, n)["id"] for n in CATEGORY_LINKS if linked(info, n)])
+    else:
+        ids = dict(zip(CATEGORY_LINKS, [want["primaryCategory"], *want["primarySubcategories"]]))
+        sync.change(f"category {list(ids.values())}", lambda: call("PATCH", f"/v1/appInfos/{info['id']}", resource(
+            "appInfos", None, info["id"], **{name: ref("appCategories", value) for name, value in ids.items()})))
+
+    have = by_locale(f"/v1/appInfos/{info['id']}/appInfoLocalizations")
+    print("  languages:", sorted(have))
+    for locale, text in want["listing"].items():
+        wanted = {**{key: text[key] for key in ("name", "subtitle")}, "privacyPolicyUrl": want["privacyPolicyUrl"]}
+        if locale in have:
+            sync.fill(locale, "appInfoLocalizations", "/v1/appInfoLocalizations", have[locale], wanted)
+        else:
+            sync.change(f"{locale} name, subtitle, privacy policy link", lambda: call("POST", "/v1/appInfoLocalizations", resource(
+                "appInfoLocalizations", {"locale": locale, **wanted}, appInfo=ref("appInfos", info["id"]))))
+
+    rating = find(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")
+    if rating:
+        sync.fill("age rating", "ageRatingDeclarations", "/v1/ageRatingDeclarations", rating["data"], want["ageRating"])
+        print("  age rating, not planned and empty:",
+              [k for k, v in rating["data"]["attributes"].items() if v is None and k not in want["ageRating"]])
+
+
+def sync_version(sync, app, want):
+    print("\n== iPhone version page")
+    versions = call("GET", f"/v1/apps/{app['id']}/appStoreVersions", include="build", **{"filter[platform]": "IOS"})["data"]
+    for item in versions:
+        have = item["attributes"]
+        print(f"  version {have['versionString']}: {have.get('appVersionState')}, release {have.get('releaseType')},",
+              f"copyright {'set' if have.get('copyright') else 'EMPTY'},",
+              f"build {'chosen' if linked(item, 'build') else 'not chosen'}")
+    version = next((v for v in versions if v["attributes"].get("appVersionState") in EDITABLE), None)
+    if not version:
+        print("  No editable version")
+        problems.append("version page")
+        return
+    if version["attributes"]["versionString"] != want["version"]:
+        sync.change(f"version number {want['version']}", lambda: call("PATCH", f"/v1/appStoreVersions/{version['id']}", resource(
+            "appStoreVersions", {"versionString": want["version"]}, version["id"])))
+    sync.fill("version", "appStoreVersions", "/v1/appStoreVersions", version, {"copyright": want["copyright"]})
+    have = by_locale(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")
+    print("  languages:", sorted(have))
+    for locale, text in want["listing"].items():
+        wanted = {**{key: text[key] for key in ("description", "keywords")}, "supportUrl": want["supportUrl"]}
+        if locale in have:
+            sync.fill(locale, "appStoreVersionLocalizations", "/v1/appStoreVersionLocalizations", have[locale], wanted)
+        else:
+            sync.change(f"{locale} description, keywords, support link", lambda: call("POST", "/v1/appStoreVersionLocalizations", resource(
+                "appStoreVersionLocalizations", {"locale": locale, **wanted},
+                appStoreVersion=ref("appStoreVersions", version["id"]))))
+    for locale, item in sorted(have.items()):
+        sets = call("GET", f"/v1/appStoreVersionLocalizations/{item['id']}/appScreenshotSets")["data"]
+        print(f"  {locale} screenshots:", [s["attributes"]["screenshotDisplayType"] for s in sets] or "none")
+    detail = find(f"/v1/appStoreVersions/{version['id']}/appStoreReviewDetail")
+    contact = detail["data"]["attributes"] if detail else {}
+    print("  review contact:", {key: "set" if contact.get(key) else "EMPTY" for key in
+                                ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")})
+
+
+def upload_review_screenshot(iap, path):
+    raw = path.read_bytes()
+    kind = "inAppPurchaseAppStoreReviewScreenshots"
+    made = call("POST", f"/v1/{kind}", resource(kind, {"fileName": path.name, "fileSize": len(raw)}, inAppPurchaseV2=iap))["data"]
+    for op in made["attributes"]["uploadOperations"]:
+        request = urllib.request.Request(op["url"], data=raw[op["offset"]:op["offset"] + op["length"]], method=op["method"],
+                                         headers={h["name"]: h["value"] for h in op["requestHeaders"]})
+        try:
+            urllib.request.urlopen(request, timeout=120).close()
+        except urllib.error.HTTPError as error:
+            raise ApiError(error.code, "the picture upload was refused") from None
+    call("PATCH", f"/v1/{kind}/{made['id']}", resource(
+        kind, {"uploaded": True, "sourceFileChecksum": hashlib.md5(raw).hexdigest()}, made["id"]))
+
+
+def set_price(iap, price):
+    points = call("GET", f"/v2/inAppPurchases/{iap['id']}/pricePoints", limit=8000, **{"filter[territory]": "USA"})["data"]
+    point = next((p for p in points if float(p["attributes"]["customerPrice"]) == float(price)), None)
+    if not point:
+        raise ApiError(0, f"Apple offers no ${price} price")
+    new_price = ref("inAppPurchasePrices", "${price}")
+    body = resource("inAppPurchasePriceSchedules", inAppPurchase=iap, baseTerritory=ref("territories", "USA"),
+                    manualPrices=[new_price])
+    body["included"] = [{**new_price, "attributes": {"startDate": None}, "relationships": {
+        "inAppPurchaseV2": {"data": iap},
+        "inAppPurchasePricePoint": {"data": ref("inAppPurchasePricePoints", point["id"])}}}]
+    call("POST", "/v1/inAppPurchasePriceSchedules", body)
+
+
+def current_price(iap):
+    """Returns the base country and its prices, or None when no price was chosen."""
+    schedule = find(f"/v2/inAppPurchases/{iap['id']}/iapPriceSchedule", include="baseTerritory")
+    base = schedule and linked(schedule["data"], "baseTerritory")
+    if not base:
+        return None
+    prices = find(f"/v1/inAppPurchasePriceSchedules/{schedule['data']['id']}/manualPrices",
+                  include="inAppPurchasePricePoint", limit=200, **{"filter[territory]": base["id"]})
+    if not prices:
+        return None
+    return base["id"], [i["attributes"]["customerPrice"] for i in prices.get("included", [])
+                        if i["type"] == "inAppPurchasePricePoints"]
+
+
+def sell_everywhere(iap):
+    countries = call("GET", "/v1/territories", limit=200)["data"]
+    call("POST", "/v1/inAppPurchaseAvailabilities", resource(
+        "inAppPurchaseAvailabilities", {"availableInNewTerritories": True}, inAppPurchase=iap,
+        availableTerritories=[ref("territories", c["id"]) for c in countries]))
+
+
+def sync_purchases(sync, app, want):
+    print("\n== In-app purchases")
+    have = {i["attributes"]["productId"]: i for i in call("GET", f"/v1/apps/{app['id']}/inAppPurchasesV2", limit=200)["data"]}
+    print("  in the store now:", sorted(have))
+    for product in want["purchases"]:
+        product_id, texts = product["productId"], product["localizations"]
+        print(f"\n  -- {product_id}")
+        item = have.get(product_id)
+        if item:
+            print(f"  state {item['attributes']['state']}, type {item['attributes']['inAppPurchaseType']}")
+            if item["attributes"]["inAppPurchaseType"] != "CONSUMABLE":
+                print("  WRONG TYPE, nothing filled")
+                problems.append(f"{product_id} type")
+                continue
+            sync.fill("product", "inAppPurchases", "/v2/inAppPurchases", item, {"reviewNote": want["purchaseReviewNote"]})
+        else:
+            made = sync.change("new consumable product", lambda: call("POST", "/v2/inAppPurchases", resource(
+                "inAppPurchases", {"name": texts["en-US"]["name"], "productId": product_id, "inAppPurchaseType": "CONSUMABLE",
+                                   "reviewNote": want["purchaseReviewNote"]}, app=ref("apps", app["id"]))))
+            if not made:
+                continue
+            item = made["data"]
+        iap = ref("inAppPurchases", item["id"])
+        path = f"/v2/inAppPurchases/{item['id']}"
+
+        locales = by_locale(f"{path}/inAppPurchaseLocalizations")
+        for locale, text in texts.items():
+            if locale in locales:
+                sync.fill(locale, "inAppPurchaseLocalizations", "/v1/inAppPurchaseLocalizations", locales[locale], text)
+            else:
+                sync.change(f"{locale} name, description", lambda: call("POST", "/v1/inAppPurchaseLocalizations", resource(
+                    "inAppPurchaseLocalizations", {"locale": locale, **text}, inAppPurchaseV2=iap)))
+
+        if find(f"{path}/inAppPurchaseAvailability"):
+            print("  kept       countries")
+        else:
+            sync.change("all countries", lambda: sell_everywhere(iap))
+
+        price = current_price(iap)
+        if price:
+            print(f"  kept       price {price}, planned USA {product['priceUSD']}")
+        else:
+            sync.change(f"price ${product['priceUSD']}", lambda: set_price(iap, product["priceUSD"]))
+
+        picture = find(f"{path}/appStoreReviewScreenshot")
+        if picture:
+            print("  kept       review screenshot,", (picture["data"]["attributes"].get("assetDeliveryState") or {}).get("state"))
+        else:
+            sync.change("review screenshot", lambda: upload_review_screenshot(iap, STORE / want["purchaseReviewScreenshot"]))
+
+
+def check_limits(want):
+    for locale, text in want["listing"].items():
+        assert len(text["name"]) <= 30 and len(text["subtitle"]) <= 30, f"{locale} name or subtitle is over 30 characters"
+        assert len(text["keywords"].encode()) <= 100, f"{locale} keywords are over 100 bytes"
+        assert len(text["description"]) <= 4000, f"{locale} description is over 4000 characters"
+    for product in want["purchases"]:
+        for text in product["localizations"].values():
+            assert len(text["name"]) <= 30 and len(text["description"]) <= 45, f"{product['productId']} text is too long"
+
+
+def main():
+    global TOKEN
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--apply", action="store_true", help="fill in empty fields; without it nothing is changed")
+    parser.add_argument("--check", action="store_true", help="only check the text lengths, without contacting Apple")
+    args = parser.parse_args()
+    want = json.loads((STORE / "app-store.json").read_text(encoding="utf-8"))
+    check_limits(want)
+    if args.check:
+        return
+    TOKEN = make_token()
+    apps = call("GET", "/v1/apps", **{"filter[bundleId]": want["bundleId"]})["data"]
+    app = next((a for a in apps if a["attributes"]["bundleId"] == want["bundleId"]), None)
+    if not app:
+        sys.exit(f"No app with the bundle ID {want['bundleId']}")
+    have = app["attributes"]
+    print(f"{have['name']}: main language {have['primaryLocale']}, content rights {have.get('contentRightsDeclaration') or 'EMPTY'}")
+    sync = Sync(args.apply)
+    for step in (sync_app, sync_version, sync_purchases):
+        try:
+            step(sync, app, want)
+        except ApiError as error:
+            print(f"  STOPPED {step.__name__}: {error}")
+            problems.append(step.__name__)
+    if problems:
+        sys.exit("\nNot done: " + ", ".join(problems))
+
+
+if __name__ == "__main__":
+    main()

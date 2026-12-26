@@ -1,0 +1,36 @@
+name: CatBalls Google Play data
+
+# Fills empty Google Play fields from store/google-play.json and adds the boosts. It never overwrites, deletes or releases a build.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Add missing boosts (off = only show what is missing)
+        type: boolean
+        default: false
+      send_listing:
+        description: Fill in the listing, which also SENDS IT TO GOOGLE FOR REVIEW
+        type: boolean
+        default: false
+
+concurrency:
+  group: google-play-data
+
+permissions:
+  contents: read
+
+jobs:
+  google-play-data:
+    name: Google Play data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compare and fill in
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          LISTING: ${{ inputs.send_listing && '--send-listing' || '' }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        run: python3 -u .github/scripts/google_play_data.py $APPLY $LISTING

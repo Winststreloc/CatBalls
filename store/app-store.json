@@ -1,0 +1,113 @@
+{
+  "bundleId": "com.cats.balls",
+  "version": "0.1.0",
+  "copyright": "2026 Arseny Stefanenko",
+  "supportUrl": "https://github.com/Winststreloc/CatBalls/blob/main/docs/SUPPORT.md",
+  "privacyPolicyUrl": "https://github.com/Winststreloc/CatBalls/blob/main/docs/PRIVACY_POLICY.md",
+  "listing": {
+    "en-US": {
+      "name": "CatBalls: Cozy Cat Drop",
+      "subtitle": "Cute Physics Cat Merge Game",
+      "keywords": "kitten,meme,puzzle,ball,match,casual,relaxing,offline,funny,tower,stack",
+      "description": "Drop cats, merge matching pairs and discover the next one. Just don't let the pile rise above the danger line!\n\n- 11 merge tiers: Vaska, Ginger, Calico, Siamese, Sphynx, Scottish Fold, Maine Coon, Persian, Lion, Smudge and Gigachad. Two Gigachads trigger a Supernova!\n- Endless mode: merge kittens, beat your best score and compare it with other players on the online leaderboard.\n- Shake and Remove skills for when space runs out. Extra charges and Second Chance are sold as optional boosts.\n- 7 companion kittens to unlock and upgrade with paw coins for bonus points in Endless mode.\n- A different sound for every tier, plus haptics you can turn off.\n- 7 languages. Play offline with no account and no ads. Only the leaderboard and purchases need internet. Includes optional in-app purchases."
+    },
+    "ru": {
+      "name": "CatBalls: Мемные котики",
+      "subtitle": "Соединяй одинаковых котиков",
+      "keywords": "котики,слияние,мемы,пазл,физика,антистресс,шарики",
+      "description": "Бросай котиков, соединяй одинаковых и открывай следующих. Не дай куче подняться выше линии переполнения!\n\n- 11 ступеней слияния: Васька, Рыжик, Калико, Сиамец, Сфинкс, Вислоух, Мейн-кун, Перс, Лев, Смадж и Гигачад. Два Гигачада вызывают Сверхновую!\n- Бесконечный режим: соединяй котят, бей свой рекорд и сравнивай его с другими игроками в онлайн-таблице лидеров.\n- Навыки «Взбучка» и «Убрать» помогут, когда места почти не осталось. Дополнительные заряды и «Второй шанс» можно купить.\n- 7 котят-спутников: открывай их за лапки и улучшай, чтобы получать больше очков в бесконечном режиме.\n- Свой звук у каждой ступени и вибрация, которую можно отключить.\n- 7 языков. Играй офлайн, без аккаунта и рекламы. Интернет нужен только для таблицы лидеров и покупок. Есть встроенные покупки."
+    }
+  },
+  "primaryCategory": "GAMES",
+  "primarySubcategories": [
+    "GAMES_CASUAL",
+    "GAMES_PUZZLE"
+  ],
+  "ageRating": {
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "contests": "NONE",
+    "gamblingSimulated": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "medicalOrTreatmentInformation": "NONE",
+    "profanityOrCrudeHumor": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "horrorOrFearThemes": "NONE",
+    "matureOrSuggestiveThemes": "NONE",
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "violenceRealistic": "NONE",
+    "advertising": false,
+    "gambling": false,
+    "healthOrWellnessTopics": false,
+    "lootBox": false,
+    "messagingAndChat": false,
+    "parentalControls": false,
+    "ageAssurance": false,
+    "unrestrictedWebAccess": false,
+    "userGeneratedContent": false,
+    "datingAndRelationships": false,
+    "sharedLocation": false,
+    "socialMedia": false
+  },
+  "purchaseReviewNote": "Consumable boost for endless mode. To find it: open the app, tap the lightning button in the main menu, and the Boosts window opens with all four products. No login is needed.",
+  "purchaseReviewScreenshot": "boosts-review.png",
+  "purchases": [
+    {
+      "productId": "boost_remove_5",
+      "priceUSD": "0.99",
+      "localizations": {
+        "en-US": {
+          "name": "Remove x5",
+          "description": "Take any 5 cats out of the jar"
+        },
+        "ru": {
+          "name": "Убрать x5",
+          "description": "Уберите 5 любых котов из банки"
+        }
+      }
+    },
+    {
+      "productId": "boost_shake_5",
+      "priceUSD": "0.99",
+      "localizations": {
+        "en-US": {
+          "name": "Shake x5",
+          "description": "Shake the jar 5 times to mix the cats"
+        },
+        "ru": {
+          "name": "Встряска x5",
+          "description": "Встряхните банку 5 раз"
+        }
+      }
+    },
+    {
+      "productId": "boost_second_chance_3",
+      "priceUSD": "1.99",
+      "localizations": {
+        "en-US": {
+          "name": "Second Chance x3",
+          "description": "Keep playing 3 times when the jar overflows"
+        },
+        "ru": {
+          "name": "Второй шанс x3",
+          "description": "Продолжите игру 3 раза при переполнении"
+        }
+      }
+    },
+    {
+      "productId": "boost_bundle",
+      "priceUSD": "2.99",
+      "localizations": {
+        "en-US": {
+          "name": "Boost Bundle",
+          "description": "5 Remove, 5 Shake and 3 Second Chance"
+        },
+        "ru": {
+          "name": "Набор бустов",
+          "description": "5 «Убрать», 5 «Встряска», 3 «Второй шанс»"
+        }
+      }
+    }
+  ]
+}

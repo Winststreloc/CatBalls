@@ -2,6 +2,8 @@
 
 Describes version 0.1.0. Limits: name 30, iOS subtitle 30 and Google Play short description 80 characters; iOS keywords 100 **bytes** (a Cyrillic letter takes 2); description 4000 characters.
 
+The stores take these texts from `store/app-store.json` and `store/google-play.json`, so change those too. The English name in both stores is "Cat Balls Meme", as the owner typed it there.
+
 The cat names below are the names the game shows. Several pictures, names and sounds are third-party memes or brands: resolve [ASSET_RIGHTS.md](ASSET_RIGHTS.md) before submitting, and update this text if any cat changes.
 
 ## Русский (RU)

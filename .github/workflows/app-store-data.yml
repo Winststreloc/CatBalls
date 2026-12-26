@@ -1,0 +1,38 @@
+name: CatBalls App Store data
+
+# Fills empty App Store Connect fields from store/app-store.json. It never overwrites, deletes or submits for review.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Fill in the empty fields (off = only show what is missing)
+        type: boolean
+        default: false
+
+concurrency:
+  group: app-store-data
+
+permissions:
+  contents: read
+
+jobs:
+  app-store-data:
+    name: App Store data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Write the API key file
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash .github/scripts/write-asc-key.sh "$RUNNER_TEMP/asc_key.p8"
+
+      - name: Compare and fill in
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_FILE: ${{ runner.temp }}/asc_key.p8
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        run: python3 -u .github/scripts/app_store_data.py $APPLY

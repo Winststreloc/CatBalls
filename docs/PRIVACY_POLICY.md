@@ -1,11 +1,11 @@
 # Privacy Policy / Политика конфиденциальности
 
-**Last updated / Последнее обновление:** 2026-12-25  
+**Last updated / Последнее обновление:** 2026-12-26  
 **App / Приложение:** CatBalls (`com.cats.balls`)  
 **Developer / Разработчик:** SatisfyStudio
 
-<!-- BEFORE PUBLISHING: replace both "SUPPORT EMAIL NOT SET" markers, and re-check this text
-     if any SDK, analytics, ads or purchases are added. See docs/RELEASE_CHECKLIST.md. -->
+<!-- This page is public: both stores and the game link to it. Re-check it if any SDK, analytics, ads or
+     purchases are added. See docs/RELEASE_CHECKLIST.md. -->
 
 ## English
 CatBalls is a casual single-player game. It works offline and needs no account. The online leaderboard is optional.
@@ -21,7 +21,7 @@ CatBalls is a casual single-player game. It works offline and needs no account. 
 - **Deleting your data:** "Reset progress" in Settings clears your progress and keeps your sound, haptics and language settings and your bought boosts. Uninstalling the game removes its data from the device, including unused boosts. To ask about data held by Unity, contact us.
 - **External link:** the "Privacy policy" button in Settings opens a web page in your browser.
 - **Changes:** if a future version collects more data, we will update this policy first.
-- **Contact:** SUPPORT EMAIL NOT SET
+- **Contact:** [goloologo@gmail.com](mailto:goloologo@gmail.com)
 
 ## Русский
 CatBalls — казуальная игра для одного игрока. Она работает офлайн и не требует аккаунта. Участие в онлайн-таблице лидеров необязательно.
@@ -37,4 +37,4 @@ CatBalls — казуальная игра для одного игрока. О�
 - **Удаление данных:** кнопка «Сбросить прогресс» в настройках удаляет прогресс и сохраняет настройки звука, вибрации и языка, а также купленные бусты. При удалении игры её данные удаляются с устройства, включая неиспользованные бусты. По вопросам о данных, которые хранит Unity, напишите нам.
 - **Внешняя ссылка:** кнопка «Политика конфиденциальности» в настройках открывает веб-страницу в браузере.
 - **Изменения:** если будущая версия начнёт собирать больше данных, мы сначала обновим эту политику.
-- **Контакты:** SUPPORT EMAIL NOT SET
+- **Контакты:** [goloologo@gmail.com](mailto:goloologo@gmail.com)

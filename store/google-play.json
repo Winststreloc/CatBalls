@@ -1,0 +1,20 @@
+{
+  "packageName": "com.cats.balls",
+  "details": {
+    "contactEmail": "goloologo@gmail.com",
+    "contactWebsite": "https://github.com/Winststreloc/CatBalls/blob/main/docs/SUPPORT.md"
+  },
+  "icon": "play-icon-512.png",
+  "listing": {
+    "en-US": {
+      "title": "CatBalls: Cozy Cat Drop",
+      "shortDescription": "Drop meme cats, merge matching pairs and climb all 11 tiers!",
+      "fullDescription": "Drop cats, merge matching pairs and discover the next one. Just don't let the pile rise above the danger line!\n\n- 11 merge tiers: Vaska, Ginger, Calico, Siamese, Sphynx, Scottish Fold, Maine Coon, Persian, Lion, Smudge and Gigachad. Two Gigachads trigger a Supernova!\n- Endless mode: merge kittens, beat your best score and compare it with other players on the online leaderboard.\n- Shake and Remove skills for when space runs out. Extra charges and Second Chance are sold as optional boosts.\n- 7 companion kittens to unlock and upgrade with paw coins for bonus points in Endless mode.\n- A different sound for every tier, plus haptics you can turn off.\n- 7 languages. Play offline with no account and no ads. Only the leaderboard and purchases need internet. Includes optional in-app purchases."
+    },
+    "ru-RU": {
+      "title": "CatBalls: Мемные котики",
+      "shortDescription": "Бросай мемных котиков, соединяй одинаковых и собери всю цепочку из 11 ступеней!",
+      "fullDescription": "Бросай котиков, соединяй одинаковых и открывай следующих. Не дай куче подняться выше линии переполнения!\n\n- 11 ступеней слияния: Васька, Рыжик, Калико, Сиамец, Сфинкс, Вислоух, Мейн-кун, Перс, Лев, Смадж и Гигачад. Два Гигачада вызывают Сверхновую!\n- Бесконечный режим: соединяй котят, бей свой рекорд и сравнивай его с другими игроками в онлайн-таблице лидеров.\n- Навыки «Взбучка» и «Убрать» помогут, когда места почти не осталось. Дополнительные заряды и «Второй шанс» можно купить.\n- 7 котят-спутников: открывай их за лапки и улучшай, чтобы получать больше очков в бесконечном режиме.\n- Свой звук у каждой ступени и вибрация, которую можно отключить.\n- 7 языков. Играй офлайн, без аккаунта и рекламы. Интернет нужен только для таблицы лидеров и покупок. Есть встроенные покупки."
+    }
+  }
+}
