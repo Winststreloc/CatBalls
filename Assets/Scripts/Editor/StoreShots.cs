@@ -47,7 +47,7 @@ namespace SatisfyRings.Editor
             EditorApplication.update += Tick;
             EditorApplication.EnterPlaymode();
             _until = EditorApplication.timeSinceStartup + 8;
-            _deadline = EditorApplication.timeSinceStartup + 2100;
+            _deadline = EditorApplication.timeSinceStartup + 1500;
         }
 
         // Steps yield a float for real seconds or an int for game frames.
@@ -111,8 +111,10 @@ namespace SatisfyRings.Editor
         static void Shot(string name)
         {
             Hook();
+            cam.cullingMask = -1;
             Canvas.ForceUpdateCanvases();
             cam.Render();
+            if (gm.State == GameState.Playing) cam.cullingMask = 0; // no graphics card here, so draw only the pictures
             var rt = cam.targetTexture; RenderTexture.active = rt;
             var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
             t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); t.Apply(); RenderTexture.active = null;
@@ -179,20 +181,29 @@ namespace SatisfyRings.Editor
             return bestX;
         }
 
-        static IEnumerator Play(string device, int seed, int calmMax, int mergeMax, int dangerMax)
+        static IEnumerator Play(string device, int seed, int calmMax, int mergeMax, int dangerMax, int carelessFrom)
         {
             UnityEngine.Random.InitState(seed);
             SaveService.Data.SecondChances = 0;
             gm.StartGame();
             yield return 5;
+            cam.cullingMask = 0;
             int calm = 0, merge = 0, danger = 0, lastCalm = -99;
-            for (int drop = 0; drop < 260 && gm.State == GameState.Playing; drop++)
+            for (int drop = 0; drop < 260 && (calm < calmMax || merge < mergeMax || danger < dangerMax) && gm.State == GameState.Playing; drop++)
             {
                 if (gm.IsPaused) gm.SetPaused(false);
                 if (!(bool)Get(mg, "_active")) { yield return 20; continue; }
-                Set(mg, "_aimX", ChooseX(drop > 105 && drop % 2 == 0));
+                Set(mg, "_aimX", ChooseX(drop > carelessFrom && drop % 4 != 0));
                 yield return 2;
                 var orbs = Orbs;
+                float rough = orbs.Where(o => o.Age > 1f).Select(o => o.transform.position.y + o.Radius).DefaultIfEmpty(-99f).Max();
+                if (danger < dangerMax && drop > carelessFrom && mg.DangerWorldY - 0.48f - rough < 1.4f && orbs.Any(o => o.Tier == HiddenTier))
+                {
+                    // Like the Remove skill, without spending charges.
+                    foreach (var o in orbs.Where(o => o.Tier == HiddenTier)) { o.MarkMerged(); ((List<CatOrb>)Get(mg, "_orbs")).Remove(o); UnityEngine.Object.Destroy(o.gameObject); }
+                    yield return 45;
+                    orbs = Orbs;
+                }
                 bool clean = orbs.All(o => o.Tier != HiddenTier) && orbs.Count > 0;
                 int top = orbs.Count > 0 ? orbs.Max(o => o.Tier) : 0;
                 float height = orbs.Where(o => o.Age > 1f).Select(o => o.transform.position.y + o.Radius).DefaultIfEmpty(-99f).Max();
@@ -208,7 +219,7 @@ namespace SatisfyRings.Editor
                         mg.SetRemoveMode(false); yield return 2;
                     }
                 }
-                else if (clean && danger < dangerMax && top >= 5 && line - height < 1.6f && line - height > -0.1f)
+                else if (clean && danger < dangerMax && top >= 5 && line - height < 2.6f && line - height > -0.1f)
                     yield return GameShot($"{device}_danger{seed}_{++danger}");
                 if (drop % 20 == 0) Debug.Log($"[Shot] drop {drop} score={gm.Score} cats={orbs.Count} top={top} room={line - height:F1}");
 
@@ -269,19 +280,20 @@ namespace SatisfyRings.Editor
             foreach (var (device, w, h) in new[] { ("phone", 1320, 2640), ("ipad", 2064, 2752) })
             {
                 Size(w, h); yield return 1f;
-                yield return Screens(device);
-                yield return Play(device, 7, 3, 3, 3);
-                if (gm.State == GameState.Playing)
+                if (device == "ipad")
                 {
-                    SaveService.Data.BestEndlessScore = gm.Score;
-                    gm.TriggerGameOver();
+                    yield return Screens(device);
+                    yield return Play(device, 7, 3, 3, 0, 999);
+                    gm.OpenMainMenu(); cam.cullingMask = -1; yield return 1f;
                 }
-                yield return 1.5f; Shot($"{device}_over_en");
-                Language(AppLanguage.Russian); yield return 1.5f; Shot($"{device}_over_ru");
-                Language(AppLanguage.English);
                 SaveService.Data.BestEndlessScore = 12480;
-                gm.OpenMainMenu(); yield return 1f;
-                yield return Play(device, 21, 2, 3, 2);
+                yield return Play(device, 21, 0, 0, 4, 60);
+                if (gm.State == GameState.Playing) gm.TriggerGameOver();
+                cam.cullingMask = -1;
+                SaveService.Data.BestEndlessScore = gm.Score;
+                Language(AppLanguage.Russian); yield return 1.5f; Shot($"{device}_over_ru");
+                Language(AppLanguage.English); yield return 1.5f; Shot($"{device}_over_en");
+                SaveService.Data.BestEndlessScore = 12480;
                 gm.OpenMainMenu(); yield return 1f;
             }
         }
