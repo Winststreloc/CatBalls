@@ -43,13 +43,34 @@ jobs:
           BUILD: ${{ inputs.apk_build }}
         run: python3 -u .github/scripts/google_play_apk.py "$BUILD" CatBalls.apk
 
-      - name: Keep the APK for a day
+      - name: Check the APK
+        if: ${{ inputs.apk_build }}
+        env:
+          BUILD: ${{ inputs.apk_build }}
+        run: |
+          set -euo pipefail
+          pip install -q androguard==4.1.3
+          python3 - <<'PY'
+          import hashlib, os
+          from loguru import logger
+          logger.remove()
+          from androguard.core.apk import APK
+          apk = APK("CatBalls.apk")
+          certificates = apk.get_certificates_der_v3() or apk.get_certificates_der_v2()
+          print("Checked:", apk.get_package(), apk.get_androidversion_name(), "build", apk.get_androidversion_code(),
+                "Android API from", apk.get_min_sdk_version(), "processors", sorted({n.split("/")[1] for n in apk.get_files() if n.startswith("lib/")}),
+                "signers", [hashlib.sha256(c).hexdigest() for c in certificates])
+          assert apk.get_androidversion_code() == os.environ["BUILD"] and certificates, "wrong build or no signature"
+          PY
+          sha256sum CatBalls.apk
+
+      - name: Keep the APK for two weeks
         if: ${{ inputs.apk_build }}
         uses: actions/upload-artifact@v4
         with:
           name: CatBalls-APK
           path: CatBalls.apk
-          retention-days: 1
+          retention-days: 14
           if-no-files-found: error
 
       - name: Compare and fill in
