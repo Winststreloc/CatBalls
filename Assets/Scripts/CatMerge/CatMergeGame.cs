@@ -279,7 +279,7 @@ namespace SatisfyRings.CatMerge
 
         private float GetDropRadius(int tier) => CatCatalog.MergeTierRadii[Mathf.Clamp(tier, 0, CatCatalog.MaxTier)];
 
-        private static int RollNextTier() => Random.Range(0, CatCatalog.EndlessDropTiers);
+        private static int RollNextTier() => CatCatalog.EndlessDropTier(Random.value);
 
         private void RefreshPreviewVisual()
         {

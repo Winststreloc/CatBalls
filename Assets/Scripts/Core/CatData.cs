@@ -66,10 +66,23 @@ namespace SatisfyRings.Core
         public const int MaxTier = 10;
 
         /// <summary>
-        /// Endless mode drops the smallest cats up to this count, all equally often. The owner wants
-        /// three; tune the difficulty with MergeTierRadii instead.
+        /// How often each of the smallest cats drops in endless mode, in percent. The owner chose these
+        /// three cats and odds; tune the difficulty with MergeTierRadii instead.
         /// </summary>
-        public const int EndlessDropTiers = 3;
+        public static readonly int[] EndlessDropPercents = { 45, 30, 25 };
+
+        /// <summary>The tier to drop for a random roll from 0 to 1.</summary>
+        public static int EndlessDropTier(float roll)
+        {
+            float left = roll * 100f;
+            int last = EndlessDropPercents.Length - 1;
+            for (int tier = 0; tier < last; tier++)
+            {
+                left -= EndlessDropPercents[tier];
+                if (left < 0f) return tier;
+            }
+            return last;
+        }
 
         /// <summary>The meme cat that plays each companion in the interface, in the order of Skins.</summary>
         private static readonly int[] CompanionFaces = { 3, 0, 2, 6, 5, 7, 4 };
