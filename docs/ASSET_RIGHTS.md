@@ -13,7 +13,6 @@ For each file, record the source and licence, or replace the file.
 | `tier_1.wav` | Tier 2, Ginger | "Wi-Wi-Wi" | None |
 | `tier_2.wav` | Tier 3, Calico | "HUH?!" | None |
 | `tier_3.wav` | Tier 4, Siamese | "OIIA OIIA" | None |
-| `tier_4.wav` | Tier 5, Sphynx | McDonald's beep | None |
 | `tier_5.wav` | Tier 6, Scottish Fold | "Happy Happy Happy" | **Tagged artist "Super Simple Songs", title "My Happy Song", 2020** |
 | `tier_6.wav` | Tier 7, Maine Coon | Cat scream | None |
 | `tier_7.wav` | Tier 8, Persian | Vine Boom | **Tagged artist "VINE", title "BOOM", "converted by convert2mp3.net"** |
@@ -33,15 +32,15 @@ If a file is missing, the game falls back to generated sound for the music, pop,
 
 ## Pictures, names and slogans
 
-- `Assets/Resources/Art/MemeCats/tier_0.png` to `tier_10.png`: photos of known meme cats, with no source or licence note in the files. The owner confirmed on 26 December 2026 that they have permission to use the cat photos. `Assets/Resources/Art/Stickers/` holds cut-outs of the same photos and `Assets/Resources/Art/PausedCats/` holds sepia ones: replace all three together.
-- `tier_4.png` shows the McDonald's logo on a cap.
-- The "MeowDonald's" companion uses a name, a takeaway bag and the line "I'm lovin' it!" that closely follow the McDonald's brand (`Localization.cs`, `CatArt.cs`, `KittenPuppet.cs`).
+- `Assets/Resources/Art/MemeCats/tier_0.png` to `tier_10.png`: photos of known meme cats, with no source or licence note in the files, except `tier_4.png` (see [Documented](#documented)). The owner confirmed on 26 December 2026 that they have permission to use the cat photos. `Assets/Resources/Art/Stickers/` holds cut-outs of the same photos and `Assets/Resources/Art/PausedCats/` holds sepia ones: replace all three together.
 - "Smudge" and "Gigachad" are the names of known memes.
 - `Assets/Resources/Art/app_icon.png` and `Assets/AppIcons/`: the app icon, cropped and enlarged from the meme photo in `tier_1.png`. It has the same missing licence, and it is also shown on the store pages.
 - `Assets/Resources/Art/cat_mascot.png`: no source note. Confirm that you made it or may use it.
 
 ## Documented
 
+- `tier_4.png` in `Assets/Resources/Art/MemeCats/`, `Stickers/` and `PausedCats/` (Tier 5, Bread Cat): the cat's face is the photo "Chelsea" by Stefan van der Walt, CC0, taken from [scikit-image](https://github.com/scikit-image/scikit-image) 0.25.2 (`skimage.data.chelsea`). The bread and background were generated for this game with a script.
+- `Assets/Resources/Audio/Memes/tier_4.wav` (Tier 5, toaster ding): synthesized for this game with a script, no outside recording.
 - `Assets/Resources/Art/MenuKitten/`: CC0 1.0, see its `LICENSE.txt`.
 - `Assets/Resources/Art/UI/icon_*.png`: rendered from [Phosphor Icons](https://github.com/phosphor-icons/core), MIT licence, copyright (c) 2023 Phosphor Icons. The licence notice must travel with the icons, but its text is not in the game yet.
 - `Assets/Resources/Art/bg_cozy.png` and the other files in `Assets/Resources/Art/UI/`: generated for this game with a script, no outside material.

@@ -7,6 +7,9 @@ namespace SatisfyRings.Core
         public const int MaxLevel = 5;
         public const int StarterIndex = 0;
 
+        /// <summary>Saves made before the companion in slot 7 became Toast still hold this id.</summary>
+        private const string RetiredToastId = "meowdonalds";
+
         public static int Level(SaveData data, int index) => data.CompanionLevels[CatCatalog.Skins[index].Tier];
         public static int UnlockCost(int index) => index == StarterIndex ? 0 : index + 1;
         public static int UpgradeCost(int currentLevel) => currentLevel + 1;
@@ -66,6 +69,7 @@ namespace SatisfyRings.Core
             else if (data.CompanionLevels.Length != CatCatalog.MergeTierCats.Length)
                 System.Array.Resize(ref data.CompanionLevels, CatCatalog.MergeTierCats.Length);
 
+            if (data.ActiveCompanionId == RetiredToastId) data.ActiveCompanionId = "toast";
             for (int i = 0; i < CatCatalog.Skins.Length; i++)
             {
                 int tier = CatCatalog.Skins[i].Tier;
