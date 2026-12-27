@@ -31,7 +31,8 @@ namespace SatisfyRings.Core
     }
 
     /// <summary>
-    /// Decides which endless scores go online and when. Nothing is sent before the player joins.
+    /// Decides which endless scores go online and when. Everyone takes part from the first launch,
+    /// except players who deleted their online score: nothing is sent for them until they join again.
     /// Scores earned offline stay pending in the save and are sent on the next Sync.
     /// </summary>
     public sealed class LeaderboardService
@@ -58,11 +59,14 @@ namespace SatisfyRings.Core
             _markDirty = markDirty;
 
             var save = data();
-            if (save.RankedRulesVersion == ScoreRulesVersion) return;
-            save.RankedRulesVersion = ScoreRulesVersion;
-            save.RankedBestScore = 0;
-            save.RankedSubmittedScore = 0;
-            markDirty();
+            if (save.RankedRulesVersion != ScoreRulesVersion)
+            {
+                save.RankedRulesVersion = ScoreRulesVersion;
+                save.RankedBestScore = 0;
+                save.RankedSubmittedScore = 0;
+                markDirty();
+            }
+            if (!save.LeaderboardOptedOut) Join();
         }
 
         public bool IsAvailable => _backend != null;
@@ -77,11 +81,13 @@ namespace SatisfyRings.Core
             _markDirty();
         }
 
+        /// <summary>Called by hand only to come back after deleting the online score.</summary>
         public void Join()
         {
             if (!IsAvailable || IsJoined || _leaving) return;
             var save = _data();
             save.LeaderboardJoined = true;
+            save.LeaderboardOptedOut = false;
             save.LeaderboardName = CatNickname.Create(_random);
             _markDirty();
         }
@@ -156,6 +162,7 @@ namespace SatisfyRings.Core
                 if (ok)
                 {
                     save.LeaderboardJoined = false;
+                    save.LeaderboardOptedOut = true;
                     save.LeaderboardName = "";
                 }
                 _markDirty();

@@ -94,7 +94,7 @@ namespace SatisfyRings.UI
             Dock(_podiumScores[place].rectTransform, Middle, new Vector2(0f, -18f), new Vector2(280f, 72f));
         }
 
-        /// <summary>Shows the last known top three and asks for a fresh one. Only joined players contact the server.</summary>
+        /// <summary>Shows the last known top three and asks for a fresh one. Players who deleted their online score see Join instead, and nothing is requested for them.</summary>
         private void RefreshPodium()
         {
             if (!_gm.Leaderboard.IsAvailable) return;
