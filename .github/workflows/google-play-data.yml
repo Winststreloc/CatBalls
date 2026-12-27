@@ -1,6 +1,6 @@
 name: CatBalls Google Play data
 
-# Fills empty Google Play fields from store/google-play.json and adds the boosts. It never overwrites, deletes or releases a build.
+# Fills empty Google Play fields from store/google-play.json and adds the boosts. It overwrites only our own old description and never deletes or releases a build.
 on:
   workflow_dispatch:
     inputs:

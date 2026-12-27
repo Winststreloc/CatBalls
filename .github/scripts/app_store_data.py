@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compares App Store Connect with store/app-store.json and, with --apply, fills in what is empty.
 
-Never overwrites a filled field (except the version number and the job's own old review picture of the boosts)
-and never submits for review. The repository is public, so the
+Never overwrites a filled field, except the version number, the job's own old review picture of the boosts and its own
+old description (the text whose MD5 is in descriptionReplacesMd5). Never submits for review. The repository is public, so the
 output names contact fields only as set or empty. Uses only the standard library and openssl, because the
 API key has the Admin role. Needs ASC_KEY_ID, ASC_ISSUER_ID and the key file path in ASC_KEY_FILE.
 """
@@ -127,8 +127,8 @@ class Sync:
             problems.append(what)
             return None
 
-    def fill(self, label, kind, path, item, wanted):
-        """Fills the empty attributes of an existing item and reports the ones that differ."""
+    def fill(self, label, kind, path, item, wanted, old_description=None):
+        """Fills the empty attributes of an existing item, replaces our old description and reports the rest that differ."""
         have = item["attributes"]
         empty = {}
         for key, value in wanted.items():
@@ -136,6 +136,9 @@ class Sync:
                 empty[key] = value
             elif have[key] == value:
                 print(f"  same       {label} {key}")
+            elif key == "description" and hashlib.md5(have[key].encode()).hexdigest() == old_description:
+                print(f"  OLD OURS   {label} {key}, to be replaced")
+                empty[key] = value
             else:
                 print(f"  KEPT YOURS {label} {key}: {have[key]!r}")
         if empty:
@@ -197,7 +200,8 @@ def sync_version(sync, app, want):
     for locale, text in want["listing"].items():
         wanted = {**{key: text[key] for key in ("description", "keywords")}, "supportUrl": want["supportUrl"]}
         if locale in have:
-            sync.fill(locale, "appStoreVersionLocalizations", "/v1/appStoreVersionLocalizations", have[locale], wanted)
+            sync.fill(locale, "appStoreVersionLocalizations", "/v1/appStoreVersionLocalizations", have[locale], wanted,
+                      want["descriptionReplacesMd5"].get(locale))
         else:
             sync.change(f"{locale} description, keywords, support link", lambda: call("POST", "/v1/appStoreVersionLocalizations", resource(
                 "appStoreVersionLocalizations", {"locale": locale, **wanted},
