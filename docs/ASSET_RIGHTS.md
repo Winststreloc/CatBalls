@@ -9,17 +9,17 @@ For each file, record the source and licence, or replace the file.
 | File | Used for | Identified as | Evidence in the file |
 |---|---|---|---|
 | `bgm_maxwell.ogg` | Background music | Maxwell the Cat theme | None |
-| `tier_0.wav` | Tier 1, Vaska | Beluga ping | None |
-| `tier_1.wav` | Tier 2, Ginger | "Wi-Wi-Wi" | None |
-| `tier_2.wav` | Tier 3, Calico | "HUH?!" | None |
-| `tier_3.wav` | Tier 4, Siamese | "OIIA OIIA" | None |
+| `tier_0.wav` | Tier 1, Beluga | Beluga ping | None |
+| `tier_1.wav` | Tier 2, Wi-Wi-Wi | "Wi-Wi-Wi" | None |
+| `tier_2.wav` | Tier 3, Huh? Cat | "HUH?!" | None |
+| `tier_3.wav` | Tier 4, OIIA Cat | "OIIA OIIA" | None |
 | `tier_4.wav` | Tier 5, Pop Cat | Pop Cat, three pops made from `sfx_pop.wav` | Same recording as `sfx_pop.wav`, so the same missing licence |
-| `tier_5.wav` | Tier 6, Scottish Fold | "Happy Happy Happy" | **Tagged artist "Super Simple Songs", title "My Happy Song", 2020** |
-| `tier_6.wav` | Tier 7, Maine Coon | Cat scream | None |
-| `tier_7.wav` | Tier 8, Persian | Vine Boom | **Tagged artist "VINE", title "BOOM", "converted by convert2mp3.net"** |
+| `tier_5.wav` | Tier 6, Happy Cat | "Happy Happy Happy" | **Tagged artist "Super Simple Songs", title "My Happy Song", 2020** |
+| `tier_6.wav` | Tier 7, Scream Cat | Cat scream | None |
+| `tier_7.wav` | Tier 8, Sus Brow | Vine Boom | **Tagged artist "VINE", title "BOOM", "converted by convert2mp3.net"** |
 | `tier_8.wav` | Tier 9, Crying Cat | Sad Meow song | Has a copyright tag that holds only an ID (`38ba5d44…`) |
-| `tier_9.wav` | Tier 10, Smudge | "Monday Left Me Broken" | None |
-| `tier_10.wav` | Tier 11, Gigachad | GigaChad theme | None |
+| `tier_9.wav` | Tier 10, Salad Smudge | "Monday Left Me Broken" | None |
+| `tier_10.wav` | Tier 11, Gigachad Cat | GigaChad theme | None |
 | `sfx_pop.wav` | Dropping a cat | Pop Cat | None |
 | `sfx_bonk.wav` | Remove skill | Doge "BONK" | None |
 | `sfx_boing.wav` | Shake skill | Cartoon boing | None |
