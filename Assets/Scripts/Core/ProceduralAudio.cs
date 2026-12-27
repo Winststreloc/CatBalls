@@ -7,7 +7,7 @@ namespace SatisfyRings.Core
     /// <summary>
     /// Authentic Meme Cat Audio Engine:
     /// Loads real mastered meme clips for all 11 cat tiers (Beluga ping, Wi-Wi-Wi, HUH?!, OIIA OIIA,
-    /// toaster ding, Happy Happy Happy, Cat Scream, Vine Boom, Sad Meow, Monday Left Me Broken, GigaChad),
+    /// Pop Cat triple pop, Happy Happy Happy, Cat Scream, Vine Boom, Sad Meow, Monday Left Me Broken, GigaChad),
     /// Pop Cat mouth pop on drop, Doge BONK on remove, Cartoon Boing on shake, Bass-Boosted Vine Boom explosion,
     /// and Maxwell the Cat Theme background loop with smart BGM ducking.
     /// </summary>

@@ -4,7 +4,7 @@
 - [x] **Privacy policy URL.** [PRIVACY_POLICY.md](https://github.com/Winststreloc/CatBalls/blob/main/docs/PRIVACY_POLICY.md) on GitHub. The game opens it from build 10 on; build 9 and older still have the placeholder.
 - [x] **Support.** goloologo@gmail.com and [SUPPORT.md](https://github.com/Winststreloc/CatBalls/blob/main/docs/SUPPORT.md).
 - [ ] **Asset rights.** Clear or replace every item in [ASSET_RIGHTS.md](ASSET_RIGHTS.md).
-- [ ] **Cat names.** Several names do not match their pictures. For example, "Siamese" is a ginger cat and "Lion" appears to be a close-up of the same white cat as "Smudge".
+- [ ] **Cat names.** Several names do not match their pictures. For example, "Siamese" is a ginger cat.
 - [ ] **Leaderboard.** Create the board `endless_best_v1` in the Unity Dashboard by following [LEADERBOARD.md](LEADERBOARD.md). Until then the leaderboard screen says it cannot be reached. Do not change the Unity cloud project ID in `ProjectSettings.asset`.
 - [x] **Bundle ID.** `com.cats.balls`, as registered in App Store Connect. Android uses the same ID. It cannot be changed after the first upload.
 
