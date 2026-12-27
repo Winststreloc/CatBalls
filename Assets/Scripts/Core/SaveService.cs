@@ -32,6 +32,7 @@ namespace SatisfyRings.Core
         public int RankedBestScore;
         public int RankedSubmittedScore;
         public bool LeaderboardJoined;
+        public bool LeaderboardOptedOut; // declined or left, so do not ask again
         public string LeaderboardName = "";
         public bool LeaderboardNameSent;
         public string LeaderboardSessionToken = "";
@@ -228,6 +229,7 @@ namespace SatisfyRings.Core
             _data.RankedBestScore = previous.RankedBestScore;
             _data.RankedSubmittedScore = previous.RankedSubmittedScore;
             _data.LeaderboardJoined = previous.LeaderboardJoined;
+            _data.LeaderboardOptedOut = previous.LeaderboardOptedOut;
             _data.LeaderboardName = previous.LeaderboardName;
             _data.LeaderboardNameSent = previous.LeaderboardNameSent;
             _data.LeaderboardSessionToken = previous.LeaderboardSessionToken;

@@ -31,7 +31,8 @@ namespace SatisfyRings.Core
     }
 
     /// <summary>
-    /// Decides which endless scores go online and when. Nothing is sent before the player joins.
+    /// Decides which endless scores go online and when. The game asks once, on the
+    /// first launch. Nothing is sent before the player agrees, or after they decline or leave.
     /// Scores earned offline stay pending in the save and are sent on the next Sync.
     /// </summary>
     public sealed class LeaderboardService
@@ -58,15 +59,19 @@ namespace SatisfyRings.Core
             _markDirty = markDirty;
 
             var save = data();
-            if (save.RankedRulesVersion == ScoreRulesVersion) return;
-            save.RankedRulesVersion = ScoreRulesVersion;
-            save.RankedBestScore = 0;
-            save.RankedSubmittedScore = 0;
-            markDirty();
+            if (save.RankedRulesVersion != ScoreRulesVersion)
+            {
+                save.RankedRulesVersion = ScoreRulesVersion;
+                save.RankedBestScore = 0;
+                save.RankedSubmittedScore = 0;
+                markDirty();
+            }
         }
 
         public bool IsAvailable => _backend != null;
         public bool IsJoined => _data().LeaderboardJoined;
+        /// <summary>True until the player has agreed or declined.</summary>
+        public bool NeedsAnswer => IsAvailable && !IsJoined && !_data().LeaderboardOptedOut;
 
         /// <summary>Remembers an endless score. Cheap enough to call on every score change.</summary>
         public void RecordScore(int score)
@@ -82,7 +87,15 @@ namespace SatisfyRings.Core
             if (!IsAvailable || IsJoined || _leaving) return;
             var save = _data();
             save.LeaderboardJoined = true;
+            save.LeaderboardOptedOut = false;
             save.LeaderboardName = CatNickname.Create(_random);
+            _markDirty();
+        }
+
+        public void Decline()
+        {
+            if (!NeedsAnswer) return;
+            _data().LeaderboardOptedOut = true;
             _markDirty();
         }
 
@@ -156,6 +169,7 @@ namespace SatisfyRings.Core
                 if (ok)
                 {
                     save.LeaderboardJoined = false;
+                    save.LeaderboardOptedOut = true;
                     save.LeaderboardName = "";
                 }
                 _markDirty();

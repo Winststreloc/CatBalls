@@ -38,7 +38,14 @@ namespace SatisfyRings.Editor
 
             board.RecordScore(500);
             board.Sync();
-            assert(backend.Submits == 0, "Leaderboard sends nothing before the player joins");
+            assert(board.NeedsAnswer && backend.Submits == 0, "Leaderboard asks first and sends nothing before the answer");
+
+            var declined = new SaveData();
+            var declinedBoard = new LeaderboardService(backend, () => declined, () => { });
+            declinedBoard.Decline();
+            declinedBoard.RecordScore(500);
+            declinedBoard.Sync();
+            assert(!declinedBoard.NeedsAnswer && !declinedBoard.IsJoined && backend.Submits == 0, "Declining is remembered and sends nothing");
 
             board.Join();
             board.Sync();
@@ -55,6 +62,14 @@ namespace SatisfyRings.Editor
             board.RecordScore(600);
             board.Sync();
             assert(left && !board.IsJoined && backend.Score == 0 && backend.Submits == 2, "Leaving deletes the online score and stops sending");
+
+            board = new LeaderboardService(backend, () => save, () => { });
+            board.Sync();
+            assert(!board.IsJoined && !board.NeedsAnswer && backend.Submits == 2, "Players who left are not asked or added back on the next launch");
+
+            board.Join();
+            board.Sync();
+            assert(board.IsJoined && !save.LeaderboardOptedOut && backend.Score == 600, "Joining again sends the best score");
         }
     }
 }

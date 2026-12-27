@@ -14,9 +14,10 @@ One ranking of endless mode best scores for iPhone and Android, stored in Unity 
 Until this board exists, the leaderboard screen says it cannot be reached.
 
 ## How it works
-- Nothing is sent until the player opens the leaderboard and taps Join. Joining creates an anonymous Unity player and a random cat nickname. Players cannot type a name.
+- The game asks once, on the first launch. Nothing is sent before the player agrees. Agreeing creates an anonymous Unity player with a random cat nickname. Players cannot type a name.
+- Players who decline, or later delete their online score, are not asked again. The game contacts the leaderboard only if they tap Join on its screen.
 - `LeaderboardService` decides what to send.
-- The main menu shows the top three. It loads them only for players who joined; everyone else sees empty places and a Join button.
+- The main menu shows the top three. Players who declined or left see empty places and a Join button.
 - Scores earned offline are sent the next time the main menu or leaderboard opens, or a game ends.
 - Best scores from before this feature are not sent, because they were earned under other point rules.
 - **When a released version changes how endless points are earned**, raise `LeaderboardService.ScoreRulesVersion` and create the matching board (`endless_best_v2` and so on). Exception: the harder endless mode in 0.1.0 stays on `endless_best_v1`, by the owner's decision.

@@ -82,6 +82,7 @@ namespace SatisfyRings.UI
             BuildSettingsPopup();
             BuildResetConfirmPopup();
             BuildCatInfoPopup();
+            BuildLeaderboardAskPopup();
             HandleScoreChanged(_gm.Score);
             HandleStateChanged(_gm.State);
         }
@@ -135,6 +136,7 @@ namespace SatisfyRings.UI
             _hudPanel.SetActive(playing);
             _gameOverPanel.SetActive(state == GameState.GameOver);
             _catInfoPopup.SetActive(false);
+            _leaderboardAskPopup.SetActive(menu && _gm.Leaderboard.NeedsAnswer);
             if (!playing) _pausePopup.SetActive(false);
             if (!menu)
             {

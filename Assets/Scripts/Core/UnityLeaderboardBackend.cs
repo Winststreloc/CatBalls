@@ -107,7 +107,7 @@ namespace SatisfyRings.Core
                     done(false);
                     return;
                 }
-                PostScore(0, cleared =>
+                ClearScore(cleared =>
                 {
                     if (!cleared)
                     {
@@ -132,6 +132,15 @@ namespace SatisfyRings.Core
                 });
             });
         }
+
+        /// <summary>A player who never had a score online must not get an empty row by leaving.</summary>
+        private void ClearScore(Action<bool> done) =>
+            Send("GET", $"{_scoresUrl}/players/{_playerId}", null, (status, _) =>
+            {
+                if (status == 404) done(true);
+                else if (IsOk(status)) PostScore(0, done);
+                else done(false);
+            });
 
         private void PostScore(int score, Action<bool> done) =>
             Send("POST", $"{_scoresUrl}/players/{_playerId}", $"{{\"score\":{score}}}", (status, _) => done(IsOk(status)));

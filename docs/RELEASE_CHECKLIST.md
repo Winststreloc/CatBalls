@@ -29,7 +29,7 @@ These answers cover paid boosts and the leaderboard. They come from Unity's docu
 - Crash logs, diagnostics and other app performance data
 - Device or other IDs
 
-The leaderboard adds these, only after the player taps Join, so they are optional ([Leaderboards](https://docs.unity.com/en-us/leaderboards/privacy-and-consent/google-play-data-safety), [Authentication](https://docs.unity.com/ugs/manual/authentication/manual/google-data-safety)):
+The leaderboard adds these, only after the player agrees on the first launch or taps Join, so they are optional ([Leaderboards](https://docs.unity.com/en-us/leaderboards/privacy-and-consent/google-play-data-safety), [Authentication](https://docs.unity.com/ugs/manual/authentication/manual/google-data-safety)):
 - User IDs and approximate location, for app functionality. Unity's tables mark the user ID as shared with Unity and its vendors, unlike the purchase table. Google does not count a transfer to a service provider as sharing, so decide which answer fits.
 - The best score. Unity's tables do not list it; "Other actions" under App activity looks closest.
 
@@ -40,6 +40,8 @@ For data deletion, the game can delete the online score itself. For purchase dat
 - Other Diagnostic Data, Other Usage Data: analytics
 
 The leaderboard adds User ID and Coarse Location for app functionality ([Unity's manifest](https://docs.unity.com/ugs/en-us/manual/leaderboards/manual/privacy/apple-privacy-survey)). The best score fits Gameplay Content best; this is our reading, not Unity's.
+
+The first-launch question is the consent that Apple's [guideline 5.1.1(ii)](https://developer.apple.com/app-store/review/guidelines/) asks for. Keep it if the leaderboard screens change.
 
 Declare in-app purchases in both stores, and create the four products by following [IN_APP_PURCHASES.md](IN_APP_PURCHASES.md).
 
