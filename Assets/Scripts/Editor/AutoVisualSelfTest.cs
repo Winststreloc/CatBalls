@@ -95,24 +95,18 @@ namespace SatisfyRings.Editor
                 Assert(tex.GetPixel(0, 0).a < 0.01f, $"Companion '{skin.LocalizedName}' corner transparent");
             }
 
-            var meow = CatCatalog.Skins[CatCatalog.Skins.Length - 1];
-            int yellowPixels = 0, creamPixels = 0, redPixels = 0;
-            foreach (var pixel in ProceduralSprites.GetCatSprite(meow).texture.GetPixels())
-            {
-                if (pixel.a < 0.9f) continue;
-                if (pixel.r > 0.85f && pixel.g > 0.6f && pixel.b < 0.35f) yellowPixels++;
-                if (pixel.r > 0.85f && pixel.g > 0.85f && pixel.b > 0.82f) creamPixels++;
-                if (pixel.r > 0.6f && pixel.g < 0.25f && pixel.b < 0.3f) redPixels++;
-            }
-            Assert(meow.Id == "meowdonalds" && yellowPixels > 150 && creamPixels > 500 && redPixels > 500,
-                "MeowDonalds portrait has paper bag, red label and yellow MEOW print");
-
             var richProfile = new SaveData { SchemaVersion = 6, PawCoins = 20 };
             CompanionProgress.Normalize(richProfile);
-            int meowIndex = CatCatalog.Skins.Length - 1;
-            Assert(CompanionProgress.TrySelect(richProfile, meowIndex) && CompanionProgress.ActiveIndex(richProfile) == meowIndex
-                && richProfile.PawCoins == 20 - CompanionProgress.UnlockCost(meowIndex),
-                "MeowDonalds unlocks with paw coins and becomes the active companion");
+            int popCatIndex = CatCatalog.Skins.Length - 1;
+            Assert(CompanionProgress.TrySelect(richProfile, popCatIndex) && CompanionProgress.ActiveIndex(richProfile) == popCatIndex
+                && richProfile.PawCoins == 20 - CompanionProgress.UnlockCost(popCatIndex),
+                "Pop Cat unlocks with paw coins and becomes the active companion");
+
+            var oldNameSave = new SaveData { ActiveCompanionId = "meowdonalds", CompanionLevels = new[] { 1, 0, 0, 0, 0, 0, 0, 4 } };
+            CompanionProgress.Normalize(oldNameSave);
+            Assert(oldNameSave.ActiveCompanionId == "popcat" && CompanionProgress.ActiveIndex(oldNameSave) == popCatIndex
+                && CompanionProgress.Level(oldNameSave, popCatIndex) == 4,
+                "A save with the companion's old id keeps it selected and levelled as Pop Cat");
 
             // Verify the full-width 6.84 arena fits top-tier animals comfortably.
             float topDiam = CatCatalog.MergeTierRadii[CatCatalog.MaxTier] * 2f;
