@@ -26,6 +26,7 @@ namespace SatisfyRings.UI
         private const float LeaveHeight = 104f;
 
         private GameObject _leaderboardPopup;
+        private GameObject _leaderboardAskPopup;
         private Transform _leaderboardBody;
         private GameObject _leaderboardList;
         private Text _leaderboardStatus;
@@ -94,7 +95,7 @@ namespace SatisfyRings.UI
             Dock(_podiumScores[place].rectTransform, Middle, new Vector2(0f, -18f), new Vector2(280f, 72f));
         }
 
-        /// <summary>Shows the last known top three and asks for a fresh one. Players who deleted their online score see Join instead, and nothing is requested for them.</summary>
+        /// <summary>Shows the last known top three and asks for a fresh one. Players who declined or left see Join instead, and nothing is requested for them.</summary>
         private void RefreshPodium()
         {
             if (!_gm.Leaderboard.IsAvailable) return;
@@ -129,6 +130,35 @@ namespace SatisfyRings.UI
             _podiumChip.color = callToAction ? Amber : Raised;
             _podiumChipText.color = callToAction ? Night : TextMain;
             _podiumChipText.text = chip.ToUpperInvariant();
+        }
+
+        // --- First-launch question ---
+
+        /// <summary>Has no close button: nothing goes online until the player picks an answer.</summary>
+        private void BuildLeaderboardAskPopup()
+        {
+            var root = Scrim("LeaderboardAskPopup", 0.76f);
+            _leaderboardAskPopup = root.gameObject;
+            var card = CenterCard(root, ContentWidth, 936f, ProceduralSprites.CoolCatSticker, out _);
+            var title = Title(card, Localization.Leaderboard, 92, TextMain);
+            Dock(title.rectTransform, Top, new Vector2(0f, -72f), new Vector2(880f, 104f));
+            var info = Label(card, Localization.LeaderboardJoinInfo, 44, TextMuted, false);
+            Dock(info.rectTransform, Top, new Vector2(0f, -192f), new Vector2(860f, 264f));
+            var agree = TextButton(card, Localization.LeaderboardAgree, ButtonStyle.Primary, 152f, () => AnswerLeaderboardAsk(true));
+            Dock(agree, Bottom, new Vector2(0f, 304f), new Vector2(904f, 152f));
+            var decline = TextButton(card, Localization.LeaderboardDecline, ButtonStyle.Neutral, 136f, () => AnswerLeaderboardAsk(false));
+            Dock(decline, Bottom, new Vector2(0f, 148f), new Vector2(904f, 136f));
+            var privacy = TextButton(card, Localization.PrivacyPolicy, ButtonStyle.Neutral, 88f, TelemetryService.OpenPrivacyPolicy);
+            Dock(privacy, Bottom, new Vector2(0f, 40f), new Vector2(904f, 88f));
+            _leaderboardAskPopup.SetActive(false);
+        }
+
+        private void AnswerLeaderboardAsk(bool join)
+        {
+            if (join) _gm.Leaderboard.Join();
+            else _gm.Leaderboard.Decline();
+            _leaderboardAskPopup.SetActive(false);
+            RefreshPodium();
         }
 
         // --- Full ranking ---

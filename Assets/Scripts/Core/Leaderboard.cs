@@ -31,8 +31,8 @@ namespace SatisfyRings.Core
     }
 
     /// <summary>
-    /// Decides which endless scores go online and when. Everyone takes part from the first launch,
-    /// except players who deleted their online score: nothing is sent for them until they join again.
+    /// Decides which endless scores go online and when. The game asks once, on the
+    /// first launch. Nothing is sent before the player agrees, or after they decline or leave.
     /// Scores earned offline stay pending in the save and are sent on the next Sync.
     /// </summary>
     public sealed class LeaderboardService
@@ -66,11 +66,12 @@ namespace SatisfyRings.Core
                 save.RankedSubmittedScore = 0;
                 markDirty();
             }
-            if (!save.LeaderboardOptedOut) Join();
         }
 
         public bool IsAvailable => _backend != null;
         public bool IsJoined => _data().LeaderboardJoined;
+        /// <summary>True until the player has agreed or declined.</summary>
+        public bool NeedsAnswer => IsAvailable && !IsJoined && !_data().LeaderboardOptedOut;
 
         /// <summary>Remembers an endless score. Cheap enough to call on every score change.</summary>
         public void RecordScore(int score)
@@ -81,7 +82,6 @@ namespace SatisfyRings.Core
             _markDirty();
         }
 
-        /// <summary>Called by hand only to come back after deleting the online score.</summary>
         public void Join()
         {
             if (!IsAvailable || IsJoined || _leaving) return;
@@ -89,6 +89,13 @@ namespace SatisfyRings.Core
             save.LeaderboardJoined = true;
             save.LeaderboardOptedOut = false;
             save.LeaderboardName = CatNickname.Create(_random);
+            _markDirty();
+        }
+
+        public void Decline()
+        {
+            if (!NeedsAnswer) return;
+            _data().LeaderboardOptedOut = true;
             _markDirty();
         }
 

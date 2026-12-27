@@ -153,13 +153,15 @@ namespace SatisfyRings.Core
         public static string Leaderboard => L("Leaderboard", "Bestenliste", "Classement", "Clasificación", "Classifica", "Classificação", "Таблица лидеров");
         public static string LeaderboardJoin => L("Join", "Mitmachen", "Participer", "Participar", "Partecipa", "Participar", "Участвовать");
         public static string LeaderboardJoinInfo => L(
-            "Compare your Endless best with other players. They will see your score and a random cat nickname.",
-            "Vergleiche deinen Endlos-Rekord mit anderen. Sie sehen deine Punkte und einen zufälligen Katzennamen.",
-            "Compare ton record du mode infini avec les autres. Ils verront ton score et un pseudo de chat aléatoire.",
-            "Compara tu récord del modo infinito con otros jugadores. Verán tus puntos y un apodo gatuno aleatorio.",
-            "Confronta il tuo record infinito con gli altri. Vedranno i tuoi punti e un nome da gatto casuale.",
-            "Compare seu recorde do modo infinito com outros jogadores. Eles verão seus pontos e um apelido de gato aleatório.",
-            "Сравните свой рекорд бесконечного режима с другими игроками. Они увидят ваши очки и случайное кошачье имя.");
+            "Other players will see your best score and a random cat nickname. Unity stores them for us. You can leave at any time.",
+            "Andere sehen deinen Rekord und einen zufälligen Katzennamen. Unity speichert beides für uns. Du kannst jederzeit aussteigen.",
+            "Les autres joueurs verront ton record et un pseudo de chat aléatoire. Unity les stocke pour nous. Tu peux quitter à tout moment.",
+            "Otros jugadores verán tu récord y un apodo gatuno aleatorio. Unity los guarda por nosotros. Puedes salir cuando quieras.",
+            "Gli altri vedranno il tuo record e un nome da gatto casuale. Unity li conserva per noi. Puoi uscire quando vuoi.",
+            "Outros jogadores verão seu recorde e um apelido de gato aleatório. A Unity os guarda para nós. Você pode sair quando quiser.",
+            "Ваш рекорд и случайное кошачье имя увидят другие игроки. Данные хранит для нас Unity. Выйти можно в любой момент.");
+        public static string LeaderboardAgree => L("OK", "OK", "OK", "OK", "OK", "OK", "ОК");
+        public static string LeaderboardDecline => L("Don't take part", "Nicht mitmachen", "Ne pas participer", "No participar", "Non partecipare", "Não participar", "Не участвовать");
         public static string LeaderboardLoading => L("Loading…", "Lädt…", "Chargement…", "Cargando…", "Caricamento…", "Carregando…", "Загрузка…");
         public static string LeaderboardOffline => L(
             "Can't reach the leaderboard. Check your internet and try again.",

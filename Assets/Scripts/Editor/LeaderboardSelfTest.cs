@@ -36,8 +36,18 @@ namespace SatisfyRings.Editor
             var board = new LeaderboardService(backend, () => save, () => { });
             assert(save.RankedBestScore == 0 && save.BestEndlessScore == 9000, "Leaderboard ignores scores from older rules");
 
-            assert(board.IsJoined && save.LeaderboardName.Length > 0, "Players are in the leaderboard by default");
             board.RecordScore(500);
+            board.Sync();
+            assert(board.NeedsAnswer && backend.Submits == 0, "Leaderboard asks first and sends nothing before the answer");
+
+            var declined = new SaveData();
+            var declinedBoard = new LeaderboardService(backend, () => declined, () => { });
+            declinedBoard.Decline();
+            declinedBoard.RecordScore(500);
+            declinedBoard.Sync();
+            assert(!declinedBoard.NeedsAnswer && !declinedBoard.IsJoined && backend.Submits == 0, "Declining is remembered and sends nothing");
+
+            board.Join();
             board.Sync();
             assert(backend.Submits == 1 && save.RankedSubmittedScore == 0, "Offline leaderboard score stays pending");
 
@@ -55,7 +65,7 @@ namespace SatisfyRings.Editor
 
             board = new LeaderboardService(backend, () => save, () => { });
             board.Sync();
-            assert(!board.IsJoined && backend.Submits == 2, "Players who left are not added back on the next launch");
+            assert(!board.IsJoined && !board.NeedsAnswer && backend.Submits == 2, "Players who left are not asked or added back on the next launch");
 
             board.Join();
             board.Sync();

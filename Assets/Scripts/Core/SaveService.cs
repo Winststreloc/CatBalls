@@ -32,7 +32,7 @@ namespace SatisfyRings.Core
         public int RankedBestScore;
         public int RankedSubmittedScore;
         public bool LeaderboardJoined;
-        public bool LeaderboardOptedOut; // deleted their online score, so never add them back automatically
+        public bool LeaderboardOptedOut; // declined or left, so do not ask again
         public string LeaderboardName = "";
         public bool LeaderboardNameSent;
         public string LeaderboardSessionToken = "";
