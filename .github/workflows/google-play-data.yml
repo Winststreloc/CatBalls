@@ -16,6 +16,10 @@ on:
         description: Replace the answers of the Data safety form
         type: boolean
         default: false
+      apk_build:
+        description: Only download the APK of this build number, signed by Google Play (changes nothing in Google Play)
+        type: string
+        default: ''
 
 concurrency:
   group: google-play-data
@@ -32,7 +36,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Download the APK
+        if: ${{ inputs.apk_build }}
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          BUILD: ${{ inputs.apk_build }}
+        run: python3 -u .github/scripts/google_play_apk.py "$BUILD" CatBalls.apk
+
+      - name: Keep the APK for a day
+        if: ${{ inputs.apk_build }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: CatBalls-APK
+          path: CatBalls.apk
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Compare and fill in
+        if: ${{ !inputs.apk_build }}
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           LISTING: ${{ inputs.send_listing && '--send-listing' || '' }}
