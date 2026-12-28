@@ -304,6 +304,18 @@ def sell_everywhere(iap):
         availableTerritories=[ref("territories", c["id"]) for c in countries]))
 
 
+def show_app_id(sync, app, want):
+    """The store returns no products to an app ID without the In-App Purchase capability."""
+    print("\n== App ID")
+    items = call("GET", "/v1/bundleIds", limit=200, **{"filter[identifier]": want["bundleId"]})["data"]
+    item = next((i for i in items if i["attributes"]["identifier"] == want["bundleId"]), None)
+    if not item:
+        print(f"  {want['bundleId']} is not registered")
+        return
+    capabilities = call("GET", f"/v1/bundleIds/{item['id']}/bundleIdCapabilities")["data"]
+    print("  capabilities:", sorted(c["attributes"]["capabilityType"] for c in capabilities))
+
+
 def sync_purchases(sync, app, want):
     print("\n== In-app purchases")
     have = {i["attributes"]["productId"]: i for i in call("GET", f"/v1/apps/{app['id']}/inAppPurchasesV2", limit=200)["data"]}
@@ -337,8 +349,10 @@ def sync_purchases(sync, app, want):
                 sync.change(f"{locale} name, description", lambda: call("POST", "/v1/inAppPurchaseLocalizations", resource(
                     "inAppPurchaseLocalizations", {"locale": locale, **text}, inAppPurchaseV2=iap)))
 
-        if find(f"{path}/inAppPurchaseAvailability"):
-            print("  kept       countries")
+        availability = find(f"{path}/inAppPurchaseAvailability")
+        if availability:
+            countries = call("GET", f"/v1/inAppPurchaseAvailabilities/{availability['data']['id']}/availableTerritories", limit=200)["data"]
+            print(f"  kept       {len(countries)} countries:", " ".join(sorted(c["id"] for c in countries)))
         else:
             sync.change("all countries", lambda: sell_everywhere(iap))
 
@@ -390,7 +404,7 @@ def main():
     have = app["attributes"]
     print(f"{have['name']}: main language {have['primaryLocale']}, content rights {have.get('contentRightsDeclaration') or 'EMPTY'}")
     sync = Sync(args.apply)
-    for step in (sync_app, sync_version, sync_purchases):
+    for step in (sync_app, sync_version, show_app_id, sync_purchases):
         try:
             step(sync, app, want)
         except ApiError as error:

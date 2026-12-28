@@ -9,6 +9,8 @@ namespace SatisfyRings.Core
     {
         Connecting,
         Unavailable,
+        /// <summary>The store answered, but sells none of the packs, for example before Apple's Paid Apps agreement is active.</summary>
+        NoProducts,
         Ready,
         Buying,
         WaitingForApproval,
@@ -73,7 +75,7 @@ namespace SatisfyRings.Core
 
         public bool CanBuy(string productId) =>
             Status != BoostStoreStatus.Connecting && Status != BoostStoreStatus.Unavailable
-            && Status != BoostStoreStatus.Buying && PriceOf(productId) != null;
+            && Status != BoostStoreStatus.NoProducts && Status != BoostStoreStatus.Buying && PriceOf(productId) != null;
 
         public void Buy(string productId)
         {
@@ -124,7 +126,10 @@ namespace SatisfyRings.Core
         private void HandleProductsFetchFailed(ProductFetchFailed failure)
         {
             TelemetryService.TrackEvent("store_products_failed", failure.FailureReason);
-            if (Status == BoostStoreStatus.Connecting) SetStatus(BoostStoreStatus.Unavailable);
+            if (Status != BoostStoreStatus.Connecting) return;
+            SetStatus(Application.internetReachability == NetworkReachability.NotReachable
+                ? BoostStoreStatus.Unavailable
+                : BoostStoreStatus.NoProducts);
         }
 
         private void HandlePurchasePending(PendingOrder order)

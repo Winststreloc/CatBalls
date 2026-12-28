@@ -171,6 +171,8 @@ namespace SatisfyRings.Editor
                 bool allBoosts = !string.IsNullOrWhiteSpace(Localization.SecondChanceHint);
                 foreach (var pack in BoostCatalog.Packs)
                     if (string.IsNullOrWhiteSpace(Localization.PackName(pack)) || string.IsNullOrWhiteSpace(Localization.PackDescription(pack))) allBoosts = false;
+                foreach (BoostStoreStatus status in System.Enum.GetValues(typeof(BoostStoreStatus)))
+                    if (status != BoostStoreStatus.Ready && string.IsNullOrWhiteSpace(Localization.StoreStatus(status))) allBoosts = false;
 
                 bool ok = !string.IsNullOrWhiteSpace(Localization.Play)
                     && !string.IsNullOrWhiteSpace(Localization.Exit)
