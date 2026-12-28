@@ -1,11 +1,11 @@
 name: CatBalls App Store data
 
-# Fills empty App Store Connect fields and screenshots from store/. It replaces only its own old boost review picture and never submits for review.
+# Fills empty App Store Connect fields and screenshots from store/. It replaces only its own old description and boost review picture, and never submits for review.
 on:
   workflow_dispatch:
     inputs:
       apply:
-        description: Fill in the empty fields (off = only show what is missing)
+        description: Fill in the empty fields and replace our old description (off = only show what is missing)
         type: boolean
         default: false
 

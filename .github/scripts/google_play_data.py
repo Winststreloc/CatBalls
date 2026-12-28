@@ -5,11 +5,13 @@
 the API save this app's listing as a draft: saving also sends it for review. --data-safety replaces the answers of
 the Data safety form with store/google-play-data-safety.csv. Google offers no way to read them back.
 
-Never overwrites a filled field, deletes anything or releases a build. The boosts come from store/app-store.json,
+Never overwrites a filled field, except our own old description (the text whose MD5 is in descriptionReplacesMd5).
+Never deletes anything or releases a build. The boosts come from store/app-store.json,
 so both stores sell the same. The repository is public, so contact details are named only as set or empty.
 Uses only the standard library and openssl. Needs the service account's JSON key in PLAY_SERVICE_ACCOUNT_JSON.
 """
 import argparse
+import hashlib
 import json
 import os
 import pathlib
@@ -141,6 +143,9 @@ def sync_listing(play, want):
                     empty[key] = value
                 elif old == value:
                     print(f"  same       {language} {key}")
+                elif key == "fullDescription" and hashlib.md5(old.encode()).hexdigest() == want["descriptionReplacesMd5"].get(language):
+                    print(f"  OLD OURS   {language} {key}, to be replaced")
+                    empty[key] = value
                 else:
                     print(f"  KEPT YOURS {language} {key}: {old!r}")
             if empty:
