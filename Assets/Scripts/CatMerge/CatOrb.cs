@@ -13,7 +13,7 @@ namespace SatisfyRings.CatMerge
     {
         private const float ColliderShare = 0.96f; // Matches round cat head edge so cats sit flush against jar glass & each other
         private const float GrowSeconds = 0.18f;
-        private const float MaxFallSpeed = 11f;
+        private const float MaxFallSpeed = 18f;
 
         private static int _nextOrbId;
         private static PhysicsMaterial2D _sharedMaterial;
@@ -24,13 +24,13 @@ namespace SatisfyRings.CatMerge
             _sharedMaterial = null;
         }
 
-        /// <summary>One shared bounceless material with enough grip to stop endless sliding, for every cat and jar wall.</summary>
+        /// <summary>One shared bounceless material for every cat and jar wall. More friction makes cats lock together instead of making room for each other.</summary>
         public static PhysicsMaterial2D SharedMaterial
         {
             get
             {
                 if (_sharedMaterial == null)
-                    _sharedMaterial = new PhysicsMaterial2D("CatPhysicsMat") { bounciness = 0f, friction = 0.4f };
+                    _sharedMaterial = new PhysicsMaterial2D("CatPhysicsMat") { bounciness = 0f, friction = 0.1f };
                 return _sharedMaterial;
             }
         }
@@ -177,7 +177,15 @@ namespace SatisfyRings.CatMerge
 
         public void SetPanic(bool panic) => _isPanicking = panic;
 
-        public void MarkMerged() => IsMerged = true;
+        /// <summary>
+        /// Call before destroying a cat. Unity destroys objects only after the physics step, so
+        /// without this the old cat would still push its neighbours and the cat that replaces it.
+        /// </summary>
+        public void MarkMerged()
+        {
+            IsMerged = true;
+            Body.simulated = false;
+        }
 
         private void Update()
         {
