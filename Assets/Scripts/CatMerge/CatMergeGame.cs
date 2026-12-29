@@ -22,7 +22,7 @@ namespace SatisfyRings.CatMerge
         private const float BaseSpawnY = 4.85f;
         private const float MascotY = 6.80f;
         private const float OverflowGraceSeconds = 1.7f;
-        private const float GravityScale = 1.40f;
+        private const float GravityScale = 2.10f;
         private const float BaseDropCooldown = 0.48f;
         private const int AimDotCount = 22;
         private const float WallThickness = 0.26f;
@@ -40,6 +40,7 @@ namespace SatisfyRings.CatMerge
         private Camera _mainCam;
         private Coroutine _explosionRoutine;
         private bool _slowMoActive;
+        private float _normalFixedDeltaTime;
         private float _sessionTime;
 
         private readonly List<CatOrb> _orbs = new();
@@ -98,7 +99,7 @@ namespace SatisfyRings.CatMerge
             if (_slowMoActive)
             {
                 _slowMoActive = false;
-                Time.fixedDeltaTime = 0.02f;
+                Time.fixedDeltaTime = _normalFixedDeltaTime;
                 if (GameManager.Instance == null || !GameManager.Instance.IsPaused)
                     Time.timeScale = 1f;
             }
@@ -480,9 +481,10 @@ namespace SatisfyRings.CatMerge
                 var orb = _orbs[i];
                 if (orb == null || orb.IsMerged || orb.Body == null) continue;
                 float side = Random.Range(0f, 1f) < 0.5f ? -1f : 1f;
-                Vector2 impulse = new Vector2(side * Random.Range(2.6f, 4.4f), Random.Range(1.2f, 2.4f));
-                orb.Body.AddForce(impulse, ForceMode2D.Impulse);
-                orb.Body.AddTorque(Random.Range(-1.5f, 1.5f), ForceMode2D.Impulse);
+                // Times the mass, so big cats get the same speed as small ones.
+                Vector2 speed = new Vector2(side * Random.Range(4f, 6f), Random.Range(3f, 5f));
+                orb.Body.AddForce(speed * orb.Body.mass, ForceMode2D.Impulse);
+                orb.Body.AddTorque(Random.Range(-6f, 6f) * orb.Body.inertia, ForceMode2D.Impulse);
             }
             CameraJuice.Instance?.AddShake(0.48f);
             ProceduralAudio.Instance?.PlayShakeBoing();
@@ -603,14 +605,14 @@ namespace SatisfyRings.CatMerge
                 return;
             }
 
-            a.MarkMerged();
-            b.MarkMerged();
-
             int newTier = a.Tier + 1;
-            Vector3 mid = (a.transform.position + b.transform.position) * 0.5f;
+            Vector3 mid = (a.Body.position + b.Body.position) * 0.5f;
 
             // Equal cats have equal mass, so the average velocity keeps their momentum.
             Vector2 velocity = (a.Body.linearVelocity + b.Body.linearVelocity) * 0.5f;
+
+            a.MarkMerged();
+            b.MarkMerged();
 
             _orbs.Remove(a);
             _orbs.Remove(b);
@@ -827,6 +829,7 @@ namespace SatisfyRings.CatMerge
 
             // Short full-speed impact punch, then slow-motion scatter.
             _slowMoActive = true;
+            _normalFixedDeltaTime = Time.fixedDeltaTime;
             float elapsed = 0f;
             const float punchDuration = 0.07f;
             const float totalDuration = 1.55f;
@@ -840,7 +843,7 @@ namespace SatisfyRings.CatMerge
                 if (elapsed >= punchDuration)
                 {
                     Time.timeScale = slowScale;
-                    Time.fixedDeltaTime = 0.02f * slowScale;
+                    Time.fixedDeltaTime = _normalFixedDeltaTime * slowScale;
                 }
 
                 float tFlash = Mathf.Clamp01(elapsed / 0.42f);
