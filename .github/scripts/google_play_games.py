@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compares the Play Games Services project with store/achievements.json and, with --apply, adds what is missing as drafts.
 
-Never changes, deletes or publishes anything. When everything exists, prints games-ids.xml for the game.
+Texts go in English first when the project lacks the other languages of the store listing. Add those languages in Play
+Console, Edit properties, and run this again. It never deletes or publishes anything. When everything exists, prints games-ids.xml for the game.
 Google has no way to send the icons: add them in Play Console. Needs PLAY_SERVICE_ACCOUNT_JSON.
 """
 import json
@@ -26,6 +27,18 @@ def bundle(texts):
 def english(item):
     detail = item.get("draft") or item.get("published") or {}
     return [t["value"] for t in detail.get("name", {}).get("translations", []) if t["locale"].startswith("en")]
+
+
+def languages_of(detail):
+    return {t["locale"] for t in detail.get("name", {}).get("translations", [])}
+
+
+def english_only(body):
+    draft = dict(body["draft"])
+    for key in ("name", "description"):
+        if key in draft:
+            draft[key] = {"translations": [t for t in draft[key]["translations"] if t["locale"] == "en-US"]}
+    return {**body, "draft": draft}
 
 
 def main():
@@ -54,12 +67,28 @@ def main():
             item = next((i for i in have if title in english(i)), None)
             if not item and apply:
                 try:
-                    item = send(f"{ROOT}{app_id}/{kind}", json.dumps(body).encode(), headers, "POST")
-                    print(f"  ADDED   {title}")
+                    try:
+                        item = send(f"{ROOT}{app_id}/{kind}", json.dumps(body).encode(), headers, "POST")
+                        print(f"  ADDED   {title}")
+                    except ApiError as error:
+                        if "is not supported by the application" not in str(error):
+                            raise
+                        item = send(f"{ROOT}{app_id}/{kind}", json.dumps(english_only(body)).encode(), headers, "POST")
+                        print(f"  ADDED   {title}, only in English: {error}")
                 except ApiError as error:
                     print(f"  FAILED  {title}: {error}")
             elif not item:
                 print(f"  WOULD ADD {title}")
+            elif languages_of(body["draft"]) - languages_of(item.get("draft", {})):
+                lacking = sorted(languages_of(body["draft"]) - languages_of(item.get("draft", {})))
+                try:
+                    if apply:
+                        changed = {**item, "draft": {**item.get("draft", {}), **{
+                            k: v for k, v in body["draft"].items() if k in ("name", "description")}}}
+                        send(f"{ROOT.replace('applications/', '')}{kind}/{item['id']}", json.dumps(changed).encode(), headers, "PUT")
+                    print(f"  {'FILLED ' if apply else 'LACKS  '} {title} {lacking}")
+                except ApiError as error:
+                    print(f"  FAILED  {title} {lacking}: {error}")
             if item:
                 ids.append((play_name, item["id"]))
             else:
