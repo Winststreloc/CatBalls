@@ -36,6 +36,7 @@ namespace SatisfyRings.Core
         public string LeaderboardName = "";
         public bool LeaderboardNameSent;
         public string LeaderboardSessionToken = "";
+        public LeaderboardPage LeaderboardLastPage; // shown while a fresh ranking loads
         public int HighestUnlockedTier = 0;
         public int UnlockedMemeMask = 1;
     }
@@ -185,6 +186,12 @@ namespace SatisfyRings.Core
 
         public static void MarkDirty() => _dirty = true;
 
+        public static void SaveNow()
+        {
+            MarkDirty();
+            FlushImmediate();
+        }
+
         public static void FlushIfDue(float minIntervalSeconds = 5f)
         {
             if (!_dirty) return;
@@ -222,7 +229,7 @@ namespace SatisfyRings.Core
             bool haptics = previous.HapticsEnabled;
             string language = previous.Language;
 
-            // The online score is deleted from the leaderboard screen, so keep its state here.
+            // The online score is deleted with its own button in Settings, so keep its state here.
             _data = CreateDefaultSave();
             BoostWallet.CopyPurchases(previous, _data);
             _data.RankedRulesVersion = previous.RankedRulesVersion;
@@ -233,6 +240,7 @@ namespace SatisfyRings.Core
             _data.LeaderboardName = previous.LeaderboardName;
             _data.LeaderboardNameSent = previous.LeaderboardNameSent;
             _data.LeaderboardSessionToken = previous.LeaderboardSessionToken;
+            _data.LeaderboardLastPage = previous.LeaderboardLastPage;
             _data.Muted = muted;
             _data.MusicEnabled = music;
             _data.HapticsEnabled = haptics;

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace SatisfyRings.Core
 {
+    [Serializable]
     public sealed class LeaderboardEntry
     {
         public int Rank; // 1-based
@@ -11,6 +13,7 @@ namespace SatisfyRings.Core
         public bool IsMe;
     }
 
+    [Serializable]
     public sealed class LeaderboardPage
     {
         public List<LeaderboardEntry> Top = new();
@@ -19,7 +22,7 @@ namespace SatisfyRings.Core
 
     /// <summary>
     /// Online score storage. Callbacks must run on the main thread, exactly once per call.
-    /// LeaderboardService only submits scores higher than the last accepted one.
+    /// LeaderboardService submits a score again only when it or the nickname changed.
     /// </summary>
     public interface ILeaderboardBackend
     {
@@ -47,16 +50,20 @@ namespace SatisfyRings.Core
         private readonly ILeaderboardBackend _backend;
         private readonly Func<SaveData> _data;
         private readonly Action _markDirty;
+        private readonly Action _saveNow;
         private readonly Random _random = new();
+        private readonly List<Action> _syncWaiters = new();
         private bool _submitting;
         private bool _leaving;
         private Action<bool> _pendingLeave;
 
-        public LeaderboardService(ILeaderboardBackend backend, Func<SaveData> data, Action markDirty)
+        /// <param name="saveNow">Writes the save at once, so closing the game cannot lose the player's answer.</param>
+        public LeaderboardService(ILeaderboardBackend backend, Func<SaveData> data, Action markDirty, Action saveNow)
         {
             _backend = backend;
             _data = data;
             _markDirty = markDirty;
+            _saveNow = saveNow;
 
             var save = data();
             if (save.RankedRulesVersion != ScoreRulesVersion)
@@ -73,6 +80,21 @@ namespace SatisfyRings.Core
         /// <summary>True until the player has agreed or declined.</summary>
         public bool NeedsAnswer => IsAvailable && !IsJoined && !_data().LeaderboardOptedOut;
 
+        public CatNickname Words => CatNickname.ForLanguage(_data().Language);
+        public string Nickname => _data().LeaderboardName;
+
+        /// <summary>The ranking from the last successful load, also after a restart. Null when there is none.</summary>
+        public LeaderboardPage LastPage
+        {
+            get
+            {
+                var page = _data().LeaderboardLastPage;
+                if (!IsJoined || page?.Top == null || page.Top.Count == 0) return null;
+                if (page.Mine != null && page.Mine.Rank == 0) page.Mine = null; // JsonUtility turns null into an empty object
+                return page;
+            }
+        }
+
         /// <summary>Remembers an endless score. Cheap enough to call on every score change.</summary>
         public void RecordScore(int score)
         {
@@ -88,49 +110,90 @@ namespace SatisfyRings.Core
             var save = _data();
             save.LeaderboardJoined = true;
             save.LeaderboardOptedOut = false;
-            save.LeaderboardName = CatNickname.Create(_random);
-            _markDirty();
+            save.LeaderboardName = Words.Create(_random);
+            _saveNow();
+        }
+
+        /// <summary>Changes the public name now and sends it with the next Sync.</summary>
+        public void Rename(int firstWord, int secondWord)
+        {
+            if (!IsJoined || _leaving || _pendingLeave != null) return;
+            string name = Words.Create(firstWord, secondWord);
+            var save = _data();
+            if (name == save.LeaderboardName) return;
+            save.LeaderboardName = name;
+            ResendAll(save);
+            UseOwnName(save.LeaderboardLastPage);
+            _saveNow();
+        }
+
+        private static void ResendAll(SaveData save)
+        {
+            save.LeaderboardNameSent = false;
+            save.RankedSubmittedScore = 0;
+        }
+
+        private void UseOwnName(LeaderboardPage page)
+        {
+            if (page?.Top == null) return;
+            string name = CatNickname.Display(Nickname);
+            foreach (var entry in page.Top)
+                if (entry.IsMe) entry.Name = name;
+            if (page.Mine != null) page.Mine.Name = name;
         }
 
         public void Decline()
         {
             if (!NeedsAnswer) return;
             _data().LeaderboardOptedOut = true;
-            _markDirty();
+            _saveNow();
         }
 
-        /// <summary>Sends the best score if the server does not have it yet.</summary>
+        /// <summary>Sends the best score and nickname if the server does not have them yet.</summary>
         public void Sync(Action done = null)
         {
             var save = _data();
-            if (!IsAvailable || !save.LeaderboardJoined || _submitting || _leaving
+            if (_submitting)
+            {
+                if (done != null) _syncWaiters.Add(done);
+                return;
+            }
+            if (!IsAvailable || !save.LeaderboardJoined || _leaving
                 || save.RankedBestScore <= save.RankedSubmittedScore)
             {
                 done?.Invoke();
                 return;
             }
 
+            if (done != null) _syncWaiters.Add(done);
             int score = save.RankedBestScore;
+            string name = save.LeaderboardName;
             _submitting = true;
-            _backend.Submit(save.LeaderboardName, score, ok =>
+            _backend.Submit(name, score, ok =>
             {
                 _submitting = false;
-                if (ok)
-                {
-                    _data().RankedSubmittedScore = score;
-                    _markDirty();
-                }
+                var current = _data();
+                if (current.LeaderboardName != name) ResendAll(current); // renamed meanwhile
+                else if (ok) current.RankedSubmittedScore = score;
+                _markDirty();
 
                 if (_pendingLeave != null)
                 {
                     var leave = _pendingLeave;
                     _pendingLeave = null;
-                    done?.Invoke();
+                    NotifySyncWaiters();
                     Leave(leave);
                 }
-                else if (ok) Sync(done); // a higher score may have arrived meanwhile
-                else done?.Invoke();
+                else if (ok && current.RankedBestScore > current.RankedSubmittedScore) Sync(); // changed meanwhile
+                else NotifySyncWaiters();
             });
+        }
+
+        private void NotifySyncWaiters()
+        {
+            var waiters = _syncWaiters.ToArray();
+            _syncWaiters.Clear();
+            foreach (var waiter in waiters) waiter();
         }
 
         /// <summary>Sends a pending score first, so the player sees their latest rank.</summary>
@@ -141,7 +204,16 @@ namespace SatisfyRings.Core
                 done(null);
                 return;
             }
-            Sync(() => _backend.Fetch(TopCount, done));
+            Sync(() => _backend.Fetch(TopCount, page =>
+            {
+                if (page != null && IsJoined)
+                {
+                    UseOwnName(page);
+                    _data().LeaderboardLastPage = page;
+                    _markDirty();
+                }
+                done(page);
+            }));
         }
 
         /// <summary>Deletes the online score and stops sending new ones until the player joins again.</summary>
@@ -171,32 +243,85 @@ namespace SatisfyRings.Core
                     save.LeaderboardJoined = false;
                     save.LeaderboardOptedOut = true;
                     save.LeaderboardName = "";
+                    save.LeaderboardLastPage = null;
                 }
-                _markDirty();
+                _saveNow();
                 done(ok);
             });
         }
     }
 
     /// <summary>
-    /// Random public names. Players cannot type their own, so there is nothing to moderate
-    /// and no personal data in the ranking.
+    /// Public names built from two ready-made words. Players cannot type free text, so there is
+    /// nothing to moderate and no personal data in the ranking.
     /// </summary>
-    public static class CatNickname
+    public sealed class CatNickname
     {
-        private static readonly string[] First =
-        {
-            "Fluffy", "Sleepy", "Happy", "Tiny", "Brave", "Lucky", "Cosmic", "Fuzzy", "Speedy", "Sunny",
-            "Jolly", "Mighty", "Cozy", "Bouncy", "Clever", "Gentle", "Golden", "Silver", "Sneaky", "Royal"
-        };
+        private static readonly CatNickname English = new(
+            new[]
+            {
+                "Fluffy", "Sleepy", "Happy", "Tiny", "Brave", "Lucky", "Cosmic", "Fuzzy", "Speedy", "Sunny",
+                "Jolly", "Mighty", "Cozy", "Bouncy", "Clever", "Gentle", "Golden", "Silver", "Sneaky", "Royal"
+            },
+            new[]
+            {
+                "Cat", "Kitten", "Tiger", "Whiskers", "Paws", "Tabby", "Mittens", "Ginger", "Calico", "Boss",
+                "Biscuit", "Captain", "Noodle", "Pickle", "Muffin", "Cookie", "Button", "Pebble", "Waffle", "Mochi"
+            });
 
-        private static readonly string[] Second =
-        {
-            "Paws", "Whiskers", "Kitten", "Purr", "Meow", "Tabby", "Tail", "Mittens", "Ginger", "Calico",
-            "Biscuit", "Pounce", "Noodle", "Pickle", "Muffin", "Cookie", "Button", "Pebble", "Waffle", "Mochi"
-        };
+        // Every noun is masculine, so any pair agrees.
+        private static readonly CatNickname Russian = new(
+            new[]
+            {
+                "Пушистый", "Сонный", "Весёлый", "Храбрый", "Хитрый", "Рыжий", "Ленивый", "Шустрый", "Космический", "Важный",
+                "Счастливый", "Мягкий", "Усатый", "Полосатый", "Золотой", "Тихий", "Ловкий", "Грозный", "Добрый", "Быстрый"
+            },
+            new[]
+            {
+                "Кот", "Котик", "Барсик", "Мурзик", "Котёнок", "Тигр", "Пушок", "Рыжик", "Васька", "Босс",
+                "Капитан", "Пельмень", "Пирожок", "Батон", "Кекс", "Мурлыка", "Персик", "Снежок", "Хвостик", "Барон"
+            });
 
-        public static string Create(Random random) =>
-            $"{First[random.Next(First.Length)]}{Second[random.Next(Second.Length)]}{random.Next(10, 100)}";
+        public readonly string[] First;
+        public readonly string[] Second;
+
+        private CatNickname(string[] first, string[] second)
+        {
+            First = first;
+            Second = second;
+        }
+
+        public static CatNickname ForLanguage(string language) => language == "ru" ? Russian : English;
+
+        // Unity's documentation does not allow spaces in names, so they are stored without one.
+        public string Create(int first, int second) => First[first] + Second[second];
+
+        public string Create(Random random) => Create(random.Next(First.Length), random.Next(Second.Length));
+
+        /// <summary>Finds the words of a name made here. Older names and other languages give false.</summary>
+        public bool TryParse(string name, out int first, out int second)
+        {
+            second = -1;
+            for (first = 0; first < First.Length; first++)
+            {
+                if (!name.StartsWith(First[first], StringComparison.Ordinal)) continue;
+                second = Array.IndexOf(Second, name.Substring(First[first].Length));
+                if (second >= 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>"SleepyWhiskers98" reads as "Sleepy Whiskers 98".</summary>
+        public static string Display(string name)
+        {
+            var text = new StringBuilder(name.Length + 2);
+            for (int i = 0; i < name.Length; i++)
+            {
+                bool newWord = i > 0 && char.IsLower(name[i - 1]) && (char.IsUpper(name[i]) || char.IsDigit(name[i]));
+                if (newWord) text.Append(' ');
+                text.Append(name[i]);
+            }
+            return text.ToString();
+        }
     }
 }

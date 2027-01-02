@@ -153,13 +153,13 @@ namespace SatisfyRings.Core
         public static string Leaderboard => L("Leaderboard", "Bestenliste", "Classement", "Clasificación", "Classifica", "Classificação", "Таблица лидеров");
         public static string LeaderboardJoin => L("Join", "Mitmachen", "Participer", "Participar", "Partecipa", "Participar", "Участвовать");
         public static string LeaderboardJoinInfo => L(
-            "Other players will see your best score and a random cat nickname. Unity stores them for us. You can leave at any time.",
-            "Andere sehen deinen Rekord und einen zufälligen Katzennamen. Unity speichert beides für uns. Du kannst jederzeit aussteigen.",
-            "Les autres joueurs verront ton record et un pseudo de chat aléatoire. Unity les stocke pour nous. Tu peux quitter à tout moment.",
-            "Otros jugadores verán tu récord y un apodo gatuno aleatorio. Unity los guarda por nosotros. Puedes salir cuando quieras.",
-            "Gli altri vedranno il tuo record e un nome da gatto casuale. Unity li conserva per noi. Puoi uscire quando vuoi.",
-            "Outros jogadores verão seu recorde e um apelido de gato aleatório. A Unity os guarda para nós. Você pode sair quando quiser.",
-            "Ваш рекорд и случайное кошачье имя увидят другие игроки. Данные хранит для нас Unity. Выйти можно в любой момент.");
+            "Other players will see your best score and a cat nickname you can change. Unity stores them for us. You can delete your score in Settings.",
+            "Andere sehen deinen Rekord und einen Katzennamen, den du ändern kannst. Unity speichert beides für uns. Löschen kannst du es in den Einstellungen.",
+            "Les autres joueurs verront ton record et un pseudo de chat modifiable. Unity les stocke pour nous. Tu peux supprimer ton score dans les réglages.",
+            "Otros jugadores verán tu récord y un apodo gatuno que puedes cambiar. Unity los guarda por nosotros. Puedes borrar tus puntos en Ajustes.",
+            "Gli altri vedranno il tuo record e un nome da gatto che puoi cambiare. Unity li conserva per noi. Puoi eliminare il punteggio nelle impostazioni.",
+            "Outros jogadores verão seu recorde e um apelido de gato que você pode mudar. A Unity os guarda para nós. Você pode apagar seus pontos nas configurações.",
+            "Ваш рекорд и кошачье имя увидят другие игроки. Имя можно сменить. Данные хранит для нас Unity. Удалить результат можно в настройках.");
         public static string LeaderboardAgree => L("OK", "OK", "OK", "OK", "OK", "OK", "ОК");
         public static string LeaderboardDecline => L("Don't take part", "Nicht mitmachen", "Ne pas participer", "No participar", "Non partecipare", "Não participar", "Не участвовать");
         public static string LeaderboardLoading => L("Loading…", "Lädt…", "Chargement…", "Cargando…", "Caricamento…", "Carregando…", "Загрузка…");
@@ -182,9 +182,25 @@ namespace SatisfyRings.Core
         public static string LeaderboardDelete => L(
             "Delete my online score", "Meine Online-Punkte löschen", "Supprimer mon score en ligne", "Borrar mis puntos en línea",
             "Elimina il mio punteggio online", "Apagar meus pontos online", "Удалить мой результат из сети");
-        public static string LeaderboardDeleteConfirm => L(
-            "Tap again to delete", "Zum Löschen erneut tippen", "Touche encore pour supprimer", "Toca otra vez para borrar",
-            "Tocca di nuovo per eliminare", "Toque de novo para apagar", "Нажмите ещё раз для удаления");
+        public static string LeaderboardDeleteTitle => L("Delete score?", "Punkte löschen?", "Supprimer le score ?", "¿Borrar puntos?", "Eliminare i punti?", "Apagar pontos?", "Удалить результат?");
+        public static string LeaderboardDeleteInfo => L(
+            "Your score and nickname will disappear from the leaderboard. New scores won't be sent until you join again. Your progress in the game stays.",
+            "Deine Punkte und dein Name verschwinden aus der Bestenliste. Neue Punkte werden erst gesendet, wenn du wieder mitmachst. Dein Spielfortschritt bleibt.",
+            "Ton score et ton pseudo disparaîtront du classement. Aucun score ne sera envoyé tant que tu ne participes pas à nouveau. Ta progression reste.",
+            "Tus puntos y tu apodo desaparecerán de la clasificación. No se enviarán más hasta que vuelvas a participar. Tu progreso en el juego se conserva.",
+            "Il tuo punteggio e il nome spariranno dalla classifica. Non ne invieremo altri finché non partecipi di nuovo. I progressi nel gioco restano.",
+            "Seus pontos e seu apelido vão sumir da classificação. Nada mais será enviado até você participar de novo. Seu progresso no jogo continua.",
+            "Ваши очки и имя исчезнут из таблицы лидеров. Новые очки не будут отправляться, пока вы снова не решите участвовать. Прогресс в игре останется.");
+        public static string Delete => L("Delete", "Löschen", "Supprimer", "Borrar", "Elimina", "Apagar", "Удалить");
+        public static string Nickname => L("Nickname", "Spitzname", "Pseudo", "Apodo", "Nome", "Apelido", "Ваше имя");
+        public static string NicknameChange => L("Change nickname", "Namen ändern", "Changer de pseudo", "Cambiar apodo", "Cambia nome", "Mudar apelido", "Сменить имя");
+        public static string NicknameInfo => L(
+            "Pick two words. Other players will see this name.", "Wähle zwei Wörter. Andere sehen diesen Namen.",
+            "Choisis deux mots. Les autres joueurs verront ce nom.", "Elige dos palabras. Otros jugadores verán este nombre.",
+            "Scegli due parole. Gli altri giocatori vedranno questo nome.", "Escolha duas palavras. Outros jogadores verão este nome.",
+            "Выберите два слова. Это имя увидят другие игроки.");
+        public static string NicknameRandom => L("Random", "Zufällig", "Au hasard", "Al azar", "A caso", "Aleatório", "Случайное");
+        public static string Save => L("Save", "Speichern", "Enregistrer", "Guardar", "Salva", "Salvar", "Сохранить");
         public static string LeaderboardYou(string name) => L(
             $"{name} (you)", $"{name} (du)", $"{name} (toi)", $"{name} (tú)", $"{name} (tu)", $"{name} (você)", $"{name} (вы)");
 

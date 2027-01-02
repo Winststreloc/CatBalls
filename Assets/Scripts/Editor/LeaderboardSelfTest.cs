@@ -12,11 +12,16 @@ namespace SatisfyRings.Editor
             public bool Online = true;
             public int Submits;
             public int Score;
+            public string Name;
 
             public void Submit(string playerName, int score, Action<bool> done)
             {
                 Submits++;
-                if (Online) Score = score;
+                if (Online)
+                {
+                    Score = score;
+                    Name = playerName;
+                }
                 done(Online);
             }
 
@@ -33,7 +38,7 @@ namespace SatisfyRings.Editor
         {
             var save = new SaveData { BestEndlessScore = 9000, RankedBestScore = 9000 };
             var backend = new FakeBackend { Online = false };
-            var board = new LeaderboardService(backend, () => save, () => { });
+            var board = new LeaderboardService(backend, () => save, () => { }, () => { });
             assert(save.RankedBestScore == 0 && save.BestEndlessScore == 9000, "Leaderboard ignores scores from older rules");
 
             board.RecordScore(500);
@@ -41,7 +46,7 @@ namespace SatisfyRings.Editor
             assert(board.NeedsAnswer && backend.Submits == 0, "Leaderboard asks first and sends nothing before the answer");
 
             var declined = new SaveData();
-            var declinedBoard = new LeaderboardService(backend, () => declined, () => { });
+            var declinedBoard = new LeaderboardService(backend, () => declined, () => { }, () => { });
             declinedBoard.Decline();
             declinedBoard.RecordScore(500);
             declinedBoard.Sync();
@@ -57,15 +62,19 @@ namespace SatisfyRings.Editor
             board.Sync();
             assert(backend.Submits == 2 && backend.Score == 500, "Leaderboard sends the best score once");
 
+            board.Rename(1, 2);
+            board.Sync();
+            assert(backend.Submits == 3 && backend.Score == 500 && backend.Name == board.Words.Create(1, 2), "A new nickname is sent with the same score");
+
             bool left = false;
             board.Leave(ok => left = ok);
             board.RecordScore(600);
             board.Sync();
-            assert(left && !board.IsJoined && backend.Score == 0 && backend.Submits == 2, "Leaving deletes the online score and stops sending");
+            assert(left && !board.IsJoined && backend.Score == 0 && backend.Submits == 3, "Leaving deletes the online score and stops sending");
 
-            board = new LeaderboardService(backend, () => save, () => { });
+            board = new LeaderboardService(backend, () => save, () => { }, () => { });
             board.Sync();
-            assert(!board.IsJoined && !board.NeedsAnswer && backend.Submits == 2, "Players who left are not asked or added back on the next launch");
+            assert(!board.IsJoined && !board.NeedsAnswer && backend.Submits == 3, "Players who left are not asked or added back on the next launch");
 
             board.Join();
             board.Sync();
