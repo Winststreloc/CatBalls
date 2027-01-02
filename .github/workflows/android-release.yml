@@ -135,6 +135,11 @@ jobs:
           grep -q "android:versionCode=\"$CODE\"" manifest.xml || { echo "::error::Version code is not $CODE"; exit 1; }
           grep -q 'android.permission.VIBRATE' manifest.xml || { echo "::error::VIBRATE permission is missing"; exit 1; }
           grep -q 'com.android.vending.BILLING' manifest.xml || { echo "::error::BILLING permission is missing, so purchases cannot work"; exit 1; }
+          grep -q 'com.google.android.gms.games.APP_ID' manifest.xml || { echo "::error::Google Play Games is missing"; exit 1; }
+          ! grep -q 'PlayGamesInitProvider' manifest.xml || { echo "::error::Google Play Games would start without checking games-ids.xml"; exit 1; }
+          if grep -q 'name="app_id" translatable="false">0<' Assets/Plugins/Android/PlayGames.androidlib/src/main/res/values/games-ids.xml; then
+            echo "::warning::Google Play Games is off, because games-ids.xml has no IDs from Play Console"
+          fi
           TARGET=$(sed -n 's/.*android:targetSdkVersion="\([0-9]*\)".*/\1/p' manifest.xml | head -n 1)
           [ "${TARGET:-0}" -ge 36 ] || { echo "::error::Google Play needs target API 36, got ${TARGET:-none}"; exit 1; }
           SIGNER=$(keytool -printcert -jarfile "$AAB")

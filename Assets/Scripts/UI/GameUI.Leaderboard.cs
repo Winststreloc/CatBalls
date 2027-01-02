@@ -21,7 +21,7 @@ namespace SatisfyRings.UI
 
         private const float RowHeight = 88f;
         private const float RowGap = 8f;
-        private const float StatusHeight = 300f;
+        private const float StatusHeight = 420f;
         private const float JoinHeight = 152f;
         private const float NicknameHeight = 104f;
 
@@ -138,11 +138,11 @@ namespace SatisfyRings.UI
         {
             var root = Scrim("LeaderboardAskPopup", 0.76f);
             _leaderboardAskPopup = root.gameObject;
-            var card = CenterCard(root, ContentWidth, 936f, ProceduralSprites.CoolCatSticker, out _);
+            var card = CenterCard(root, ContentWidth, 1076f, ProceduralSprites.CoolCatSticker, out _);
             var title = Title(card, Localization.Leaderboard, 92, TextMain);
             Dock(title.rectTransform, Top, new Vector2(0f, -72f), new Vector2(880f, 104f));
             var info = Label(card, Localization.LeaderboardJoinInfo, 44, TextMuted, false);
-            Dock(info.rectTransform, Top, new Vector2(0f, -192f), new Vector2(860f, 264f));
+            Dock(info.rectTransform, Top, new Vector2(0f, -192f), new Vector2(860f, 404f));
             var agree = TextButton(card, Localization.LeaderboardAgree, ButtonStyle.Primary, 152f, () => AnswerLeaderboardAsk(true));
             Dock(agree, Bottom, new Vector2(0f, 304f), new Vector2(904f, 152f));
             var decline = TextButton(card, Localization.LeaderboardDecline, ButtonStyle.Neutral, 136f, () => AnswerLeaderboardAsk(false));

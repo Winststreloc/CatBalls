@@ -153,13 +153,13 @@ namespace SatisfyRings.Core
         public static string Leaderboard => L("Leaderboard", "Bestenliste", "Classement", "Clasificación", "Classifica", "Classificação", "Таблица лидеров");
         public static string LeaderboardJoin => L("Join", "Mitmachen", "Participer", "Participar", "Partecipa", "Participar", "Участвовать");
         public static string LeaderboardJoinInfo => L(
-            "Other players will see your best score and a cat nickname you can change. Unity stores them for us. You can delete your score in Settings.",
-            "Andere sehen deinen Rekord und einen Katzennamen, den du ändern kannst. Unity speichert beides für uns. Löschen kannst du es in den Einstellungen.",
-            "Les autres joueurs verront ton record et un pseudo de chat modifiable. Unity les stocke pour nous. Tu peux supprimer ton score dans les réglages.",
-            "Otros jugadores verán tu récord y un apodo gatuno que puedes cambiar. Unity los guarda por nosotros. Puedes borrar tus puntos en Ajustes.",
-            "Gli altri vedranno il tuo record e un nome da gatto che puoi cambiare. Unity li conserva per noi. Puoi eliminare il punteggio nelle impostazioni.",
-            "Outros jogadores verão seu recorde e um apelido de gato que você pode mudar. A Unity os guarda para nós. Você pode apagar seus pontos nas configurações.",
-            "Ваш рекорд и кошачье имя увидят другие игроки. Имя можно сменить. Данные хранит для нас Unity. Удалить результат можно в настройках.");
+            "Other players will see your best score and a cat nickname you can change. Unity stores them for us. You can delete your score in Settings. If you use Game Center or Google Play Games, your score also appears there under your name.",
+            "Andere sehen deinen Rekord und einen Katzennamen, den du ändern kannst. Unity speichert beides für uns. Löschen kannst du es in den Einstellungen. Wenn du Game Center oder Google Play Spiele nutzt, erscheint er auch dort unter deinem Namen.",
+            "Les autres joueurs verront ton record et un pseudo de chat modifiable. Unity les stocke pour nous. Tu peux supprimer ton score dans les réglages. Si tu utilises Game Center ou Google Play Jeux, il y apparaîtra aussi sous ton nom.",
+            "Otros jugadores verán tu récord y un apodo gatuno que puedes cambiar. Unity los guarda por nosotros. Puedes borrar tus puntos en Ajustes. Si usas Game Center o Google Play Juegos, también aparecerán allí con tu nombre.",
+            "Gli altri vedranno il tuo record e un nome da gatto che puoi cambiare. Unity li conserva per noi. Puoi eliminare il punteggio nelle impostazioni. Se usi Game Center o Google Play Giochi, apparirà anche lì con il tuo nome.",
+            "Outros jogadores verão seu recorde e um apelido de gato que você pode mudar. A Unity os guarda para nós. Você pode apagar seus pontos nas configurações. Se você usa o Game Center ou o Google Play Games, eles também aparecem lá com seu nome.",
+            "Ваш рекорд и кошачье имя увидят другие игроки. Имя можно сменить. Данные хранит для нас Unity. Удалить результат можно в настройках. Если вы пользуетесь Game Center или Google Play Играми, рекорд появится и там под вашим именем.");
         public static string LeaderboardAgree => L("OK", "OK", "OK", "OK", "OK", "OK", "ОК");
         public static string LeaderboardDecline => L("Don't take part", "Nicht mitmachen", "Ne pas participer", "No participar", "Non partecipare", "Não participar", "Не участвовать");
         public static string LeaderboardLoading => L("Loading…", "Lädt…", "Chargement…", "Cargando…", "Caricamento…", "Carregando…", "Загрузка…");
@@ -184,13 +184,13 @@ namespace SatisfyRings.Core
             "Elimina il mio punteggio online", "Apagar meus pontos online", "Удалить мой результат из сети");
         public static string LeaderboardDeleteTitle => L("Delete score?", "Punkte löschen?", "Supprimer le score ?", "¿Borrar puntos?", "Eliminare i punti?", "Apagar pontos?", "Удалить результат?");
         public static string LeaderboardDeleteInfo => L(
-            "Your score and nickname will disappear from the leaderboard. New scores won't be sent until you join again. Your progress in the game stays.",
-            "Deine Punkte und dein Name verschwinden aus der Bestenliste. Neue Punkte werden erst gesendet, wenn du wieder mitmachst. Dein Spielfortschritt bleibt.",
-            "Ton score et ton pseudo disparaîtront du classement. Aucun score ne sera envoyé tant que tu ne participes pas à nouveau. Ta progression reste.",
-            "Tus puntos y tu apodo desaparecerán de la clasificación. No se enviarán más hasta que vuelvas a participar. Tu progreso en el juego se conserva.",
-            "Il tuo punteggio e il nome spariranno dalla classifica. Non ne invieremo altri finché non partecipi di nuovo. I progressi nel gioco restano.",
-            "Seus pontos e seu apelido vão sumir da classificação. Nada mais será enviado até você participar de novo. Seu progresso no jogo continua.",
-            "Ваши очки и имя исчезнут из таблицы лидеров. Новые очки не будут отправляться, пока вы снова не решите участвовать. Прогресс в игре останется.");
+            "Your score and nickname will disappear from the leaderboard. New scores won't be sent until you join again. Your progress in the game stays. Scores in Game Center and Google Play Games stay there.",
+            "Deine Punkte und dein Name verschwinden aus der Bestenliste. Neue Punkte werden erst gesendet, wenn du wieder mitmachst. Dein Spielfortschritt bleibt. Punkte in Game Center und Google Play Spiele bleiben dort.",
+            "Ton score et ton pseudo disparaîtront du classement. Aucun score ne sera envoyé tant que tu ne participes pas à nouveau. Ta progression reste. Les scores de Game Center et Google Play Jeux y restent.",
+            "Tus puntos y tu apodo desaparecerán de la clasificación. No se enviarán más hasta que vuelvas a participar. Tu progreso en el juego se conserva. Los puntos de Game Center y Google Play Juegos siguen allí.",
+            "Il tuo punteggio e il nome spariranno dalla classifica. Non ne invieremo altri finché non partecipi di nuovo. I progressi nel gioco restano. I punteggi in Game Center e Google Play Giochi restano lì.",
+            "Seus pontos e seu apelido vão sumir da classificação. Nada mais será enviado até você participar de novo. Seu progresso no jogo continua. Os pontos no Game Center e no Google Play Games continuam lá.",
+            "Ваши очки и имя исчезнут из таблицы лидеров. Новые очки не будут отправляться, пока вы снова не решите участвовать. Прогресс в игре останется. Очки в Game Center и Google Play Играх останутся там.");
         public static string Delete => L("Delete", "Löschen", "Supprimer", "Borrar", "Elimina", "Apagar", "Удалить");
         public static string Nickname => L("Nickname", "Spitzname", "Pseudo", "Apodo", "Nome", "Apelido", "Ваше имя");
         public static string NicknameChange => L("Change nickname", "Namen ändern", "Changer de pseudo", "Cambiar apodo", "Cambia nome", "Mudar apelido", "Сменить имя");
@@ -203,6 +203,12 @@ namespace SatisfyRings.Core
         public static string Save => L("Save", "Speichern", "Enregistrer", "Guardar", "Salva", "Salvar", "Сохранить");
         public static string LeaderboardYou(string name) => L(
             $"{name} (you)", $"{name} (du)", $"{name} (toi)", $"{name} (tú)", $"{name} (tu)", $"{name} (você)", $"{name} (вы)");
+
+        // --- Game Center and Google Play Games ---
+        public static string GameCenterSignIn => L(
+            "Sign in to Game Center in Settings!", "Melde dich in den Einstellungen bei Game Center an!", "Connecte-toi à Game Center dans Réglages !",
+            "¡Entra en Game Center desde Ajustes!", "Accedi a Game Center in Impostazioni!", "Entre no Game Center em Ajustes!",
+            "Войдите в Game Center в настройках!");
 
         public static string ScoreLabel => L("Score", "Punkte", "Score", "Puntos", "Punti", "Pontos", "Очки");
         public static string BestLabel => L("Best", "Rekord", "Record", "Récord", "Record", "Recorde", "Рекорд");

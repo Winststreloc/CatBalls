@@ -1,6 +1,6 @@
 name: CatBalls App Store data
 
-# Fills empty App Store Connect fields and screenshots from store/. It replaces only its own old description and boost review picture, and never submits for review.
+# Fills empty App Store Connect fields, screenshots and Game Center drafts from store/. It replaces only its own old description and boost review picture, and never submits for review.
 on:
   workflow_dispatch:
     inputs:
@@ -19,7 +19,7 @@ jobs:
   app-store-data:
     name: App Store data
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

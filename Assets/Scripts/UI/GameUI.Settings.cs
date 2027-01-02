@@ -107,9 +107,9 @@ namespace SatisfyRings.UI
 
         private void BuildLeaderboardDeletePopup()
         {
-            _leaderboardDeletePopup = Popup("LeaderboardDeletePopup", Localization.LeaderboardDeleteTitle, 312f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[6]), Localization.MemeNooo, () => _leaderboardDeletePopup.SetActive(false), out var body);
+            _leaderboardDeletePopup = Popup("LeaderboardDeletePopup", Localization.LeaderboardDeleteTitle, 408f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[6]), Localization.MemeNooo, () => _leaderboardDeletePopup.SetActive(false), out var body);
             _leaderboardDeleteInfo = Label(body, "", 42, TextMuted, false, TextAnchor.UpperLeft);
-            FixedHeight(_leaderboardDeleteInfo, 160f);
+            FixedHeight(_leaderboardDeleteInfo, 256f);
             var row = Row(body, "Actions", Gap, 128f);
             StretchWidth(TextButton(row, Localization.Cancel, ButtonStyle.Neutral, 128f, () => _leaderboardDeletePopup.SetActive(false)));
             _leaderboardDeleteConfirm = TextButton(row, Localization.Delete, ButtonStyle.Danger, 128f, DeleteLeaderboardScore);

@@ -33,6 +33,11 @@ namespace SatisfyRings.Core
 
         public void BindLeaderboard(LeaderboardService leaderboard) => Leaderboard = leaderboard;
 
+        /// <summary>Game Center or Google Play Games. Set by GameBootstrap before the first screen opens.</summary>
+        public PlatformGamesService PlatformGames { get; private set; }
+
+        public void BindPlatformGames(PlatformGamesService platformGames) => PlatformGames = platformGames;
+
         public int BestScore => SaveService.Data.BestEndlessScore;
         public bool OnboardingCompleted => SaveService.Data.OnboardingCompleted;
         public int ActiveCompanionIndex => CompanionProgress.ActiveIndex(SaveService.Data);
@@ -143,6 +148,7 @@ namespace SatisfyRings.Core
         private void Update()
         {
             SaveService.FlushIfDue(5f);
+            PlatformGames?.Tick(Time.realtimeSinceStartup);
         }
 
         private void OnApplicationPause(bool pauseStatus)
@@ -197,6 +203,7 @@ namespace SatisfyRings.Core
             State = GameState.MainMenu;
             SaveService.FlushImmediate();
             Leaderboard?.Sync();
+            PlatformGames?.Sync();
             OnStateChanged?.Invoke(State);
         }
 
@@ -226,6 +233,7 @@ namespace SatisfyRings.Core
         {
             if (State != GameState.MainMenu || !CompanionProgress.TrySelect(SaveService.Data, index)) return false;
             SaveService.MarkDirty();
+            PlatformGames?.UnlockEarned();
             OnSkillsChanged?.Invoke();
             return true;
         }
@@ -350,6 +358,7 @@ namespace SatisfyRings.Core
         private void UpdateBestScore()
         {
             Leaderboard?.RecordScore(Score);
+            PlatformGames?.UnlockEarned();
             if (Score <= SaveService.Data.BestEndlessScore) return;
             SaveService.Data.BestEndlessScore = Score;
             SaveService.MarkDirty();
@@ -358,6 +367,7 @@ namespace SatisfyRings.Core
         public void GrantSupernovaBonus(int bonusScore)
         {
             Score += bonusScore;
+            SaveService.Data.SupernovaCount++;
             UpdateBestScore();
 
             OnScoreChanged?.Invoke(Score);
@@ -372,6 +382,7 @@ namespace SatisfyRings.Core
             int mergeScore = CatCatalog.MergePoints(newTier);
             mergeScore += CompanionProgress.BonusPoints(mergeScore, GetCompanionLevel(ActiveCompanionIndex));
             Score += mergeScore;
+            SaveService.Data.MergeCount++;
             UpdateBestScore();
 
             OnScoreChanged?.Invoke(Score);
@@ -401,6 +412,7 @@ namespace SatisfyRings.Core
 
             State = GameState.GameOver;
             Leaderboard?.Sync();
+            PlatformGames?.Sync();
             ProceduralAudio.Instance?.PlayFail();
             HapticService.Trigger(HapticStrength.Error);
             TelemetryService.TrackEvent("game_over", $"score={Score}");

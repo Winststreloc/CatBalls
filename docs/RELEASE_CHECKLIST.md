@@ -43,9 +43,15 @@ For data deletion, players can delete the online score in the game's Settings. F
 
 The leaderboard adds User ID and Coarse Location for app functionality ([Unity's manifest](https://docs.unity.com/ugs/en-us/manual/leaderboards/manual/privacy/apple-privacy-survey)). The best score fits Gameplay Content best; this is our reading, not Unity's.
 
+Game Center and Google Play Games need no new answers in Google's form: [Google's list](https://developer.android.com/games/pgs/data-collection) (player identity, scores, achievements, diagnostics, analytics) fits the types already declared. Apple's own services are not data that we collect, and the best score is already declared as Gameplay Content. This is our reading, so check it before the release.
+
 The first-launch question is the consent that Apple's [guideline 5.1.1(ii)](https://developer.apple.com/app-store/review/guidelines/) asks for. Keep it if the leaderboard screens change.
 
 Declare in-app purchases in both stores, and create the four products by following [IN_APP_PURCHASES.md](IN_APP_PURCHASES.md).
+
+## Game Center and Google Play Games
+- [ ] Follow the owner's steps in [PLATFORM_GAMES.md](PLATFORM_GAMES.md). Until then Google Play Games is off.
+- [ ] Before the public release, add the leaderboard and achievements to the App Store version, and publish the Play Games Services project in Play Console.
 
 ## Version
 The version is 0.1.0 with build number 12, set in both `ProjectSettings.asset` and `SatisfyRingsSetup.cs`. Raise the build number for every store upload. If a build with a higher number was ever uploaded, start above it.

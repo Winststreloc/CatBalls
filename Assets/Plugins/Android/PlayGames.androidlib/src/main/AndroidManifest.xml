@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <meta-data
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/app_id" />
+        <!-- Google's own starter would sign players in even while games-ids.xml has no IDs. Ours checks first. -->
+        <provider
+            android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+            android:authorities="${applicationId}.playgamesinitprovider"
+            tools:node="remove" />
+        <!-- Runs before the first activity, when Google wants its SDK started. -->
+        <provider
+            android:name="com.cats.balls.playgames.PlayGamesStarter"
+            android:authorities="${applicationId}.playgames"
+            android:exported="false" />
+    </application>
+</manifest>

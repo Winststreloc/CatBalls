@@ -20,6 +20,18 @@ namespace SatisfyRings.Core
                 : new UnityLeaderboardBackend(projectId, () => SaveService.Data, SaveService.SaveNow);
         }
 
+        /// <summary>Null hides the achievements button.</summary>
+        private static IPlatformGamesBackend CreatePlatformGamesBackend()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            return new GameCenterBackend();
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            return PlayGamesBackend.TryCreate();
+#else
+            return null;
+#endif
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
@@ -61,6 +73,7 @@ namespace SatisfyRings.Core
 
             var gm = new GameObject("GameManager").AddComponent<GameManager>();
             gm.BindLeaderboard(new LeaderboardService(CreateLeaderboardBackend(), () => SaveService.Data, SaveService.MarkDirty, SaveService.SaveNow));
+            gm.BindPlatformGames(new PlatformGamesService(CreatePlatformGamesBackend(), () => SaveService.Data, () => gm.Leaderboard.MaySharePlatformScore));
             var audio = new GameObject("ProceduralAudio").AddComponent<ProceduralAudio>();
             audio.Muted = SaveService.Data.Muted;
             audio.MusicEnabled = SaveService.Data.MusicEnabled;

@@ -39,6 +39,11 @@ namespace SatisfyRings.Core
         public LeaderboardPage LeaderboardLastPage; // shown while a fresh ranking loads
         public int HighestUnlockedTier = 0;
         public int UnlockedMemeMask = 1;
+
+        // Counted for achievements since they were added.
+        public int MergeCount;
+        public int SupernovaCount;
+        public bool PlatformScoreAgreed; // joined after the question named Game Center and Google Play Games
     }
 
     /// <summary>
@@ -241,6 +246,7 @@ namespace SatisfyRings.Core
             _data.LeaderboardNameSent = previous.LeaderboardNameSent;
             _data.LeaderboardSessionToken = previous.LeaderboardSessionToken;
             _data.LeaderboardLastPage = previous.LeaderboardLastPage;
+            _data.PlatformScoreAgreed = previous.PlatformScoreAgreed;
             _data.Muted = muted;
             _data.MusicEnabled = music;
             _data.HapticsEnabled = haptics;

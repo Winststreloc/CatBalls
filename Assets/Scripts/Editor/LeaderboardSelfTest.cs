@@ -79,6 +79,11 @@ namespace SatisfyRings.Editor
             board.Join();
             board.Sync();
             assert(board.IsJoined && !save.LeaderboardOptedOut && backend.Score == 600, "Joining again sends the best score");
+
+            var early = new SaveData { LeaderboardJoined = true };
+            var earlyBoard = new LeaderboardService(backend, () => early, () => { }, () => { });
+            assert(board.MaySharePlatformScore && !earlyBoard.MaySharePlatformScore,
+                "Players who joined before the question named Game Center and Play Games do not share their score there");
         }
     }
 }

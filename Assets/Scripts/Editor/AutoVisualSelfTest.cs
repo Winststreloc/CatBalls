@@ -61,6 +61,7 @@ namespace SatisfyRings.Editor
                 && animalSave.PawCoins == 5, "Animal Balls profile keeps selection, levels and coins in CatBalls");
 
             LeaderboardSelfTest.Run(Assert);
+            PlatformGamesSelfTest.Run(Assert);
 
             bool monotonic = true;
             for (int i = 1; i < CatCatalog.MergeTierRadii.Length; i++)
@@ -182,6 +183,7 @@ namespace SatisfyRings.Editor
                     && !string.IsNullOrWhiteSpace(Localization.GameOver)
                     && !string.IsNullOrWhiteSpace(Localization.CatStage(1, 10))
                     && !string.IsNullOrWhiteSpace(Localization.BestLine("0"))
+                    && !string.IsNullOrWhiteSpace(Localization.GameCenterSignIn)
                     && !string.IsNullOrWhiteSpace(Localization.CatName("tier_0"))
                     && !string.IsNullOrWhiteSpace(Localization.CatName("tier_8"))
                     && !string.IsNullOrWhiteSpace(Localization.CatName("tier_9"))

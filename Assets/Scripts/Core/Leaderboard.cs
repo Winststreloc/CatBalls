@@ -77,6 +77,11 @@ namespace SatisfyRings.Core
 
         public bool IsAvailable => _backend != null;
         public bool IsJoined => _data().LeaderboardJoined;
+        /// <summary>
+        /// Game Center and Google Play Games show the score under the player's name there. Players who joined
+        /// before the question said so have not agreed to that, until they join again.
+        /// </summary>
+        public bool MaySharePlatformScore => IsJoined && _data().PlatformScoreAgreed;
         /// <summary>True until the player has agreed or declined.</summary>
         public bool NeedsAnswer => IsAvailable && !IsJoined && !_data().LeaderboardOptedOut;
 
@@ -110,6 +115,7 @@ namespace SatisfyRings.Core
             var save = _data();
             save.LeaderboardJoined = true;
             save.LeaderboardOptedOut = false;
+            save.PlatformScoreAgreed = true;
             save.LeaderboardName = Words.Create(_random);
             _saveNow();
         }
