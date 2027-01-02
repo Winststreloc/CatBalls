@@ -136,6 +136,7 @@ jobs:
           grep -q 'android.permission.VIBRATE' manifest.xml || { echo "::error::VIBRATE permission is missing"; exit 1; }
           grep -q 'com.android.vending.BILLING' manifest.xml || { echo "::error::BILLING permission is missing, so purchases cannot work"; exit 1; }
           grep -q 'com.google.android.gms.games.APP_ID' manifest.xml || { echo "::error::Google Play Games is missing"; exit 1; }
+          ! grep -q 'PlayGamesInitProvider' manifest.xml || { echo "::error::Google Play Games would start without checking games-ids.xml"; exit 1; }
           if grep -q 'name="app_id" translatable="false">0<' Assets/Plugins/Android/PlayGames.androidlib/src/main/res/values/games-ids.xml; then
             echo "::warning::Google Play Games is off, because games-ids.xml has no IDs from Play Console"
           fi
