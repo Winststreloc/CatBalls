@@ -50,7 +50,7 @@ The first-launch question is the consent that Apple's [guideline 5.1.1(ii)](http
 Declare in-app purchases in both stores, and create the four products by following [IN_APP_PURCHASES.md](IN_APP_PURCHASES.md).
 
 ## Game Center and Google Play Games
-- [ ] Follow the owner's steps in [PLATFORM_GAMES.md](PLATFORM_GAMES.md). Until then Google Play Games is off.
+- [ ] Do the steps left for Google in [PLATFORM_GAMES.md](PLATFORM_GAMES.md).
 - [ ] Before the public release, add the leaderboard and achievements to the App Store version, and publish the Play Games Services project in Play Console.
 
 ## Version
