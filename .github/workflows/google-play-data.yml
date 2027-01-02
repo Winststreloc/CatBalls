@@ -16,6 +16,10 @@ on:
         description: Replace the answers of the Data safety form
         type: boolean
         default: false
+      play_games:
+        description: Only Play Games Services. Show what is missing, or add it as drafts when "apply" is on too
+        type: boolean
+        default: false
       apk_build:
         description: Only download the APK of this build number, signed by Google Play (changes nothing in Google Play)
         type: string
@@ -73,8 +77,15 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+      - name: Play Games Services
+        if: ${{ inputs.play_games && !inputs.apk_build }}
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        run: python3 -u .github/scripts/google_play_games.py $APPLY
+
       - name: Compare and fill in
-        if: ${{ !inputs.apk_build }}
+        if: ${{ !inputs.apk_build && !inputs.play_games }}
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           LISTING: ${{ inputs.send_listing && '--send-listing' || '' }}

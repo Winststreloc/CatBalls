@@ -25,14 +25,12 @@ Texts, points and pictures are in `store/achievements.json` and `store/achieveme
 ## Apple
 **Actions → CatBalls App Store data** with `apply` turns Game Center on for the app ID and the version page, and adds the leaderboard `endless_best_v1` and the achievements as drafts. It only adds what is missing. Before the public release, add the leaderboard and the achievements to the version you submit for review.
 
-## Google: owner's steps
-Google has no API for creating the project, so this part is done by hand in [Play Console](https://play.google.com/console).
+## Google
+The Play Games Services project is 54339593656, in [Play Console](https://play.google.com/console) under **Grow users → Play Games Services → Setup and management**. Its Android credential must use the SHA-1 of the **app signing key**, not of the upload key: players get builds signed by Google.
 
-1. Open CatBalls, then **Grow users → Play Games Services → Setup and management → Configuration**. Choose that the game does not use Google APIs yet, and create the project.
-2. In **Credentials**, configure the OAuth consent screen in Google Cloud (external, scopes `games` and `games_lite`) and publish it.
-3. Add a credential of type **Android** with the package `com.cats.balls` and the SHA-1 of the **app signing key**, from **Test and release → Setup → App signing**. Do not use the upload key: players get builds signed by Google.
-4. In **Edit properties**, add the translation Russian (ru-RU).
-5. In **Leaderboards**, add one named exactly `Endless Best`: numeric, larger is better.
-6. In **Achievements → Import achievements**, upload the zip made by `.github/scripts/google_play_achievements.py`.
-7. In **Testers**, add the release track of the closed test, or the testers' addresses. Without this nobody can sign in before the project is published.
-8. In **Configuration → Get resources**, copy the Android XML into `Assets/Plugins/Android/PlayGames.androidlib/src/main/res/values/games-ids.xml`. The self-test checks that every name is there.
+**Actions → CatBalls Google Play data** with `play_games` shows what is missing. With `apply` as well, it adds the leaderboard and the achievements as drafts and prints the text for `Assets/Plugins/Android/PlayGames.androidlib/src/main/res/values/games-ids.xml`. It never publishes. The self-test checks that the file has every name.
+
+Left to do by hand, because Google has no API for it:
+- [ ] **Configuration → Edit properties:** add the translation Russian (ru-RU), then run the job with `apply` again. Until then the texts are only in English.
+- [ ] **Achievements:** add the pictures from `store/achievements/`, made 512 pixels wide, before publishing the project.
+- [ ] Publish the project before the public release. Until then only its testers can sign in.

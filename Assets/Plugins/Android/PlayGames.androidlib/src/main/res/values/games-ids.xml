@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Replace this whole file with the one from Play Console: Play Games Services, Configuration, Get resources.
-     The IDs are not secret. While app_id is 0, Google Play Games stays off and its button is hidden. -->
+<!-- Printed by .github/scripts/google_play_games.py. The IDs are not secret. An app_id of 0 switches Google Play Games off. -->
 <resources>
-    <string name="app_id" translatable="false">0</string>
+    <string name="app_id" translatable="false">54339593656</string>
+    <string name="leaderboard_endless_best" translatable="false">CgkIuMuRt8oBEAIQAQ</string>
+    <string name="achievement_first_purr" translatable="false">CgkIuMuRt8oBEAIQAg</string>
+    <string name="achievement_pop_pop_pop" translatable="false">CgkIuMuRt8oBEAIQAw</string>
+    <string name="achievement_suspicious_brow" translatable="false">CgkIuMuRt8oBEAIQBA</string>
+    <string name="achievement_absolute_gigachad" translatable="false">CgkIuMuRt8oBEAIQBQ</string>
+    <string name="achievement_supernova" translatable="false">CgkIuMuRt8oBEAIQBg</string>
+    <string name="achievement_warming_up" translatable="false">CgkIuMuRt8oBEAIQBw</string>
+    <string name="achievement_cat_boss" translatable="false">CgkIuMuRt8oBEAIQCA</string>
+    <string name="achievement_legend_of_the_pile" translatable="false">CgkIuMuRt8oBEAIQCQ</string>
+    <string name="achievement_one_thousand_hugs" translatable="false">CgkIuMuRt8oBEAIQCg</string>
+    <string name="achievement_full_house" translatable="false">CgkIuMuRt8oBEAIQCw</string>
 </resources>
