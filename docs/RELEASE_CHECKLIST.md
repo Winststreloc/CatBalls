@@ -33,7 +33,9 @@ The leaderboard adds these, only after the player agrees on the first launch or 
 - User IDs and approximate location, for app functionality. Unity's tables mark the user ID as shared with Unity and its vendors, unlike the purchase table. Google does not count a transfer to a service provider as sharing, so decide which answer fits.
 - The best score. Unity's tables do not list it; "Other actions" under App activity looks closest.
 
-For data deletion, the game can delete the online score itself. For purchase data, players have to contact you.
+Nicknames are built from ready-made words, so the game has no user-generated content to declare. Revisit this if players ever get to type names.
+
+For data deletion, players can delete the online score in the game's Settings. For purchase data, players have to contact you.
 
 **App Store, App Privacy** ([Unity's privacy manifest](https://docs.unity.com/en-us/iap/privacy-and-consent/apple-privacy-manifest)). All of it is linked to the user and none is used for tracking.
 - Purchase History, User ID, Device ID, Product Interaction: analytics and app functionality

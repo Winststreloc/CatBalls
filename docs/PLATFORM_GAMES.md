@@ -2,7 +2,7 @@
 
 The game sends achievements and the endless mode best score to the phone's own game service. They work beside the Unity leaderboard ([LEADERBOARD.md](LEADERBOARD.md)), which ranks iPhone and Android players together.
 
-- The best score goes there only for players who agreed to the leaderboard. Achievements go there for everyone who is signed in to the service.
+- The best score goes there only for players who agreed to the leaderboard after its question named these services (`MaySharePlatformScore`). Someone who joined in build 12 or earlier has to delete their online score and join again. Achievements go there for everyone who is signed in to the service.
 - The trophy button in the main menu opens the achievements. It is hidden where the service is off.
 - Both services keep results earned offline. The game sends everything again after each launch, so a player who signs in later gets what they earned before.
 - "Reset progress" and "Delete my online score" change nothing in these services.

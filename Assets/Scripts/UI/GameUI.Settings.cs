@@ -14,13 +14,21 @@ namespace SatisfyRings.UI
             public Func<bool> IsOn;
         }
 
+        private const float SettingRowHeight = 112f;
+
         private GameObject _settingsPopup;
         private GameObject _resetConfirmPopup;
+        private GameObject _leaderboardDeletePopup;
+        private Text _leaderboardDeleteInfo;
+        private Button _leaderboardDeleteConfirm;
+        private Transform _settingsBody;
+        private GameObject _leaderboardDeleteRow;
         private Switch[] _switches;
 
         private void BuildSettingsPopup()
         {
-            _settingsPopup = Popup("SettingsPopup", Localization.Settings, 792f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[2]), Localization.MemeHuh, () => _settingsPopup.SetActive(false), out var body);
+            _settingsPopup = Popup("SettingsPopup", Localization.Settings, 0f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[2]), Localization.MemeHuh, () => _settingsPopup.SetActive(false), out var body);
+            _settingsBody = body;
 
             _switches = new[]
             {
@@ -30,14 +38,15 @@ namespace SatisfyRings.UI
             };
             LinkRow(body, "language", Localization.LanguageDisplayName, TextMain, Localization.ToggleLanguage);
             LinkRow(body, "privacy", Localization.PrivacyPolicy, TextMain, TelemetryService.OpenPrivacyPolicy);
+            _leaderboardDeleteRow = LinkRow(body, "trophy", Localization.LeaderboardDelete, Coral, OpenLeaderboardDelete);
             LinkRow(body, "trash", Localization.ResetProgress, Coral, () => _resetConfirmPopup.SetActive(true));
-            RefreshSwitches();
+            RefreshSettings();
         }
 
         private static Transform SettingRow(Transform body, string icon, string label, Color color, UnityEngine.Events.UnityAction onClick)
         {
             var box = Box(body, $"Setting_{icon}", Raised);
-            FixedHeight(box, 112f);
+            FixedHeight(box, SettingRowHeight);
             box.gameObject.AddComponent<UIButtonSpring>();
             var btn = box.gameObject.AddComponent<Button>();
             btn.transition = Selectable.Transition.None;
@@ -62,10 +71,11 @@ namespace SatisfyRings.UI
             return new Switch { Track = track, Knob = knob.rectTransform, IsOn = isOn };
         }
 
-        private static void LinkRow(Transform body, string icon, string label, Color color, UnityEngine.Events.UnityAction onClick)
+        private static GameObject LinkRow(Transform body, string icon, string label, Color color, UnityEngine.Events.UnityAction onClick)
         {
             var row = SettingRow(body, icon, label, color, onClick);
             Dock(Icon(row, "next", 44f, Faint), new Vector2(1f, 0.5f), new Vector2(-36f, 0f), new Vector2(44f, 44f));
+            return row.gameObject;
         }
 
         private void RefreshSwitches()
@@ -78,10 +88,56 @@ namespace SatisfyRings.UI
             }
         }
 
-        private void OpenSettings()
+        /// <summary>Players without an online score have nothing to delete, so they do not see that row.</summary>
+        private void RefreshSettings()
         {
             RefreshSwitches();
+            _leaderboardDeleteRow.SetActive(_gm.Leaderboard.IsAvailable && _gm.Leaderboard.IsJoined);
+            int rows = 0;
+            foreach (Transform row in _settingsBody)
+                if (row.gameObject.activeSelf) rows++;
+            FitPopup(_settingsBody, rows * (SettingRowHeight + Gap) - Gap);
+        }
+
+        private void OpenSettings()
+        {
+            RefreshSettings();
             _settingsPopup.SetActive(true);
+        }
+
+        private void BuildLeaderboardDeletePopup()
+        {
+            _leaderboardDeletePopup = Popup("LeaderboardDeletePopup", Localization.LeaderboardDeleteTitle, 408f, ProceduralSprites.GetStickerSprite(CatCatalog.MergeTierCats[6]), Localization.MemeNooo, () => _leaderboardDeletePopup.SetActive(false), out var body);
+            _leaderboardDeleteInfo = Label(body, "", 42, TextMuted, false, TextAnchor.UpperLeft);
+            FixedHeight(_leaderboardDeleteInfo, 256f);
+            var row = Row(body, "Actions", Gap, 128f);
+            StretchWidth(TextButton(row, Localization.Cancel, ButtonStyle.Neutral, 128f, () => _leaderboardDeletePopup.SetActive(false)));
+            _leaderboardDeleteConfirm = TextButton(row, Localization.Delete, ButtonStyle.Danger, 128f, DeleteLeaderboardScore);
+            StretchWidth(_leaderboardDeleteConfirm);
+        }
+
+        private void OpenLeaderboardDelete()
+        {
+            _leaderboardDeleteInfo.text = Localization.LeaderboardDeleteInfo;
+            _leaderboardDeletePopup.SetActive(true);
+        }
+
+        private void DeleteLeaderboardScore()
+        {
+            var popup = _leaderboardDeletePopup;
+            _leaderboardDeleteConfirm.interactable = false;
+            _leaderboardDeleteInfo.text = Localization.LeaderboardLoading;
+            _gm.Leaderboard.Leave(ok =>
+            {
+                // The interface may have been rebuilt while the request was running.
+                if (this == null) return;
+                RefreshSettings();
+                RefreshPodium();
+                if (popup != _leaderboardDeletePopup) return;
+                _leaderboardDeleteConfirm.interactable = true;
+                if (ok) popup.SetActive(false);
+                else _leaderboardDeleteInfo.text = Localization.LeaderboardOffline;
+            });
         }
 
         private void BuildResetConfirmPopup()

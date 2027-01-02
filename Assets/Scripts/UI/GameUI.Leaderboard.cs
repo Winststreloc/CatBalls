@@ -21,9 +21,9 @@ namespace SatisfyRings.UI
 
         private const float RowHeight = 88f;
         private const float RowGap = 8f;
-        private const float StatusHeight = 300f;
+        private const float StatusHeight = 420f;
         private const float JoinHeight = 152f;
-        private const float LeaveHeight = 104f;
+        private const float NicknameHeight = 104f;
 
         private GameObject _leaderboardPopup;
         private GameObject _leaderboardAskPopup;
@@ -33,16 +33,19 @@ namespace SatisfyRings.UI
         private LeaderboardRow[] _leaderboardRows;
         private LeaderboardRow _leaderboardMine;
         private Button _leaderboardJoin;
-        private Button _leaderboardLeave;
-        private Text _leaderboardLeaveText;
-        private bool _leaderboardLeaveArmed;
+        private Button _leaderboardNickname;
         private int _leaderboardRequest;
+
+        private GameObject _nicknamePopup;
+        private Text _nicknameFirst;
+        private Text _nicknameSecond;
+        private int _nicknameFirstIndex;
+        private int _nicknameSecondIndex;
 
         private Text[] _podiumNames;
         private Text[] _podiumScores;
         private Image _podiumChip;
         private Text _podiumChipText;
-        private LeaderboardPage _podiumPage; // last ranking seen, so the menu never flashes empty
         private int _podiumRequest;
 
         // --- Podium on the main menu ---
@@ -102,22 +105,20 @@ namespace SatisfyRings.UI
             int request = ++_podiumRequest;
             if (!_gm.Leaderboard.IsJoined)
             {
-                _podiumPage = null;
-                ShowPodium(null, Localization.LeaderboardJoin, true);
+                ShowPodium(null, Localization.LeaderboardJoin);
                 return;
             }
-            ShowPodium(_podiumPage, MyRank(_podiumPage), false);
+            ShowPodium(_gm.Leaderboard.LastPage, MyRank(_gm.Leaderboard.LastPage));
             _gm.Leaderboard.Load(page =>
             {
                 if (this == null || request != _podiumRequest) return;
-                if (page != null) _podiumPage = page;
-                ShowPodium(_podiumPage, page != null ? MyRank(page) : Localization.Offline, false);
+                ShowPodium(_gm.Leaderboard.LastPage, page != null ? MyRank(page) : Localization.Offline);
             });
         }
 
         private static string MyRank(LeaderboardPage page) => page?.Mine != null ? $"#{page.Mine.Rank}" : "";
 
-        private void ShowPodium(LeaderboardPage page, string chip, bool callToAction)
+        private void ShowPodium(LeaderboardPage page, string chip)
         {
             for (int i = 0; i < _podiumNames.Length; i++)
             {
@@ -127,8 +128,6 @@ namespace SatisfyRings.UI
                 _podiumScores[i].text = entry != null ? FormatScore(entry.Score) : EmptySlot;
             }
             _podiumChip.gameObject.SetActive(chip.Length > 0);
-            _podiumChip.color = callToAction ? Amber : Raised;
-            _podiumChipText.color = callToAction ? Night : TextMain;
             _podiumChipText.text = chip.ToUpperInvariant();
         }
 
@@ -139,11 +138,11 @@ namespace SatisfyRings.UI
         {
             var root = Scrim("LeaderboardAskPopup", 0.76f);
             _leaderboardAskPopup = root.gameObject;
-            var card = CenterCard(root, ContentWidth, 936f, ProceduralSprites.CoolCatSticker, out _);
+            var card = CenterCard(root, ContentWidth, 1076f, ProceduralSprites.CoolCatSticker, out _);
             var title = Title(card, Localization.Leaderboard, 92, TextMain);
             Dock(title.rectTransform, Top, new Vector2(0f, -72f), new Vector2(880f, 104f));
             var info = Label(card, Localization.LeaderboardJoinInfo, 44, TextMuted, false);
-            Dock(info.rectTransform, Top, new Vector2(0f, -192f), new Vector2(860f, 264f));
+            Dock(info.rectTransform, Top, new Vector2(0f, -192f), new Vector2(860f, 404f));
             var agree = TextButton(card, Localization.LeaderboardAgree, ButtonStyle.Primary, 152f, () => AnswerLeaderboardAsk(true));
             Dock(agree, Bottom, new Vector2(0f, 304f), new Vector2(904f, 152f));
             var decline = TextButton(card, Localization.LeaderboardDecline, ButtonStyle.Neutral, 136f, () => AnswerLeaderboardAsk(false));
@@ -185,7 +184,7 @@ namespace SatisfyRings.UI
                 _gm.Leaderboard.Join();
                 RefreshLeaderboard();
             });
-            _leaderboardLeave = TextButton(body, "", ButtonStyle.Neutral, LeaveHeight, HandleLeaderboardLeave, out _leaderboardLeaveText);
+            _leaderboardNickname = TextButton(body, Localization.NicknameChange, ButtonStyle.Neutral, NicknameHeight, OpenNickname);
         }
 
         private static LeaderboardRow CreateLeaderboardRow(Transform parent)
@@ -216,27 +215,27 @@ namespace SatisfyRings.UI
             int request = ++_leaderboardRequest;
             bool joined = _gm.Leaderboard.IsJoined;
             _leaderboardJoin.gameObject.SetActive(!joined);
-            _leaderboardLeave.gameObject.SetActive(joined);
-            _leaderboardLeave.interactable = true;
-            _leaderboardLeaveArmed = false;
-            _leaderboardLeaveText.text = Localization.LeaderboardDelete.ToUpperInvariant();
-            ShowLeaderboardStatus(joined ? Localization.LeaderboardLoading : Localization.LeaderboardJoinInfo);
+            _leaderboardNickname.gameObject.SetActive(joined);
             if (!joined)
             {
+                ShowLeaderboardStatus(Localization.LeaderboardJoinInfo);
                 RefreshPodium();
                 return;
             }
+            var last = _gm.Leaderboard.LastPage;
+            if (last != null) ShowLeaderboardPage(last, false);
+            else ShowLeaderboardStatus(Localization.LeaderboardLoading);
+            ShowPodium(last, MyRank(last));
 
             _podiumRequest++; // this answer also fills the podium, so drop any older one still on its way
             _gm.Leaderboard.Load(page =>
             {
                 // The popup may have been rebuilt or refreshed while the request was running.
                 if (this == null || _leaderboardPopup == null || request != _leaderboardRequest) return;
-                if (page != null) _podiumPage = page;
-                ShowPodium(_podiumPage, page != null ? MyRank(page) : Localization.Offline, false);
-                if (page == null) ShowLeaderboardStatus(Localization.LeaderboardOffline);
-                else if (page.Top.Count == 0) ShowLeaderboardStatus(Localization.LeaderboardEmpty);
-                else ShowLeaderboardPage(page);
+                var known = _gm.Leaderboard.LastPage;
+                ShowPodium(known, page != null ? MyRank(page) : Localization.Offline);
+                if (known != null) ShowLeaderboardPage(known, page == null);
+                else ShowLeaderboardStatus(page == null ? Localization.LeaderboardOffline : Localization.LeaderboardEmpty);
             });
         }
 
@@ -245,12 +244,17 @@ namespace SatisfyRings.UI
             _leaderboardList.SetActive(false);
             _leaderboardStatus.gameObject.SetActive(true);
             _leaderboardStatus.text = message;
-            FitPopup(_leaderboardBody, StatusHeight + Gap + (_gm.Leaderboard.IsJoined ? LeaveHeight : JoinHeight));
+            FixedHeight(_leaderboardStatus, StatusHeight);
+            FitPopup(_leaderboardBody, StatusHeight + Gap + (_gm.Leaderboard.IsJoined ? NicknameHeight : JoinHeight));
         }
 
-        private void ShowLeaderboardPage(LeaderboardPage page)
+        /// <summary>Without a connection the last known ranking stays, and a note takes the place of the nickname button.</summary>
+        private void ShowLeaderboardPage(LeaderboardPage page, bool offline)
         {
-            _leaderboardStatus.gameObject.SetActive(false);
+            _leaderboardStatus.gameObject.SetActive(offline);
+            _leaderboardStatus.text = Localization.LeaderboardOffline;
+            FixedHeight(_leaderboardStatus, NicknameHeight);
+            _leaderboardNickname.gameObject.SetActive(!offline);
             _leaderboardList.SetActive(true);
             bool meInTop = false;
             for (int i = 0; i < _leaderboardRows.Length; i++)
@@ -262,7 +266,7 @@ namespace SatisfyRings.UI
             var mine = meInTop ? null : page.Mine;
             FillLeaderboardRow(_leaderboardMine, mine);
             int rows = Mathf.Min(page.Top.Count, _leaderboardRows.Length) + (mine != null ? 1 : 0);
-            FitPopup(_leaderboardBody, rows * (RowHeight + RowGap) - RowGap + Gap + LeaveHeight);
+            FitPopup(_leaderboardBody, rows * (RowHeight + RowGap) - RowGap + Gap + NicknameHeight);
         }
 
         private static void FillLeaderboardRow(LeaderboardRow row, LeaderboardEntry entry)
@@ -278,26 +282,60 @@ namespace SatisfyRings.UI
             row.Score.text = FormatScore(entry.Score);
         }
 
-        private void HandleLeaderboardLeave()
-        {
-            if (!_leaderboardLeaveArmed)
-            {
-                _leaderboardLeaveArmed = true;
-                _leaderboardLeaveText.text = Localization.LeaderboardDeleteConfirm.ToUpperInvariant();
-                return;
-            }
+        // --- Nickname ---
 
-            int request = ++_leaderboardRequest;
-            _leaderboardLeave.interactable = false;
-            ShowLeaderboardStatus(Localization.LeaderboardLoading);
-            _gm.Leaderboard.Leave(ok =>
+        private void BuildNicknamePopup()
+        {
+            _nicknamePopup = Popup("NicknamePopup", Localization.Nickname, 120f + 3f * 120f + 136f + 4f * Gap, ProceduralSprites.CoolCatSticker, Localization.MemeHuh, () => _nicknamePopup.SetActive(false), out var body);
+            var info = Label(body, Localization.NicknameInfo, 42, TextMuted, false);
+            FixedHeight(info, 120f);
+            _nicknameFirst = NicknameRow(body, step => StepNickname(step, 0));
+            _nicknameSecond = NicknameRow(body, step => StepNickname(0, step));
+            TextButton(body, Localization.NicknameRandom, ButtonStyle.Neutral, 120f, () =>
             {
-                if (this == null || _leaderboardPopup == null || request != _leaderboardRequest) return;
-                RefreshLeaderboard();
-                if (ok) return;
-                _leaderboardRequest++; // keep the error on screen instead of the reloaded ranking
-                ShowLeaderboardStatus(Localization.LeaderboardOffline);
+                var words = _gm.Leaderboard.Words;
+                ShowNickname(Random.Range(0, words.First.Length), Random.Range(0, words.Second.Length));
             });
+            TextButton(body, Localization.Save, ButtonStyle.Primary, 136f, () =>
+            {
+                _nicknamePopup.SetActive(false);
+                _gm.Leaderboard.Rename(_nicknameFirstIndex, _nicknameSecondIndex);
+                RefreshLeaderboard();
+            });
+        }
+
+        private static Text NicknameRow(Transform body, System.Action<int> step)
+        {
+            var row = Row(body, "NicknameWord", Gap, 120f);
+            IconButton(row, "back", ButtonStyle.Neutral, 120f, 120f, 52f, () => step(-1));
+            var word = Label(row, "", 60, TextMain);
+            FixedHeight(word, 120f);
+            StretchWidth(word);
+            IconButton(row, "next", ButtonStyle.Neutral, 120f, 120f, 52f, () => step(1));
+            return word;
+        }
+
+        private void OpenNickname()
+        {
+            var words = _gm.Leaderboard.Words;
+            if (words.TryParse(_gm.Leaderboard.Nickname, out int first, out int second)) ShowNickname(first, second);
+            else ShowNickname(Random.Range(0, words.First.Length), Random.Range(0, words.Second.Length));
+            _nicknamePopup.SetActive(true);
+        }
+
+        private void StepNickname(int first, int second)
+        {
+            var words = _gm.Leaderboard.Words;
+            ShowNickname((_nicknameFirstIndex + first + words.First.Length) % words.First.Length,
+                (_nicknameSecondIndex + second + words.Second.Length) % words.Second.Length);
+        }
+
+        private void ShowNickname(int first, int second)
+        {
+            _nicknameFirstIndex = first;
+            _nicknameSecondIndex = second;
+            _nicknameFirst.text = _gm.Leaderboard.Words.First[first];
+            _nicknameSecond.text = _gm.Leaderboard.Words.Second[second];
         }
     }
 }

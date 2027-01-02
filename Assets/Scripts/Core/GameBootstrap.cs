@@ -17,7 +17,7 @@ namespace SatisfyRings.Core
             string projectId = Application.cloudProjectId;
             return string.IsNullOrEmpty(projectId)
                 ? null
-                : new UnityLeaderboardBackend(projectId, () => SaveService.Data, SaveService.MarkDirty);
+                : new UnityLeaderboardBackend(projectId, () => SaveService.Data, SaveService.SaveNow);
         }
 
         /// <summary>Null hides the achievements button.</summary>
@@ -72,8 +72,8 @@ namespace SatisfyRings.Core
             BuildWorldBackdrop(cam);
 
             var gm = new GameObject("GameManager").AddComponent<GameManager>();
-            gm.BindLeaderboard(new LeaderboardService(CreateLeaderboardBackend(), () => SaveService.Data, SaveService.MarkDirty));
-            gm.BindPlatformGames(new PlatformGamesService(CreatePlatformGamesBackend(), () => SaveService.Data, () => gm.Leaderboard.IsJoined));
+            gm.BindLeaderboard(new LeaderboardService(CreateLeaderboardBackend(), () => SaveService.Data, SaveService.MarkDirty, SaveService.SaveNow));
+            gm.BindPlatformGames(new PlatformGamesService(CreatePlatformGamesBackend(), () => SaveService.Data, () => gm.Leaderboard.MaySharePlatformScore));
             var audio = new GameObject("ProceduralAudio").AddComponent<ProceduralAudio>();
             audio.Muted = SaveService.Data.Muted;
             audio.MusicEnabled = SaveService.Data.MusicEnabled;
