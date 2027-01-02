@@ -9,7 +9,7 @@ namespace SatisfyRings.Core
     /// <summary>
     /// Unity Leaderboards over its public web API, with an anonymous Unity player per install.
     /// The dashboard must hold a leaderboard with this exact id, sorted high to low, with the
-    /// "Latest score" update strategy: LeaderboardService only sends higher scores, and deleting
+    /// "Latest score" update strategy: LeaderboardService never sends a lower score, and deleting
     /// relies on being able to overwrite the score with zero.
     /// </summary>
     public sealed class UnityLeaderboardBackend : ILeaderboardBackend
@@ -25,7 +25,7 @@ namespace SatisfyRings.Core
 
         private readonly string _projectId;
         private readonly Func<SaveData> _data;
-        private readonly Action _markDirty;
+        private readonly Action _saveNow;
         private readonly string _scoresUrl;
 
         private string _playerId;
@@ -33,11 +33,11 @@ namespace SatisfyRings.Core
         private DateTime _idTokenExpiry;
         private List<Action<bool>> _signInWaiters;
 
-        public UnityLeaderboardBackend(string projectId, Func<SaveData> data, Action markDirty)
+        public UnityLeaderboardBackend(string projectId, Func<SaveData> data, Action saveNow)
         {
             _projectId = projectId;
             _data = data;
-            _markDirty = markDirty;
+            _saveNow = saveNow;
             _scoresUrl = $"{BoardUrl}/{projectId}/leaderboards/{LeaderboardId}/scores";
         }
 
@@ -55,7 +55,7 @@ namespace SatisfyRings.Core
                         return;
                     }
                     _data().LeaderboardNameSent = true;
-                    _markDirty();
+                    _saveNow();
                     PostScore(score, done);
                 });
             });
@@ -70,20 +70,23 @@ namespace SatisfyRings.Core
                     done(null);
                     return;
                 }
+                ScoresResponse top = null;
+                ScoreResponse mine = null;
+                int waiting = 2; // both requests run at the same time
+                void Finish()
+                {
+                    if (--waiting == 0) done(top?.results != null ? ToPage(top.results, mine) : null);
+                }
                 Send("GET", $"{_scoresUrl}?limit={topCount}", null, (status, body) =>
                 {
-                    var top = IsOk(status) ? Parse<ScoresResponse>(body) : null;
-                    if (top?.results == null)
-                    {
-                        done(null);
-                        return;
-                    }
-                    Send("GET", $"{_scoresUrl}/players/{_playerId}", null, (mineStatus, mineBody) =>
-                    {
-                        // 404 means the player has no score yet; the top list is still worth showing.
-                        var mine = IsOk(mineStatus) ? Parse<ScoreResponse>(mineBody) : null;
-                        done(ToPage(top.results, mine));
-                    });
+                    if (IsOk(status)) top = Parse<ScoresResponse>(body);
+                    Finish();
+                });
+                Send("GET", $"{_scoresUrl}/players/{_playerId}", null, (status, body) =>
+                {
+                    // 404 means the player has no score yet; the top list is still worth showing.
+                    if (IsOk(status)) mine = Parse<ScoreResponse>(body);
+                    Finish();
                 });
             });
         }
@@ -115,7 +118,7 @@ namespace SatisfyRings.Core
                         return;
                     }
                     _data().LeaderboardNameSent = false;
-                    _markDirty();
+                    _saveNow();
                     PostName(DeletedName, renamed =>
                     {
                         if (!renamed)
@@ -195,7 +198,7 @@ namespace SatisfyRings.Core
                 if (!string.IsNullOrEmpty(response.sessionToken))
                 {
                     _data().LeaderboardSessionToken = response.sessionToken;
-                    _markDirty();
+                    _saveNow();
                 }
             }
 
@@ -212,7 +215,7 @@ namespace SatisfyRings.Core
             save.LeaderboardSessionToken = "";
             save.LeaderboardNameSent = false;
             save.RankedSubmittedScore = 0;
-            _markDirty();
+            _saveNow();
         }
 
         // --- Web requests ---
@@ -279,7 +282,7 @@ namespace SatisfyRings.Core
             return new LeaderboardEntry
             {
                 Rank = row.rank - firstRank + 1,
-                Name = suffix > 0 ? name.Substring(0, suffix) : name,
+                Name = CatNickname.Display(suffix > 0 ? name.Substring(0, suffix) : name),
                 Score = (int)Math.Min(int.MaxValue, row.score),
                 IsMe = row.playerId == _playerId
             };

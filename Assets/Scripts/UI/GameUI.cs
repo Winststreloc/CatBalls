@@ -78,9 +78,11 @@ namespace SatisfyRings.UI
             BuildCompanionPopup();
             BuildShopPopup();
             BuildLeaderboardPopup();
+            BuildNicknamePopup();
             BuildSecondChancePopup();
             BuildSettingsPopup();
             BuildResetConfirmPopup();
+            BuildLeaderboardDeletePopup();
             BuildCatInfoPopup();
             BuildLeaderboardAskPopup();
             HandleScoreChanged(_gm.Score);
@@ -144,6 +146,8 @@ namespace SatisfyRings.UI
                 _shopPopup.SetActive(false);
                 _settingsPopup.SetActive(false);
                 _resetConfirmPopup.SetActive(false);
+                _leaderboardDeletePopup.SetActive(false);
+                _nicknamePopup.SetActive(false);
                 if (_leaderboardPopup != null) _leaderboardPopup.SetActive(false);
             }
 
