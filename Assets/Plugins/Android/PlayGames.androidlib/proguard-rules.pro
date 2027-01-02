@@ -1,0 +1,1 @@
+-keep class com.cats.balls.playgames.PlayGamesBridge { public *; }

@@ -38,6 +38,10 @@ namespace SatisfyRings.Core
         public string LeaderboardSessionToken = "";
         public int HighestUnlockedTier = 0;
         public int UnlockedMemeMask = 1;
+
+        // Counted for achievements since they were added.
+        public int MergeCount;
+        public int SupernovaCount;
     }
 
     /// <summary>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replace this whole file with the one from Play Console: Play Games Services, Configuration, Get resources.
+     The IDs are not secret. While app_id is 0, Google Play Games stays off and its button is hidden. -->
+<resources>
+    <string name="app_id" translatable="false">0</string>
+</resources>

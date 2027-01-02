@@ -1,0 +1,378 @@
+{
+  "leaderboard": {
+    "id": "endless_best_v1",
+    "playName": "leaderboard_endless_best",
+    "reference": "Endless Best",
+    "names": {
+      "en-US": "Endless Best",
+      "de-DE": "Endlos-Rekord",
+      "fr-FR": "Record infini",
+      "es-ES": "Récord infinito",
+      "it": "Record infinito",
+      "pt-BR": "Recorde infinito",
+      "ru": "Рекорд бесконечного режима"
+    }
+  },
+  "achievements": [
+    {
+      "id": "first_merge",
+      "playName": "achievement_first_purr",
+      "points": 10,
+      "image": "achievements/first_merge.png",
+      "texts": {
+        "en-US": {
+          "name": "First Purr",
+          "description": "Merge your first two cats"
+        },
+        "de-DE": {
+          "name": "Erstes Schnurren",
+          "description": "Verbinde deine ersten zwei Katzen"
+        },
+        "fr-FR": {
+          "name": "Premier ronron",
+          "description": "Fusionne tes deux premiers chats"
+        },
+        "es-ES": {
+          "name": "Primer ronroneo",
+          "description": "Une tus dos primeros gatos"
+        },
+        "it": {
+          "name": "Prime fusa",
+          "description": "Unisci i tuoi primi due gatti"
+        },
+        "pt-BR": {
+          "name": "Primeiro ronrom",
+          "description": "Junte seus dois primeiros gatos"
+        },
+        "ru": {
+          "name": "Первый мур",
+          "description": "Соедините первых двух котиков"
+        }
+      }
+    },
+    {
+      "id": "tier_4",
+      "playName": "achievement_pop_pop_pop",
+      "points": 20,
+      "image": "achievements/tier_4.png",
+      "texts": {
+        "en-US": {
+          "name": "Pop Pop Pop",
+          "description": "Get Pop Cat"
+        },
+        "de-DE": {
+          "name": "Pop Pop Pop",
+          "description": "Erhalte die Pop-Katze"
+        },
+        "fr-FR": {
+          "name": "Pop Pop Pop",
+          "description": "Obtiens le Chat Pop"
+        },
+        "es-ES": {
+          "name": "Pop Pop Pop",
+          "description": "Consigue a Gato Pop"
+        },
+        "it": {
+          "name": "Pop Pop Pop",
+          "description": "Ottieni Gatto Pop"
+        },
+        "pt-BR": {
+          "name": "Pop Pop Pop",
+          "description": "Consiga o Gato Pop"
+        },
+        "ru": {
+          "name": "Поп-поп-поп",
+          "description": "Получите Поп-Кота"
+        }
+      }
+    },
+    {
+      "id": "tier_7",
+      "playName": "achievement_suspicious_brow",
+      "points": 50,
+      "image": "achievements/tier_7.png",
+      "texts": {
+        "en-US": {
+          "name": "Suspicious Brow",
+          "description": "Get Sus Brow"
+        },
+        "de-DE": {
+          "name": "Verdächtiger Blick",
+          "description": "Erhalte Sus-Blick"
+        },
+        "fr-FR": {
+          "name": "Sourcil suspect",
+          "description": "Obtiens le Chat Sus"
+        },
+        "es-ES": {
+          "name": "Ceja sospechosa",
+          "description": "Consigue a Gato Sus"
+        },
+        "it": {
+          "name": "Sopracciglio sospetto",
+          "description": "Ottieni Gatto Sus"
+        },
+        "pt-BR": {
+          "name": "Sobrancelha suspeita",
+          "description": "Consiga o Gato Sus"
+        },
+        "ru": {
+          "name": "Подозрительная бровь",
+          "description": "Получите Кота-Скалу"
+        }
+      }
+    },
+    {
+      "id": "tier_10",
+      "playName": "achievement_absolute_gigachad",
+      "points": 100,
+      "image": "achievements/tier_10.png",
+      "texts": {
+        "en-US": {
+          "name": "Absolute Gigachad",
+          "description": "Get Gigachad Cat"
+        },
+        "de-DE": {
+          "name": "Absoluter Gigachad",
+          "description": "Erhalte den Gigachad-Kater"
+        },
+        "fr-FR": {
+          "name": "Gigachad absolu",
+          "description": "Obtiens le Chat Gigachad"
+        },
+        "es-ES": {
+          "name": "Gigachad absoluto",
+          "description": "Consigue a Gato Gigachad"
+        },
+        "it": {
+          "name": "Gigachad assoluto",
+          "description": "Ottieni Gatto Gigachad"
+        },
+        "pt-BR": {
+          "name": "Gigachad absoluto",
+          "description": "Consiga o Gato Gigachad"
+        },
+        "ru": {
+          "name": "Абсолютный гигачад",
+          "description": "Получите ГигаКота"
+        }
+      }
+    },
+    {
+      "id": "supernova",
+      "playName": "achievement_supernova",
+      "points": 100,
+      "image": "achievements/supernova.png",
+      "texts": {
+        "en-US": {
+          "name": "Supernova",
+          "description": "Merge two Gigachad Cats"
+        },
+        "de-DE": {
+          "name": "Supernova",
+          "description": "Verbinde zwei Gigachad-Kater"
+        },
+        "fr-FR": {
+          "name": "Supernova",
+          "description": "Fusionne deux Chats Gigachad"
+        },
+        "es-ES": {
+          "name": "Supernova",
+          "description": "Une dos Gatos Gigachad"
+        },
+        "it": {
+          "name": "Supernova",
+          "description": "Unisci due Gatti Gigachad"
+        },
+        "pt-BR": {
+          "name": "Supernova",
+          "description": "Junte dois Gatos Gigachad"
+        },
+        "ru": {
+          "name": "Сверхновая",
+          "description": "Соедините двух ГигаКотов"
+        }
+      }
+    },
+    {
+      "id": "score_1000",
+      "playName": "achievement_warming_up",
+      "points": 20,
+      "image": "achievements/score_1000.png",
+      "texts": {
+        "en-US": {
+          "name": "Warming Up",
+          "description": "Score 1000 points in one game"
+        },
+        "de-DE": {
+          "name": "Aufwärmen",
+          "description": "Erreiche 1000 Punkte in einem Spiel"
+        },
+        "fr-FR": {
+          "name": "Échauffement",
+          "description": "Marque 1000 points en une partie"
+        },
+        "es-ES": {
+          "name": "Calentando",
+          "description": "Consigue 1000 puntos en una partida"
+        },
+        "it": {
+          "name": "Riscaldamento",
+          "description": "Fai 1000 punti in una partita"
+        },
+        "pt-BR": {
+          "name": "Aquecimento",
+          "description": "Faça 1000 pontos em uma partida"
+        },
+        "ru": {
+          "name": "Разминка",
+          "description": "Наберите 1000 очков за одну игру"
+        }
+      }
+    },
+    {
+      "id": "score_10000",
+      "playName": "achievement_cat_boss",
+      "points": 50,
+      "image": "achievements/score_10000.png",
+      "texts": {
+        "en-US": {
+          "name": "Cat Boss",
+          "description": "Score 10000 points in one game"
+        },
+        "de-DE": {
+          "name": "Katzenboss",
+          "description": "Erreiche 10000 Punkte in einem Spiel"
+        },
+        "fr-FR": {
+          "name": "Chat patron",
+          "description": "Marque 10000 points en une partie"
+        },
+        "es-ES": {
+          "name": "Gato jefe",
+          "description": "Consigue 10000 puntos en una partida"
+        },
+        "it": {
+          "name": "Gatto boss",
+          "description": "Fai 10000 punti in una partita"
+        },
+        "pt-BR": {
+          "name": "Gato chefe",
+          "description": "Faça 10000 pontos em uma partida"
+        },
+        "ru": {
+          "name": "Кот-босс",
+          "description": "Наберите 10000 очков за одну игру"
+        }
+      }
+    },
+    {
+      "id": "score_30000",
+      "playName": "achievement_legend_of_the_pile",
+      "points": 100,
+      "image": "achievements/score_30000.png",
+      "texts": {
+        "en-US": {
+          "name": "Legend of the Pile",
+          "description": "Score 30000 points in one game"
+        },
+        "de-DE": {
+          "name": "Legende des Haufens",
+          "description": "Erreiche 30000 Punkte in einem Spiel"
+        },
+        "fr-FR": {
+          "name": "Légende du tas",
+          "description": "Marque 30000 points en une partie"
+        },
+        "es-ES": {
+          "name": "Leyenda del montón",
+          "description": "Consigue 30000 puntos en una partida"
+        },
+        "it": {
+          "name": "Leggenda del mucchio",
+          "description": "Fai 30000 punti in una partita"
+        },
+        "pt-BR": {
+          "name": "Lenda da pilha",
+          "description": "Faça 30000 pontos em uma partida"
+        },
+        "ru": {
+          "name": "Легенда кучи",
+          "description": "Наберите 30000 очков за одну игру"
+        }
+      }
+    },
+    {
+      "id": "merges_1000",
+      "playName": "achievement_one_thousand_hugs",
+      "points": 60,
+      "image": "achievements/merges_1000.png",
+      "texts": {
+        "en-US": {
+          "name": "One Thousand Hugs",
+          "description": "Merge cats 1000 times"
+        },
+        "de-DE": {
+          "name": "Tausend Umarmungen",
+          "description": "Verbinde 1000-mal Katzen"
+        },
+        "fr-FR": {
+          "name": "Mille câlins",
+          "description": "Fusionne des chats 1000 fois"
+        },
+        "es-ES": {
+          "name": "Mil abrazos",
+          "description": "Une gatos 1000 veces"
+        },
+        "it": {
+          "name": "Mille abbracci",
+          "description": "Unisci gatti 1000 volte"
+        },
+        "pt-BR": {
+          "name": "Mil abraços",
+          "description": "Junte gatos 1000 vezes"
+        },
+        "ru": {
+          "name": "Тысяча обнимашек",
+          "description": "Соедините котиков 1000 раз"
+        }
+      }
+    },
+    {
+      "id": "all_kittens",
+      "playName": "achievement_full_house",
+      "points": 80,
+      "image": "achievements/all_kittens.png",
+      "texts": {
+        "en-US": {
+          "name": "Full House",
+          "description": "Unlock all seven kittens"
+        },
+        "de-DE": {
+          "name": "Volles Haus",
+          "description": "Schalte alle sieben Kätzchen frei"
+        },
+        "fr-FR": {
+          "name": "Maison pleine",
+          "description": "Débloque les sept chatons"
+        },
+        "es-ES": {
+          "name": "Casa llena",
+          "description": "Desbloquea los siete gatitos"
+        },
+        "it": {
+          "name": "Casa piena",
+          "description": "Sblocca tutti e sette i gattini"
+        },
+        "pt-BR": {
+          "name": "Casa cheia",
+          "description": "Desbloqueie os sete gatinhos"
+        },
+        "ru": {
+          "name": "Полный дом",
+          "description": "Откройте всех семерых котят"
+        }
+      }
+    }
+  ]
+}

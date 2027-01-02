@@ -68,6 +68,7 @@ namespace SatisfyRings.UI
             Dock(dock, Bottom, new Vector2(0f, 56f), new Vector2(ContentWidth, 160f));
             DockButton(dock, "paw", OpenCompanionPopup);
             DockButton(dock, "boost", OpenShop);
+            if (_gm.PlatformGames.IsAvailable) DockButton(dock, "trophy", OpenAchievements);
             DockButton(dock, "settings", OpenSettings);
 
             RefreshPortraits();
@@ -75,6 +76,12 @@ namespace SatisfyRings.UI
 
         private static void DockButton(Transform dock, string icon, UnityEngine.Events.UnityAction onClick) =>
             StretchWidth(IconButton(dock, icon, ButtonStyle.Neutral, 0f, 160f, 80f, onClick));
+
+        private void OpenAchievements()
+        {
+            // Only Game Center has no window of its own to offer here, so the cat says what to do.
+            if (!_gm.PlatformGames.Open()) _menuSpeech.text = Localization.GameCenterSignIn.ToUpperInvariant();
+        }
 
         private void PreviewCat(int tier)
         {

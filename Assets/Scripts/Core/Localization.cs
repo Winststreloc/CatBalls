@@ -188,6 +188,12 @@ namespace SatisfyRings.Core
         public static string LeaderboardYou(string name) => L(
             $"{name} (you)", $"{name} (du)", $"{name} (toi)", $"{name} (tú)", $"{name} (tu)", $"{name} (você)", $"{name} (вы)");
 
+        // --- Game Center and Google Play Games ---
+        public static string GameCenterSignIn => L(
+            "Sign in to Game Center in Settings!", "Melde dich in den Einstellungen bei Game Center an!", "Connecte-toi à Game Center dans Réglages !",
+            "¡Entra en Game Center desde Ajustes!", "Accedi a Game Center in Impostazioni!", "Entre no Game Center em Ajustes!",
+            "Войдите в Game Center в настройках!");
+
         public static string ScoreLabel => L("Score", "Punkte", "Score", "Puntos", "Punti", "Pontos", "Очки");
         public static string BestLabel => L("Best", "Rekord", "Record", "Récord", "Record", "Recorde", "Рекорд");
         public static string OrdersLabel => L("Orders", "Aufträge", "Commandes", "Pedidos", "Ordini", "Pedidos", "Заказов");

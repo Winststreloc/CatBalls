@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares App Store Connect with store/app-store.json and, with --apply, fills in what is empty.
+"""Compares App Store Connect with store/app-store.json and store/achievements.json and, with --apply, fills in what is empty.
 
 Never overwrites a filled field, except the version number, the job's own old review picture of the boosts and its own
 old description (the text whose MD5 is in descriptionReplacesMd5). Never submits for review. The repository is public, so the
@@ -215,10 +215,10 @@ def sync_version(sync, app, want):
                                 ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")})
 
 
-def upload_picture(kind, path, **links):
+def upload_picture(kind, path, api="v1", **links):
     """Reserves a place for the picture, sends its bytes and tells Apple that it is complete."""
     raw = path.read_bytes()
-    made = call("POST", f"/v1/{kind}", resource(kind, {"fileName": path.name, "fileSize": len(raw)}, **links))["data"]
+    made = call("POST", f"/{api}/{kind}", resource(kind, {"fileName": path.name, "fileSize": len(raw)}, **links))["data"]
     for op in made["attributes"]["uploadOperations"]:
         request = urllib.request.Request(op["url"], data=raw[op["offset"]:op["offset"] + op["length"]], method=op["method"],
                                          headers={h["name"]: h["value"] for h in op["requestHeaders"]})
@@ -226,8 +226,10 @@ def upload_picture(kind, path, **links):
             urllib.request.urlopen(request, timeout=120).close()
         except urllib.error.HTTPError as error:
             raise ApiError(error.code, "the picture upload was refused") from None
-    call("PATCH", f"/v1/{kind}/{made['id']}", resource(
-        kind, {"uploaded": True, "sourceFileChecksum": hashlib.md5(raw).hexdigest()}, made["id"]))
+    done = {"uploaded": True}
+    if api == "v1":  # version 2 takes no checksum
+        done["sourceFileChecksum"] = hashlib.md5(raw).hexdigest()
+    call("PATCH", f"/{api}/{kind}/{made['id']}", resource(kind, done, made["id"]))
 
 
 def pictures_in(set_id):
@@ -304,8 +306,8 @@ def sell_everywhere(iap):
         availableTerritories=[ref("territories", c["id"]) for c in countries]))
 
 
-def show_app_id(sync, app, want):
-    """The store returns no products to an app ID without the In-App Purchase capability."""
+def sync_app_id(sync, app, want):
+    """The store returns no products to an app ID without the In-App Purchase capability, and Game Center needs its own."""
     print("\n== App ID")
     items = call("GET", "/v1/bundleIds", limit=200, **{"filter[identifier]": want["bundleId"]})["data"]
     item = next((i for i in items if i["attributes"]["identifier"] == want["bundleId"]), None)
@@ -313,7 +315,88 @@ def show_app_id(sync, app, want):
         print(f"  {want['bundleId']} is not registered")
         return
     capabilities = call("GET", f"/v1/bundleIds/{item['id']}/bundleIdCapabilities")["data"]
-    print("  capabilities:", sorted(c["attributes"]["capabilityType"] for c in capabilities))
+    have = sorted(c["attributes"]["capabilityType"] for c in capabilities)
+    print("  capabilities:", have)
+    if "GAME_CENTER" not in have:
+        sync.change("Game Center capability", lambda: call("POST", "/v1/bundleIdCapabilities", resource(
+            "bundleIdCapabilities", {"capabilityType": "GAME_CENTER"}, bundleId=ref("bundleIds", item["id"]))))
+
+
+def sync_game_center(sync, app, want):
+    """Adds the leaderboard and the achievements as drafts. They go live only when a version with them is released."""
+    print("\n== Game Center")
+    games = json.loads((STORE / "achievements.json").read_text(encoding="utf-8"))
+    detail = find(f"/v1/apps/{app['id']}/gameCenterDetail") or sync.change("Game Center for the app", lambda: call(
+        "POST", "/v1/gameCenterDetails", resource("gameCenterDetails", app=ref("apps", app["id"]))))
+    if not detail:
+        print(f"  then 1 leaderboard and {len(games['achievements'])} achievements")
+        return
+    detail = ref("gameCenterDetails", detail["data"]["id"])
+    path = f"/v1/gameCenterDetails/{detail['id']}"
+
+    versions = call("GET", f"/v1/apps/{app['id']}/appStoreVersions", **{"filter[platform]": "IOS"})["data"]
+    version = next((v for v in versions if v["attributes"].get("appVersionState") in EDITABLE), None)
+    enabled = call("GET", f"{path}/gameCenterAppVersions", include="appStoreVersion", limit=50)["data"]
+    mine = next((v for v in enabled if version and (linked(v, "appStoreVersion") or {}).get("id") == version["id"]), None)
+    if mine and mine["attributes"].get("enabled"):
+        print("  same       on for the version page")
+    elif version:
+        def enable():
+            item = mine or call("POST", "/v1/gameCenterAppVersions", resource(
+                "gameCenterAppVersions", appStoreVersion=ref("appStoreVersions", version["id"])))["data"]
+            if not item["attributes"].get("enabled"):
+                call("PATCH", f"/v1/gameCenterAppVersions/{item['id']}", resource("gameCenterAppVersions", {"enabled": True}, item["id"]))
+
+        sync.change("on for the version page", enable)
+
+    board = games["leaderboard"]
+    sync_game_item(sync, detail, path, "gameCenterLeaderboards", board["id"], {
+        "referenceName": board["reference"], "defaultFormatter": "INTEGER", "submissionType": "BEST_SCORE", "scoreSortType": "DESC",
+    }, {locale: {"name": name} for locale, name in board["names"].items()}, None)
+    for item in games["achievements"]:
+        texts = {locale: {"name": t["name"], "beforeEarnedDescription": t["description"], "afterEarnedDescription": t["description"]}
+                 for locale, t in item["texts"].items()}
+        sync_game_item(sync, detail, path, "gameCenterAchievements", item["id"], {
+            "referenceName": item["texts"]["en-US"]["name"], "points": item["points"], "showBeforeEarned": True, "repeatable": False,
+        }, texts, STORE / item["image"])
+
+
+def sync_game_item(sync, detail, path, kind, vendor_id, attributes, texts, picture):
+    """Creates a leaderboard or an achievement, and adds the languages and pictures it lacks."""
+    one = kind[:-1]  # gameCenterAchievement, gameCenterLeaderboard
+    have = {i["attributes"]["vendorIdentifier"]: i for i in call("GET", f"{path}/{kind}V2", limit=200)["data"]}
+    item = have.get(vendor_id)
+    if not item:
+        def create():
+            first = ref(f"{one}Versions", "${first}")
+            body = resource(kind, {**attributes, "vendorIdentifier": vendor_id}, gameCenterDetail=detail, versions=[first])
+            return call("POST", f"/v2/{kind}", {**body, "included": [first]})
+
+        made = sync.change(f"{vendor_id}, {len(texts)} languages", create)
+        if not made:
+            return
+        item = made["data"]
+    versions = call("GET", f"/v2/{kind}/{item['id']}/versions", limit=50)["data"]
+    draft = next((v for v in versions if v["attributes"].get("state") == "PREPARE_FOR_SUBMISSION"), None)
+    if not draft:
+        print(f"  kept       {vendor_id}:", [v["attributes"].get("state") for v in versions])
+        return
+    locales = by_locale(f"/v2/{one}Versions/{draft['id']}/localizations")
+    added = pictures = 0
+    for locale, text in texts.items():
+        found = locales.get(locale)
+        if not found:
+            made = sync.change(f"{vendor_id} {locale}", lambda: call("POST", f"/v2/{one}Localizations", resource(
+                f"{one}Localizations", {"locale": locale, **text}, version=ref(f"{one}Versions", draft["id"]))))
+            if not made:
+                continue
+            found = made["data"]
+            added += 1
+        if picture and not find(f"/v2/{one}Localizations/{found['id']}/image"):
+            if sync.change(f"{vendor_id} {locale} picture", lambda: upload_picture(
+                    f"{one}Images", picture, "v2", localization=ref(f"{one}Localizations", found["id"])) or True):
+                pictures += 1
+    print(f"  {vendor_id}: {len(locales) + added} languages, {pictures} new pictures")
 
 
 def sync_purchases(sync, app, want):
@@ -381,6 +464,8 @@ def check_limits(want):
         assert len(text["name"]) <= 30 and len(text["subtitle"]) <= 30, f"{locale} name or subtitle is over 30 characters"
         assert len(text["keywords"].encode()) <= 100, f"{locale} keywords are over 100 bytes"
         assert len(text["description"]) <= 4000, f"{locale} description is over 4000 characters"
+    games = json.loads((STORE / "achievements.json").read_text(encoding="utf-8"))["achievements"]
+    assert all(item["points"] <= 100 for item in games) and sum(item["points"] for item in games) <= 1000, "too many points"
     for product in want["purchases"]:
         for text in product["localizations"].values():
             assert len(text["name"]) <= 30 and len(text["description"]) <= 45, f"{product['productId']} text is too long"
@@ -404,7 +489,7 @@ def main():
     have = app["attributes"]
     print(f"{have['name']}: main language {have['primaryLocale']}, content rights {have.get('contentRightsDeclaration') or 'EMPTY'}")
     sync = Sync(args.apply)
-    for step in (sync_app, sync_version, show_app_id, sync_purchases):
+    for step in (sync_app, sync_version, sync_app_id, sync_game_center, sync_purchases):
         try:
             step(sync, app, want)
         except ApiError as error:
